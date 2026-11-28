@@ -140,7 +140,7 @@ Comandos executados nesta sessão: `npm test` (19/19), `node --test prototype/te
 
 ## 2026-11-28 | V0.5 / CICLO 1 — DIREÇÃO CINEMATOGRÁFICA (P0-A · P0-B · P0-C)
 **Estado:** FILME INTERATIVO NAVEGÁVEL LOCAL / CONCEITO / SEM CLIENTE · branch `claude/gracious-brahmagupta-lylah0`
-**Base:** `c6ebe9c` (V0.4) → `f78dad3` (docs V0.4 integrados) → `1682e96` (checkpoint) → commit final deste ciclo.
+**Base:** `c6ebe9c` (V0.4) → `f78dad3` (docs V0.4 integrados) → `040e0f3` (checkpoint) → `df5e24f` (ciclo final).
 
 ### Integração
 - `SET77_SOLAR_V04_CLAUDE_CONTINUIDADE.zip` e `SET77_SOLAR_V04_FULL_REFERENCIAS.zip` extraídos em pasta temporária e comparados: o pacote de continuidade está contido no FULL; as 28 mídias originais do FULL são **idênticas por SHA-256** às já integradas (14 MP4 + 12 imagens + README).
