@@ -5,13 +5,23 @@
 <body><canvas id="c"></canvas>
 <script type="module">
 import { createStage } from './src/scene/stage.ts';
+import { createCameraRig } from './src/scene/camera-rig.ts';
+import { hourAt, flowAt } from './src/experience/shots.ts';
+import * as THREE from 'three';
 const q = new URLSearchParams(location.search);
 const stage = createStage({ canvas: document.getElementById('c'), quality: q.get('q') || 'high', reducedMotion: true, hour: +(q.get('hour') || 16.5), onFirstFrame: () => {} });
 if (q.get('cam')) { const [px,py,pz,tx,ty,tz] = q.get('cam').split(',').map(Number); stage.camera.position.set(px,py,pz); stage.controls.target.set(tx,ty,tz); stage.controls.update(); }
 else stage.view(q.get('view') || 'overview', false);
+if (q.get('fov')) { stage.camera.fov = +q.get('fov'); stage.camera.updateProjectionMatrix(); }
 if (q.get('flow')) { stage.setFlow(true); }
 if (q.get('hot')) stage.focusHotspot(q.get('hot'));
 if (q.get('mods')) stage.setModulesShown(+q.get('mods'));
-setTimeout(() => { stage.renderNow(); window.__stats = stage.stats(); window.__ready = true; }, 400);
+if (q.get('T') !== null) {
+  const T = +q.get('T'); const rig = createCameraRig(); const pose = { eye: new THREE.Vector3(), target: new THREE.Vector3(), lens: 35 };
+  stage.setMode('film'); stage.setHourFast(q.get('hour') ? +q.get('hour') : hourAt(T));
+  const f = flowAt(T); stage.setFlow(f.visible); stage.setFlowStep(f.step);
+  window.__film = () => { rig.sample(T, innerWidth / innerHeight, pose); stage.setFilmPose(pose.eye, pose.target, pose.lens); };
+}
+setTimeout(() => { window.__film?.(); if (q.get('fov')) { stage.camera.fov = +q.get('fov'); stage.camera.updateProjectionMatrix(); } stage.renderNow(); window.__stats = stage.stats(); window.__ready = true; }, 400);
 window.stage = stage;
 </script></body></html>

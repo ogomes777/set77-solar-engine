@@ -34,15 +34,15 @@ export interface LightKey {
 }
 // Keyframes art-directed. Valores escolhidos visualmente, sem pretensão fotométrica.
 const KEYS: LightKey[] = [
-  { h: 5.0, top: '#0a1222', horizon: '#1d2a40', sky: '#1c2a44', ground: '#0d1414', hemi: 0.22, sun: '#ff9a6a', sunI: 0.0, fog: '#1a2338', exposure: 0.58, night: 1, turbidity: 6, rayleigh: 1.2 },
-  { h: 6.0, top: '#3b4d77', horizon: '#f2b58c', sky: '#6f7fa6', ground: '#2a2a26', hemi: 0.45, sun: '#ffab73', sunI: 0.6, fog: '#c9a99a', exposure: 0.662, night: 0.45, turbidity: 8, rayleigh: 2.4 },
-  { h: 7.2, top: '#6b95c4', horizon: '#eadfcf', sky: '#a9c3dc', ground: '#4b4a3c', hemi: 0.75, sun: '#ffd7a8', sunI: 2.2, fog: '#d9d4cb', exposure: 0.6, night: 0, turbidity: 5, rayleigh: 1.6 },
-  { h: 12.0, top: '#4a83c4', horizon: '#d3e3ec', sky: '#bcd6ec', ground: '#5d5b48', hemi: 0.95, sun: '#fff6ea', sunI: 3.1, fog: '#dfe6ea', exposure: 0.54, night: 0, turbidity: 3.2, rayleigh: 1.0 },
-  { h: 16.2, top: '#5687c0', horizon: '#e8ddca', sky: '#b4cbe0', ground: '#5c5644', hemi: 0.85, sun: '#ffe8c9', sunI: 2.7, fog: '#e4dfd4', exposure: 0.6, night: 0, turbidity: 4.5, rayleigh: 1.3 },
-  { h: 17.4, top: '#47649a', horizon: '#f5b273', sky: '#a6a9bf', ground: '#4d3f33', hemi: 0.85, sun: '#ffb26b', sunI: 2.0, fog: '#e2b794', exposure: 0.74, night: 0.12, turbidity: 8, rayleigh: 2.6 },
-  { h: 18.1, top: '#28365f', horizon: '#e3865a', sky: '#5b5f86', ground: '#2b2522', hemi: 0.6, sun: '#ff7f4f', sunI: 0.75, fog: '#b98276', exposure: 0.72, night: 0.55, turbidity: 10, rayleigh: 3.0 },
-  { h: 19.0, top: '#0f1830', horizon: '#2c3452', sky: '#24304f', ground: '#121616', hemi: 0.34, sun: '#ff6a45', sunI: 0.0, fog: '#2a2f48', exposure: 0.607, night: 0.92, turbidity: 6, rayleigh: 1.5 },
-  { h: 21.0, top: '#060c1a', horizon: '#17203a', sky: '#142038', ground: '#0a0f10', hemi: 0.32, sun: '#ff6a45', sunI: 0.0, fog: '#141c30', exposure: 0.58, night: 1, turbidity: 6, rayleigh: 1.0 },
+  { h: 5.0, top: '#0a1222', horizon: '#1d2a40', sky: '#1c2a44', ground: '#0d1414', hemi: 0.121, sun: '#ff9a6a', sunI: 0.0, fog: '#1a2338', exposure: 0.58, night: 1, turbidity: 6, rayleigh: 1.2 },
+  { h: 6.0, top: '#3b4d77', horizon: '#f2b58c', sky: '#6f7fa6', ground: '#2a2a26', hemi: 0.248, sun: '#ffab73', sunI: 0.81, fog: '#c9a99a', exposure: 0.662, night: 0.45, turbidity: 8, rayleigh: 2.4 },
+  { h: 7.2, top: '#6b95c4', horizon: '#eadfcf', sky: '#a9c3dc', ground: '#4b4a3c', hemi: 0.413, sun: '#ffd7a8', sunI: 2.97, fog: '#d9d4cb', exposure: 0.6, night: 0, turbidity: 5, rayleigh: 1.6 },
+  { h: 12.0, top: '#4a83c4', horizon: '#d3e3ec', sky: '#bcd6ec', ground: '#5d5b48', hemi: 0.522, sun: '#fff6ea', sunI: 4.185, fog: '#dfe6ea', exposure: 0.54, night: 0, turbidity: 3.2, rayleigh: 1.0 },
+  { h: 16.2, top: '#5687c0', horizon: '#e8ddca', sky: '#b4cbe0', ground: '#5c5644', hemi: 0.468, sun: '#ffe8c9', sunI: 3.645, fog: '#e4dfd4', exposure: 0.6, night: 0, turbidity: 4.5, rayleigh: 1.3 },
+  { h: 17.4, top: '#47649a', horizon: '#f5b273', sky: '#a6a9bf', ground: '#4d3f33', hemi: 0.468, sun: '#ffb26b', sunI: 2.7, fog: '#e2b794', exposure: 0.74, night: 0.12, turbidity: 8, rayleigh: 2.6 },
+  { h: 18.1, top: '#28365f', horizon: '#e3865a', sky: '#5b5f86', ground: '#2b2522', hemi: 0.33, sun: '#ff7f4f', sunI: 1.013, fog: '#b98276', exposure: 0.72, night: 0.55, turbidity: 10, rayleigh: 3.0 },
+  { h: 19.0, top: '#0f1830', horizon: '#2c3452', sky: '#24304f', ground: '#121616', hemi: 0.187, sun: '#ff6a45', sunI: 0.0, fog: '#2a2f48', exposure: 0.607, night: 0.92, turbidity: 6, rayleigh: 1.5 },
+  { h: 21.0, top: '#060c1a', horizon: '#17203a', sky: '#142038', ground: '#0a0f10', hemi: 0.176, sun: '#ff6a45', sunI: 0.0, fog: '#141c30', exposure: 0.58, night: 1, turbidity: 6, rayleigh: 1.0 },
 ];
 
 const ca = new THREE.Color(), cb = new THREE.Color();

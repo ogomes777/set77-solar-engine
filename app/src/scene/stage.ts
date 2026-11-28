@@ -14,6 +14,7 @@ import type { FlowStepId } from '../core/solar-engine.ts';
 
 export type Quality = 'high' | 'low';
 export type ViewPreset = 'overview' | 'roof' | 'equipment' | 'aerial';
+export type StageMode = 'film' | 'inspect';
 export interface ProjectedHotspot { id: string; x: number; y: number; visible: boolean }
 export interface StageOptions {
   canvas: HTMLCanvasElement;
@@ -44,13 +45,13 @@ export function createStage(opts: StageOptions) {
   const dprCap = quality === 'high' ? 1.75 : 1.25;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.AgXToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.environmentIntensity = 0.22; // o Sky de Preetham tem radiância alta; IBL só complementa o sol
-  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.5, 4000);
+  scene.environmentIntensity = 0.3; // o Sky de Preetham tem radiância alta; IBL só complementa o sol
+  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.3, 4000);
   const world: World = buildWorld(quality);
   scene.add(world.root);
 
@@ -88,11 +89,11 @@ export function createStage(opts: StageOptions) {
   const hemi = new THREE.HemisphereLight('#bcd6ec', '#5d5b48', 0.9); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff6ea', 3); sun.castShadow = true;
   const sm = quality === 'high' ? 2048 : 1024;
-  sun.shadow.mapSize.set(sm, sm); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.05;
+  sun.shadow.mapSize.set(sm, sm); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3; sun.shadow.blurSamples = 12;
   Object.assign(sun.shadow.camera, { left: -82, right: 82, top: 62, bottom: -62, near: 1, far: 420 });
   sun.target.position.set(0, 0, 0); scene.add(sun, sun.target);
   const moon = new THREE.DirectionalLight('#9fb4ff', 0); moon.position.set(60, 140, -80); scene.add(moon);
-  scene.fog = new THREE.Fog('#dfe6ea', 150, 470);
+  scene.fog = new THREE.Fog('#dfe6ea', 140, 950);
 
   // ── fluxo
   const flow = buildFlow(world, glow, reducedMotion);
@@ -129,7 +130,7 @@ export function createStage(opts: StageOptions) {
     sun.color.copy(L.sun); sun.intensity = up ? L.sunI : 0; sun.castShadow = up && L.sunI > 0.05;
     sun.position.copy(dir).multiplyScalar(200);
     (scene.fog as THREE.Fog).color.copy(L.horizon).lerp(L.fog, 0.35);
-    renderer.toneMappingExposure = L.exposure;
+    renderer.toneMappingExposure = L.exposure * 1.55; // AgX é mais conservador que ACES
     moon.intensity = 1.1 * L.night;
     starMat.opacity = Math.max(0, L.night - 0.35) * 1.5;
     for (const n of world.nightMaterials) n.mat.emissiveIntensity = n.max * L.night;
@@ -146,8 +147,12 @@ export function createStage(opts: StageOptions) {
   controls.screenSpacePanning = false; controls.panSpeed = 0.6; controls.rotateSpeed = 0.55; controls.zoomSpeed = 0.8;
   controls.cursor.set(0, 0, BZ + 4); controls.maxTargetRadius = 46;
   controls.zoomToCursor = false;
-  const v0 = VIEWS[reducedMotion ? 'overview' : 'aerial'];
+  const v0 = VIEWS.overview;
   camera.position.set(...v0.pos); controls.target.set(...v0.target); controls.update();
+  camera.setFocalLength(35);
+  let mode: StageMode = 'inspect';
+  let lockedFov = false; // em modo filme a lente vem do diretor
+  let returning = false;
   controls.addEventListener('change', () => invalidate());
   controls.addEventListener('start', () => { tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); });
 
@@ -156,16 +161,25 @@ export function createStage(opts: StageOptions) {
   let needsRender = true, running = false, active = true, last = performance.now(), firstFrame = true, frames = 0, fpsT = performance.now(), fps = 0;
   function invalidate() { needsRender = true; ensureLoop(); }
   function ensureLoop() { if (!running && active) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
+  /** near plane dinâmico: macro a centímetros sem z-fighting no plano geral */
+  function fitNear() {
+    const d = camera.position.distanceTo(controls.target);
+    const n = THREE.MathUtils.clamp(d * 0.02, 0.015, 0.3);
+    if (Math.abs(n - camera.near) > 0.002) { camera.near = n; camera.updateProjectionMatrix(); }
+  }
   function frame() {
     const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (tweens.length) {
       tweens = tweens.filter((tw) => { const k = Math.min(1, (now - tw.start) / tw.dur); tw.fn(tw.ease(k)); if (k >= 1) { tw.done?.(); return false; } return true; });
       needsRender = true;
     }
-    const moved = controls.update();
+    const moved = mode === 'inspect' ? controls.update() : false;
     if (flow.active) { flow.tick(dt); needsRender = true; }
     if (envPending) updateEnv();
     if (needsRender || moved) {
+      if (mode === 'film') camera.lookAt(controls.target);
+      { const d = camera.position.distanceTo(controls.target); const fg = scene.fog as THREE.Fog; fg.near = Math.max(140, d * 0.7); fg.far = Math.max(950, d * 3.2); }
+      fitNear();
       renderer.render(scene, camera); project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
       if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
@@ -226,7 +240,7 @@ export function createStage(opts: StageOptions) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    camera.fov = w / h < 0.9 ? 44 : w / h < 1.3 ? 36 : 30; // retrato: abre o campo para caber o galpão
+    if (!lockedFov) camera.setFocalLength(w / h < 0.9 ? 26 : 35);
     camera.updateProjectionMatrix(); invalidate();
   }
   const ro = new ResizeObserver(resize); ro.observe(canvas);
@@ -263,10 +277,34 @@ export function createStage(opts: StageOptions) {
       highlight(step ? map[step] : []);
       invalidate();
     },
+    get mode() { return mode; },
+    get returning() { return returning; },
+    get aspect() { return camera.aspect; },
+    /** Modo filme: o diretor dirige a câmera; controles desligados. */
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; if (m === 'inspect') tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); invalidate(); },
+    setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number) {
+      if (mode !== 'film' || returning) return;
+      camera.position.copy(eye); controls.target.copy(target); camera.lookAt(target);
+      if (Math.abs(camera.getFocalLength() - lens) > 0.01) camera.setFocalLength(lens);
+      invalidate();
+    },
+    /** Luz por quadro do filme (ambiente PMREM com throttle interno). */
+    setHourFast(h: number) { if (Math.abs(h - hour) > 1e-4) applyLighting(h); },
+    /** Retorna a câmera de forma interpolada para uma pose exata (fim do modo explorar). */
+    returnTo(eye: THREE.Vector3, target: THREE.Vector3, lens: number, done?: () => void) {
+      controls.enabled = false; mode = 'film'; lockedFov = true; returning = true;
+      const finish = () => { returning = false; done?.(); };
+      const f0 = camera.getFocalLength();
+      if (reducedMotion) { camera.position.copy(eye); controls.target.copy(target); camera.setFocalLength(lens); invalidate(); finish(); return; }
+      const p0 = camera.position.clone(), t0 = controls.target.clone();
+      tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam);
+      const tw: Tween & { cam?: boolean } = { start: performance.now(), dur: 1100, ease: ease.inOut, cam: true, fn: (k) => { camera.position.lerpVectors(p0, eye, k); controls.target.lerpVectors(t0, target, k); camera.setFocalLength(f0 + (lens - f0) * k); }, done: finish };
+      tweens.push(tw); invalidate();
+    },
     orbitBy(dAz: number, dPolar: number) { controls.rotateLeft(dAz); controls.rotateUp(dPolar); controls.update(); invalidate(); },
     zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
     setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
-    renderNow() { renderer.render(scene, camera); project(); },
+    renderNow() { fitNear(); renderer.render(scene, camera); project(); },
     stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
     dispose() { ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },

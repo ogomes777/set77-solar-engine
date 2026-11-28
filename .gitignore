@@ -14,4 +14,4 @@ PRIVATE_REFERENCES/
 references/visual_audit/*.jpg
 references/visual_audit/*.jpeg
 references/visual_audit/*.png
-qa/.renders/
+**/qa/.renders/

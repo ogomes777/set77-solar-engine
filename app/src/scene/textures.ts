@@ -140,3 +140,129 @@ export function glowTexture(): THREE.CanvasTexture {
   g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
   return tex(c);
 }
+
+// ───────────────────────── V0.5 — materialidade ─────────────────────────
+
+/** Ruído de valor 2D determinístico e periódico (tileable), base para texturas de detalhe. */
+function makeNoise(seed: number) {
+  const P = 64; const g = new Float32Array(P * P);
+  let s = seed;
+  for (let i = 0; i < P * P; i++) { s = (s * 16807) % 2147483647; g[i] = s / 2147483647; }
+  const at = (x: number, y: number) => g[((y % P) + P) % P * P + (((x % P) + P) % P)];
+  return (x: number, y: number, period: number) => {
+    const fx = (x / period) * P, fy = (y / period) * P;
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const a = at(x0, y0), b = at(x0 + 1, y0), c = at(x0, y0 + 1), d = at(x0 + 1, y0 + 1);
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+  };
+}
+/** fBm periódico em um canvas size×size. */
+function fbm(size: number, seed: number, octaves = 5, base = 1): Float32Array {
+  const n = makeNoise(seed); const out = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let v = 0, amp = 0.5, per = size / base, tot = 0;
+    for (let o = 0; o < octaves; o++) { v += amp * n(x, y, per); tot += amp; amp *= 0.5; per /= 2; }
+    out[y * size + x] = v / tot;
+  }
+  return out;
+}
+/** Converte um campo de altura em normal map (tangent space). */
+function normalCanvas(h: Float32Array, size: number, strength: number): HTMLCanvasElement {
+  const [c, g] = canvas(size, size); const img = g.createImageData(size, size);
+  const H = (x: number, y: number) => h[((y + size) % size) * size + ((x + size) % size)];
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = (H(x + 1, y) - H(x - 1, y)) * strength, dy = (H(x, y + 1) - H(x, y - 1)) * strength;
+    const inv = 1 / Math.hypot(dx, dy, 1); const i = (y * size + x) * 4;
+    img.data[i] = (-dx * inv * 0.5 + 0.5) * 255; img.data[i + 1] = (dy * inv * 0.5 + 0.5) * 255; img.data[i + 2] = (inv * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+function grayCanvas(h: Float32Array, size: number, map: (v: number) => [number, number, number]): HTMLCanvasElement {
+  const [c, g] = canvas(size, size); const img = g.createImageData(size, size);
+  for (let i = 0; i < size * size; i++) { const [r, gg, b] = map(h[i]); img.data[i * 4] = r; img.data[i * 4 + 1] = gg; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255; }
+  g.putImageData(img, 0, 0); return c;
+}
+export interface Surface { map: THREE.CanvasTexture; normal: THREE.CanvasTexture; rough?: THREE.CanvasTexture }
+
+/** Grama de detalhe (tile ~6 m): cor com micro variação e normal suave. */
+export function grassSurface(): Surface {
+  const S = 256; const h = fbm(S, 11, 6, 2);
+  const map = tex(grayCanvas(h, S, (v) => { const k = 0.78 + v * 0.44; return [92 * k, 104 * k, 62 * k]; }), true, true);
+  return { map, normal: tex(normalCanvas(h, S, 3.2), false, true) };
+}
+/** Asfalto: agregado fino, manchas e normal granulado. */
+export function asphaltSurface(): Surface {
+  const S = 256; const h = fbm(S, 23, 6, 8); const stains = fbm(S, 5, 3, 1);
+  const map = tex(grayCanvas(h, S, (v) => { const i = (v * 0.5 + 0.5); const st = 0.88 + stains[0] * 0; void st; const k = 40 + i * 22; return [k, k + 1, k + 3]; }), true, true);
+  const rough = tex(grayCanvas(stains, S, (v) => { const k = 190 + v * 50; return [k, k, k]; }), false, true);
+  return { map, normal: tex(normalCanvas(h, S, 5), false, true), rough };
+}
+/** Concreto: placas com juntas e variação de tom. */
+export function concreteSurface(): Surface {
+  const S = 256; const h = fbm(S, 41, 5, 3);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (x % 128 < 2 || y % 128 < 2) h[y * S + x] -= 0.5;
+  const map = tex(grayCanvas(h, S, (v) => { const k = 150 + v * 40; return [k, k - 2, k - 6]; }), true, true);
+  return { map, normal: tex(normalCanvas(h, S, 2), false, true) };
+}
+/** Painel de fachada nervurado (normal map vertical) — usado com cor grafite. */
+export function ribNormal(ribs = 16, size = 256): THREE.CanvasTexture {
+  const h = new Float32Array(size * size); const n = fbm(size, 77, 3, 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = (x / size) * ribs; const f = u - Math.floor(u);
+    const prof = f < 0.12 ? f / 0.12 : f < 0.3 ? 1 : f < 0.42 ? 1 - (f - 0.3) / 0.12 : 0;
+    h[y * size + x] = prof + n[y * size + x] * 0.015;
+  }
+  return tex(normalCanvas(h, size, 6), false, true);
+}
+/** Telha trapezoidal (ondas ao longo de U) como normal map. */
+export function roofNormal(size = 256): THREE.CanvasTexture { return ribNormal(16, size); } // 16 ondas por tile de 4 m = passo 0,25 m
+
+/** Face do módulo em alta resolução (macro): células half-cut monocristalinas, multi-busbar e moldura. */
+export function moduleTextureHi(): { map: THREE.CanvasTexture; normal: THREE.CanvasTexture } {
+  const W = 512, H = 1024;
+  const [c, g] = canvas(W, H);
+  const hgt = new Float32Array(W * H);
+  g.fillStyle = '#0a0f17'; g.fillRect(0, 0, W, H);
+  const cols = 6, rows = 24, gap = 3, mid = 10, fx = 10;
+  const cw = (W - 2 * fx - gap * (cols - 1)) / cols;
+  const ch = (H - 2 * fx - gap * (rows - 1) - mid) / rows;
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    const x = fx + k * (cw + gap), y = fx + r * (ch + gap) + (r >= rows / 2 ? mid : 0);
+    const grad = g.createLinearGradient(x, y, x + cw, y + ch);
+    grad.addColorStop(0, '#111c2e'); grad.addColorStop(0.5, '#0c1524'); grad.addColorStop(1, '#0a111d');
+    g.fillStyle = grad; g.fillRect(x, y, cw, ch);
+    // cantos chanfrados de célula monocristalina
+    g.fillStyle = '#0a0f17'; const cc = 5;
+    for (const [px, py, sx, sy] of [[x, y, 1, 1], [x + cw, y, -1, 1], [x, y + ch, 1, -1], [x + cw, y + ch, -1, -1]] as number[][]) { g.beginPath(); g.moveTo(px, py); g.lineTo(px + sx * cc, py); g.lineTo(px, py + sy * cc); g.fill(); }
+    // multi-busbar (9 barramentos verticais) + dedos horizontais finos
+    g.fillStyle = 'rgba(196,204,214,.55)';
+    for (let b = 1; b <= 9; b++) g.fillRect(x + (cw * b) / 10 - 0.5, y, 1, ch);
+    g.fillStyle = 'rgba(160,172,190,.10)';
+    for (let f = 2; f < ch; f += 3) g.fillRect(x, y + f, cw, 0.5);
+    for (let yy = Math.floor(y); yy < y + ch; yy++) for (let xx = Math.floor(x); xx < x + cw; xx++) hgt[yy * W + xx] = 0.6;
+  }
+  // fitas de interconexão entre metades
+  g.fillStyle = 'rgba(205,210,216,.65)'; g.fillRect(fx, H / 2 - 2, W - 2 * fx, 4);
+  const [nc, ng] = canvas(W, H); const img = ng.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; const dx = (hgt[i + 1] ?? 0) - (hgt[i - 1] ?? 0), dy = (hgt[i + W] ?? 0) - (hgt[i - W] ?? 0);
+    const inv = 1 / Math.hypot(dx * 1.5, dy * 1.5, 1); const o = i * 4;
+    img.data[o] = (-dx * 1.5 * inv * 0.5 + 0.5) * 255; img.data[o + 1] = (dy * 1.5 * inv * 0.5 + 0.5) * 255; img.data[o + 2] = (inv * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
+  }
+  ng.putImageData(img, 0, 0);
+  const map = tex(c); map.anisotropy = 8;
+  return { map, normal: tex(nc, false) };
+}
+
+/** Sombra de contato (ambient occlusion fake) — retângulo de bordas suaves, alfa. */
+export function contactShadowTexture(): THREE.CanvasTexture {
+  const S = 128; const [c, g] = canvas(S, S); const img = g.createImageData(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const ux = Math.abs(x / (S - 1) - 0.5) * 2, uy = Math.abs(y / (S - 1) - 0.5) * 2;
+    const d = Math.max(0, Math.max(ux, uy) - 0.55) / 0.45;
+    const a = Math.pow(1 - Math.min(1, d), 2.2);
+    const o = (y * S + x) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = 0; img.data[o + 3] = a * 255;
+  }
+  g.putImageData(img, 0, 0); return tex(c, false);
+}

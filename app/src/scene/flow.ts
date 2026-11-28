@@ -29,7 +29,7 @@ export function buildFlow(world: World, glow: THREE.Texture, reducedMotion: bool
     { id: 'dc_north', kind: 'dc', step: ['modulo', 'cc'], curve: path([V(L / 2 - 4, ry - 0.4, BZ - 7), V(L / 2 - 4, ry, BZ), V(wx, ry, BZ), V(wx, 3.5, BZ), V(wx, 3.5, BZ + 3.2), V(wx, 2.7, BZ + 3.2)]) },
     { id: 'dc_south', kind: 'dc', step: ['modulo', 'cc'], curve: path([V(4, ry - 0.4, BZ + 7), V(4, ry, BZ), V(wx, ry, BZ), V(wx, 3.5, BZ), V(wx, 3.5, BZ + 9.5), V(wx, 2.7, BZ + 9.5)]) },
     { id: 'ac_load', kind: 'ac', step: ['inversor', 'consumo'], curve: path([V(wx, 1.4, BZ + 6.4), V(wx, 1.0, BZ + 11.6), V(-L / 2 + 0.4, 1.0, BZ + 11.6), V(-L / 2 + 6, 1.0, BZ + 11.6)]) },
-    { id: 'ac_grid', kind: 'ac', step: ['consumo'], curve: path([V(wx, 1.0, BZ + 11.6), V(wx - 0.4, 0.15, BZ + 12.2), V(-36, 0.15, BZ + 26), V(-47, 0.15, BZ + 30), V(-49, 3.2, BZ + 31), V(-56, 10.2, BZ + 36), V(-75, 10.6, BZ + 36)]) },
+    { id: 'ac_grid', kind: 'ac', step: ['consumo'], curve: path([V(wx, 1.0, BZ + 11.6), V(wx - 0.4, 0.15, BZ + 12.2), V(-36, 0.15, BZ + 26), V(-47, 0.15, BZ + 30), V(-49, 3.2, BZ + 31), V(-56, 10.2, BZ + 36), V(-102, 10.2, BZ + 45), V(-148, 10.2, BZ + 45)]) },
   ];
 
   const lines: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; step: FlowStepId[] }> = [];

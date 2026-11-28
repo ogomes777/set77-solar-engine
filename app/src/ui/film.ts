@@ -1,0 +1,319 @@
+/**
+ * Controlador do filme: um mundo fixo, uma fonte de progresso (FilmDirector), um dono por propriedade.
+ * - Câmera/luz/fluxo/módulos: FilmDirector → camera rig → stage (WebGL, chunk lazy).
+ * - Legendas: uma variável CSS por ato vizinho (--vis); véu: --veil. Nada de re-render por quadro.
+ * - Modo explorar: pausa o filme, controles sob demanda, retorno exato à pose do filme.
+ * - Sem WebGL: posters renderizados da MESMA cena por ato + ilustração 2.5D no modo explorar.
+ */
+import type { Store } from '../core/store.ts';
+import { ENERGY_FLOW, MODES, estimateSolar, formatNumber, powerFromRange, rangeFromPower } from '../core/solar-engine.ts';
+import { computeRooftopLayout, modulesShownFor } from '../core/industrial-layout.ts';
+import { TIME_PRESETS, formatHour } from '../core/time.ts';
+import { ACTS, flowAt, hourAt, modulesFollowStateAt, ramp, veilAt } from '../experience/shots.ts';
+import { createFilmDirector, type FilmFrame } from '../experience/film-director.ts';
+import { HOTSPOTS, hotspotById } from '../scene/hotspots.ts';
+import { drawIso } from './iso25d.ts';
+import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
+import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
+
+const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
+const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
+
+export function webglAvailable(): boolean {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+export function detectQuality(): 'high' | 'low' {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const weak = (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4;
+  return coarse || weak || innerWidth < 900 ? 'low' : 'high';
+}
+
+export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
+  const params = new URLSearchParams(location.search);
+  const html = document.documentElement;
+  const world = $('[data-world]');
+  const canvas = $<HTMLCanvasElement>('[data-canvas]');
+  const lite = $<HTMLCanvasElement>('[data-lite-canvas]');
+  const veil = $('[data-veil]');
+  const posterImg = $<HTMLImageElement>('[data-poster-img]');
+  const posterSrc = $<HTMLSourceElement>('[data-poster-source]');
+  const hsLayer = $('[data-hotspots]');
+  const panel = $('[data-inspect]');
+  const viewport = $('[data-viewport]');
+  const status = $('[data-stage-status]');
+  const inspector = $('[data-inspector]');
+  const hourInput = $<HTMLInputElement>('[data-hour]');
+  const hourOut = $('[data-hour-out]');
+  const capInput = $<HTMLInputElement>('[data-cap]');
+  const layout = computeRooftopLayout();
+  const director = createFilmDirector({ reducedMotion: opts.reducedMotion });
+  let stage: Stage | null = null, rig: CameraRig | null = null, loading: Promise<void> | null = null;
+  let liteMode = false, inspecting = false, flowOn = false, userHour: number | null = null;
+  let industrialKWp = store.get().mode === 'industrial' ? store.get().capacityKWp : MODES.industrial.default;
+  const inspected = new Set<string>();
+  let pose: FilmPose = { eye: null as never, target: null as never, lens: 35 };
+
+  // ───────── legendas, véu, capítulos (DOM leve, só o que muda)
+  const cues = ACTS.map((a) => $(`[data-act="${a.index}"] .cue`));
+  const stages = ACTS.map((a) => $(`[data-act="${a.index}"] .act-stage`));
+  const foot = $('.act-0 .footnote');
+  const pathSteps = $$('[data-path-step]');
+  const lastVis: number[] = ACTS.map(() => -1);
+  let lastVeil = -1, lastAct = -1, lastPathStep: string | null | undefined;
+  const chapterLinks: HTMLAnchorElement[] = [];
+  const navLinks = $$<HTMLAnchorElement>('.nav-links a');
+  { const list = $('[data-chapter-list]');
+    for (const a of ACTS) { const li = document.createElement('li'); const link = document.createElement('a'); link.href = `#${a.id === 'controlar' ? 'explorar' : a.id}`; link.innerHTML = `<span>${String(a.index).padStart(2, '0')}</span>${a.title}`; li.append(link); list.append(li); chapterLinks.push(link); } }
+
+  function visFor(i: number, T: number): number {
+    if (i >= 5) return 1;
+    const local = T - i;
+    if (i === 0) return 1 - ramp(local, 0.62, 0.92);
+    if (local < -0.05 || local > 1.05) return 0;
+    return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
+  }
+  function paintDom(f: FilmFrame) {
+    for (let i = 0; i < 5; i++) {
+      if (Math.abs(i - f.T) > 2.2 && lastVis[i] === 0) continue;
+      const v = Math.round(visFor(i, opts.reducedMotion ? f.T : f.ts) * 100) / 100;
+      if (v !== lastVis[i]) {
+        lastVis[i] = v; cues[i]?.style.setProperty('--vis', String(v)); if (i === 0) foot?.style.setProperty('--vis', String(v));
+        const stageEl = stages[i]; if (stageEl) stageEl.dataset.off = String(v <= 0.01);
+      }
+    }
+    const vv = Math.min(0.9, Math.round((veilAt(f.ts) + f.jump * 0.55) * 100) / 100);
+    if (vv !== lastVeil) { lastVeil = vv; veil.style.setProperty('--veil', String(vv)); }
+    const step = flowAt(f.ts).step ?? (f.ts >= 4.25 && f.ts < 5 ? 'consumo' : null);
+    if (step !== lastPathStep) { lastPathStep = step; pathSteps.forEach((li) => (li.dataset.active = String(li.dataset.pathStep === step))); }
+    if (f.act !== lastAct) {
+      lastAct = f.act; html.dataset.filmAct = String(f.act);
+      chapterLinks.forEach((l, i) => l.setAttribute('aria-current', String(i === f.act)));
+      const navFor: Record<number, string> = { 4: '#explorar', 5: '#solucoes', 6: '#configurar', 7: '#briefing' };
+      navLinks.forEach((l) => l.setAttribute('aria-current', String(l.hash === navFor[f.act])));
+      if (liteMode) swapPoster(f.act);
+    }
+  }
+
+  // ───────── câmera/luz/fluxo/módulos do filme
+  let lastFlow: string | null | undefined, lastFlowVis: boolean | undefined, lastShown = -1;
+  function shownFromState(): number { return modulesShownFor(estimateSolar(industrialKWp).panelCount, layout).shown; }
+  function applyFilm(f: FilmFrame) {
+    if (!stage || !rig || inspecting || liteMode) return;
+    rig.sample(f.ts, stage.aspect, pose);
+    stage.setFilmPose(pose.eye, pose.target, pose.lens);
+    stage.setHourFast(hourAt(f.ts));
+    const fl = flowAt(f.ts);
+    if (fl.visible !== lastFlowVis) { lastFlowVis = fl.visible; stage.setFlow(fl.visible); }
+    if (fl.step !== lastFlow) { lastFlow = fl.step; stage.setFlowStep(fl.step); }
+    const shown = modulesFollowStateAt(f.ts) && store.get().mode === 'industrial' ? shownFromState() : layout.modules.length;
+    if (shown !== lastShown) { lastShown = shown; stage.setModulesShown(shown); }
+  }
+  director.subscribe((f) => { paintDom(f); applyFilm(f); });
+
+  // ───────── posters por ato (sem WebGL) — mesma cena, mesmos planos
+  function swapPoster(act: number) {
+    const next = `./renders/act-${act}-1600.webp`, nextP = `./renders/act-${act}-portrait.webp`;
+    if (posterImg.getAttribute('src') === next) return;
+    posterImg.style.opacity = '0';
+    const img = new Image(); img.src = matchMedia('(max-aspect-ratio: 9/10)').matches ? nextP : next;
+    img.decode().catch(() => {}).finally(() => { posterSrc.srcset = nextP; posterImg.src = next; posterImg.style.opacity = '1'; });
+  }
+
+  // ───────── hotspots e componentes (modo explorar)
+  const hsButtons = new Map<string, HTMLButtonElement>();
+  for (const h of HOTSPOTS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'hotspot'; b.dataset.hidden = 'true'; b.tabIndex = -1;
+    b.setAttribute('aria-label', `Inspecionar: ${h.name}`);
+    b.innerHTML = `<span>${h.index}</span><b>${h.name}</b>`;
+    b.addEventListener('click', () => select(h.id));
+    hsLayer.append(b); hsButtons.set(h.id, b);
+  }
+  function onProject(list: ProjectedHotspot[]) {
+    if (!inspecting) return;
+    for (const p of list) {
+      const b = hsButtons.get(p.id)!;
+      b.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+      b.dataset.hidden = String(!p.visible || liteMode);
+    }
+  }
+  const comp = $('[data-components]');
+  for (const h of HOTSPOTS) {
+    const c = document.createElement('button');
+    c.type = 'button'; c.className = 'chip'; c.dataset.hs = h.id; c.setAttribute('aria-pressed', 'false');
+    c.innerHTML = `<span>${h.index}</span>${h.name}`;
+    c.addEventListener('click', () => (store.get().hotspot === h.id ? select(null) : select(h.id)));
+    comp.append(c);
+  }
+  function select(id: string | null) {
+    store.set({ hotspot: id });
+    const h = id ? hotspotById(id) : null;
+    $$('[data-hs]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.hs === id)));
+    hsButtons.forEach((b, k) => b.classList.toggle('is-active', k === id));
+    if (!h) { inspector.hidden = true; stage?.focusHotspot(null); return; }
+    inspected.add(h.id);
+    $('[data-insp-index]').textContent = `${h.index} / ${String(HOTSPOTS.length).padStart(2, '0')}`;
+    $('[data-insp-tag]').textContent = h.tag; $('[data-insp-name]').textContent = h.name;
+    $('[data-insp-body]').textContent = h.body; $('[data-insp-safety]').textContent = h.safety ?? '';
+    inspector.hidden = false;
+    if (stage && !liteMode) stage.focusHotspot(h.id);
+  }
+  $('[data-insp-close]').addEventListener('click', () => { select(null); viewport.focus(); });
+  const stepHs = (d: number) => { const i = HOTSPOTS.findIndex((h) => h.id === store.get().hotspot); select(HOTSPOTS[(i + d + HOTSPOTS.length) % HOTSPOTS.length].id); };
+  $('[data-insp-prev]').addEventListener('click', () => stepHs(-1));
+  $('[data-insp-next]').addEventListener('click', () => stepHs(1));
+
+  // ───────── luz (explorar)
+  const presets = $('[data-time-presets]');
+  for (const p of TIME_PRESETS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.preset = String(p.hour); b.setAttribute('aria-pressed', 'false');
+    b.textContent = p.label; b.title = formatHour(p.hour);
+    b.addEventListener('click', () => setHour(p.hour, true));
+    presets.append(b);
+  }
+  function paintHour(h: number) {
+    hourOut.textContent = formatHour(h); hourInput.value = String(h);
+    hourInput.setAttribute('aria-valuetext', formatHour(h));
+    hourInput.style.setProperty('--fill', `${((h - 5.5) / 15) * 100}%`);
+    $$('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.preset) - h) < 0.01)));
+  }
+  function setHour(h: number, animate: boolean) {
+    userHour = h; store.set({ hour: h }); paintHour(h);
+    if (stage && !liteMode) stage.setHour(h, animate);
+    if (liteMode) drawLite();
+  }
+  hourInput.addEventListener('input', () => setHour(Number(hourInput.value), false));
+  $$('[data-view]').forEach((b) => b.addEventListener('click', () => stage?.view(b.dataset.view as 'roof')));
+  const flowToggle = $('[data-flow-toggle]');
+  function setFlow(on: boolean) { flowOn = on; flowToggle.setAttribute('aria-pressed', String(on)); stage?.setFlow(on); if (!on) stage?.setFlowStep(null); }
+  flowToggle.addEventListener('click', () => setFlow(!flowOn));
+
+  // ───────── potência ilustrativa ligada à cena (explorar + configurar)
+  function paintCapacity() {
+    const est = estimateSolar(industrialKWp); const s = modulesShownFor(est.panelCount, layout);
+    $('[data-cap-value]').textContent = `${formatNumber(industrialKWp, 0)} kWp`;
+    $('[data-cap-modules]').textContent = `${s.shown} de ${layout.modules.length} módulos na cena`;
+    const note = $('[data-cap-note]'); note.dataset.exceeds = String(s.exceeds);
+    note.textContent = s.exceeds ? `exigiria ~${formatNumber(est.panelCount)} módulos — acima do que esta cobertura comporta (~${formatNumber(layout.modules.length * 0.58, 0)} kWp)` : `${formatNumber(s.occupancy * 100)}% da cobertura · água norte primeiro`;
+    capInput.value = String(rangeFromPower('industrial', industrialKWp)); capInput.style.setProperty('--fill', `${capInput.value}%`);
+    capInput.setAttribute('aria-valuetext', `${formatNumber(industrialKWp)} kWp, ${s.shown} módulos`);
+    if (stage && (inspecting || modulesFollowStateAt(director.frame.ts))) { lastShown = s.shown; stage.setModulesShown(s.shown); }
+    if (liteMode && inspecting) drawLite();
+  }
+  capInput.addEventListener('input', () => { industrialKWp = powerFromRange('industrial', Number(capInput.value)); store.set({ mode: 'industrial', capacityKWp: industrialKWp }); paintCapacity(); });
+  store.subscribe((s, changed) => {
+    if (s.mode === 'industrial' && (changed.includes('capacityKWp') || changed.includes('mode')) && s.capacityKWp !== industrialKWp) { industrialKWp = s.capacityKWp; paintCapacity(); }
+    if (changed.includes('mode') || changed.includes('capacityKWp')) applyFilm(director.frame);
+  });
+
+  // ───────── modo leve 2.5D (explorar sem WebGL)
+  const liteToggle = $('[data-lite-toggle]');
+  function drawLite() { const s = modulesShownFor(estimateSolar(industrialKWp).panelCount, layout); drawIso(lite, { mode: 'industrial', hour: store.get().hour, fillRatio: s.occupancy }); }
+  function enterLite(reason: string) {
+    liteMode = true; stage?.setActive(false); world.dataset.state = 'lite'; status.textContent = reason;
+    liteToggle.setAttribute('aria-pressed', 'true'); hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
+    swapPoster(director.frame.act);
+    if (inspecting) { lite.hidden = false; drawLite(); }
+  }
+  function exitLite() {
+    if (!webglAvailable() || params.has('nowebgl')) return;
+    liteMode = false; lite.hidden = true; liteToggle.setAttribute('aria-pressed', 'false');
+    if (stage) { world.dataset.state = 'live'; stage.setActive(true); status.textContent = statusReady(); if (!inspecting) { lastShown = -1; lastFlow = undefined; lastFlowVis = undefined; applyFilm(director.frame); } }
+    else void ensureLoaded();
+  }
+  liteToggle.addEventListener('click', () => (liteMode ? exitLite() : enterLite('modo leve 2.5D')));
+  addEventListener('resize', () => { if (liteMode && inspecting) drawLite(); }, { passive: true });
+  const statusReady = () => (stage?.stats().quality === 'low' ? 'qualidade econômica · arraste para girar' : 'arraste para girar · Esc volta ao filme');
+
+  // ───────── entrar/sair do modo explorar
+  async function enterInspect(focusId?: string) {
+    if (inspecting) { if (focusId) select(focusId); return; }
+    if (director.frame.act !== 4 && !opts.reducedMotion) { director.goTo(4, 'auto'); await new Promise((r) => setTimeout(r, 60)); }
+    else if (director.frame.act !== 4) director.goTo(4, 'auto');
+    await ensureLoaded();
+    inspecting = true; director.pause();
+    html.dataset.mode = 'inspect'; panel.hidden = false;
+    if (stage && !liteMode) { stage.setMode('inspect'); stage.setActive(true); }
+    if (liteMode) { lite.hidden = false; drawLite(); }
+    paintHour(userHour ?? hourAt(director.frame.ts)); paintCapacity();
+    status.textContent = liteMode ? 'modo leve 2.5D' : statusReady();
+    if (focusId) select(focusId);
+    viewport.focus({ preventScroll: true });
+  }
+  function exitInspect() {
+    if (!inspecting) return;
+    select(null); setFlow(false);
+    const finish = () => {
+      inspecting = false; userHour = null; panel.hidden = true; html.dataset.mode = 'film'; lite.hidden = true;
+      hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
+      lastShown = -1; lastFlow = undefined; lastFlowVis = undefined;
+      director.resume(); applyFilm(director.frame);
+      ($('[data-enter-inspect]') as HTMLElement).focus({ preventScroll: true });
+    };
+    if (stage && rig && !liteMode) {
+      rig.sample(director.frame.ts, stage.aspect, pose);
+      stage.setHour(hourAt(director.frame.ts), true);
+      stage.returnTo(pose.eye.clone(), pose.target.clone(), pose.lens, finish);
+    } else finish();
+  }
+  $$('[data-enter-inspect]').forEach((b) => b.addEventListener('click', () => void enterInspect()));
+  $('[data-exit-inspect]').addEventListener('click', exitInspect);
+  document.addEventListener('keydown', (e) => {
+    if (!inspecting || document.querySelector('dialog[open]')) return;
+    if (e.key === 'Escape') { if (!inspector.hidden) select(null); else exitInspect(); e.preventDefault(); return; }
+    if (!stage || liteMode || document.activeElement?.tagName === 'INPUT') return;
+    const a = 0.12, k = e.key;
+    if (k === 'ArrowLeft') stage.orbitBy(a, 0); else if (k === 'ArrowRight') stage.orbitBy(-a, 0);
+    else if (k === 'ArrowUp') stage.orbitBy(0, a * 0.6); else if (k === 'ArrowDown') stage.orbitBy(0, -a * 0.6);
+    else if (k === '+' || k === '=') stage.zoomBy(0.85); else if (k === '-' || k === '_') stage.zoomBy(1.18);
+    else if (k === 'r' || k === 'R') { select(null); stage.view('overview'); }
+    else return;
+    e.preventDefault();
+  });
+
+  // ───────── carregamento do mundo WebGL (após o LCP; nunca bloqueia a primeira pintura)
+  function ensureLoaded(): Promise<void> {
+    if (stage || liteMode) return Promise.resolve();
+    if (loading) return loading;
+    if (!webglAvailable() || params.has('nowebgl')) { enterLite('sem WebGL · imagens da mesma cena'); return Promise.resolve(); }
+    loading = Promise.all([import('../scene/stage.ts'), import('../scene/camera-rig.ts')]).then(([{ createStage }, { createCameraRig, createPose }]) => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        try {
+          pose = createPose();
+          rig = createCameraRig();
+          stage = createStage({
+            canvas, quality: (params.get('q') as 'high' | 'low') || detectQuality(), reducedMotion: opts.reducedMotion, hour: hourAt(director.frame.ts),
+            onProject, onPick: (id) => { if (inspecting) select(id); },
+            onContextLost: () => enterLite('contexto WebGL perdido · imagens da mesma cena'),
+            onFirstFrame: () => {
+              world.dataset.state = 'live';
+              (window as unknown as { __set77: unknown }).__set77 = { stats: () => stage?.stats(), inspected: () => [...inspected], frame: () => ({ ...director.frame }), mode: () => html.dataset.mode, camera: () => stage?.camera.position.toArray().map((v) => +v.toFixed(3)) };
+              resolve();
+            },
+          });
+          stage.setMode('film');
+          lastShown = -1; applyFilm(director.frame);
+          document.addEventListener('visibilitychange', () => stage?.setActive(!document.hidden && !liteMode));
+        } catch (err) { console.warn('[SET77] WebGL indisponível:', err); enterLite('falha no WebGL · imagens da mesma cena'); resolve(); }
+      });
+    })).catch((err) => { console.warn('[SET77] falha ao carregar a cena 3D:', err); enterLite('falha ao carregar · imagens da mesma cena'); });
+    return loading;
+  }
+  const arm = () => { const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback; if (ric) ric(() => void ensureLoaded(), { timeout: 2200 }); else setTimeout(() => void ensureLoaded(), 900); };
+  if (document.readyState === 'complete') arm(); else addEventListener('load', arm, { once: true });
+  addEventListener('scroll', () => void ensureLoaded(), { once: true, passive: true });
+  $$('[data-load-scene]').forEach((a) => a.addEventListener('click', () => void ensureLoaded()));
+  if (params.has('lite')) enterLite('modo leve');
+
+  paintHour(hourAt(0)); paintCapacity();
+  void ENERGY_FLOW;
+  return {
+    director,
+    ensureLoaded,
+    focus(id?: string) { void enterInspect(id); },
+    inspected: () => [...inspected],
+  };
+}
+export type Film = ReturnType<typeof initFilm>;
