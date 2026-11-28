@@ -24,7 +24,7 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
   const report = {};
   for (const [name, vp, mobile] of [['desktop', { width: 1440, height: 900 }, false], ['mobile', { width: 390, height: 844 }, true]]) {
     const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile, acceptDownloads: true });
-    const p = await ctx.newPage();
+    const p = await ctx.newPage(); p.setDefaultTimeout(180000); // SwiftShader: ~1 qps com o território inteiro
     const errs = [], failed = [], requests = [];
     p.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message|GPU stall/.test(t)) errs.push(m.type() + ': ' + t.slice(0, 220)); });
     p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
@@ -129,7 +129,7 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
     report[name] = r; await ctx.close();
   }
   // 360×800 (gate Q6)
-  { const ctx = await b.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  { const ctx = await b.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); p.setDefaultTimeout(180000); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(URL); await p.waitForTimeout(1200); await p.screenshot({ path: `${OUT}/m360_00_lugar.png` });
     await p.waitForFunction(() => ['live', 'lite'].includes(document.querySelector('[data-world]').dataset.state), null, { timeout: 120000 });
     await scrollToT(p, 2.54); await p.screenshot({ path: `${OUT}/m360_03_celula.png` });
@@ -137,7 +137,7 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
     await p.evaluate(() => document.getElementById('decidir').scrollIntoView()); await p.waitForTimeout(800); await p.screenshot({ path: `${OUT}/m360_14_decidir.png` });
     report.m360 = { overflowX: await p.evaluate(() => document.documentElement.scrollWidth > (window.visualViewport ? visualViewport.width : innerWidth) + 1), errs }; await ctx.close(); }
   // reduced motion + sem WebGL
-  { const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  { const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); const p = await ctx.newPage(); p.setDefaultTimeout(180000); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(URL); await p.waitForTimeout(800);
     await p.waitForFunction(() => ['live', 'lite'].includes(document.querySelector('[data-world]').dataset.state), null, { timeout: 120000 });
     await scrollToT(p, 2.3);
