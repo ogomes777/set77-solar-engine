@@ -1,0 +1,144 @@
+{
+  "desktop": {
+    "fcp": 148,
+    "lcp": 148,
+    "lcpEl": "SPAN ",
+    "cls": 0.008,
+    "initialKB": 199,
+    "threeStartMs": 180,
+    "overflowX": false,
+    "threeAfterLcp": true,
+    "worldState": "live",
+    "stats": {
+      "calls": 335,
+      "triangles": 314848,
+      "fps": 1,
+      "pixelRatio": 1,
+      "quality": "low",
+      "modules": 336,
+      "textures": 24,
+      "geometries": 162
+    },
+    "checks": {
+      "reversibleDelta": 0.24891966575583846,
+      "inspectMode": "inspect",
+      "hotspotsVisible": 6,
+      "inspectorTitle": "Inversores",
+      "inspectorClosedByEsc": true,
+      "hourOut": "19:36",
+      "capModules": "190 de 336 módulos na cena",
+      "sceneModules": 190,
+      "liteInInspect": "lite",
+      "backToFilm": "inspect",
+      "returnDelta": 0.009000000000000341,
+      "futureCount": 3,
+      "allCount": 12,
+      "configModeAfterService": "usina",
+      "configStepAfterService": "2",
+      "caseDialogOpen": true,
+      "caseClosedByEsc": true,
+      "focusReturned": true,
+      "summary": "CenárioCOMERCIAL & INDUSTRIALPotência ilustrativa220 kWp CCGeração anual (regra didática)294.380 kWh/anoMédia mensal equivalente24.532 kWh/mêsMódulos hipotéticos380 × 580 WpÁrea de módulos982 m² · sem afastamentosBase25.000 kWh/mês informad",
+      "worldLink": "A cobertura ao fundo comporta 336 módulos; este cenário exigiria ~380.",
+      "capSynced": "220 kWp",
+      "sceneModulesConfig": 336,
+      "briefingScenario": "COMERCIAL & INDUSTRIAL · 220 kWp ilustrativos~294.380 kWh/ano pela regra didática · 380 módulos hipotéticos · base: 25.000 kWh/mês. Valores demonstrat",
+      "briefing": {
+        "schema": "set77.solar-briefing.v2",
+        "mode": "industrial",
+        "kWp": 220,
+        "monthlyKWh": 25000,
+        "inspected": [
+          "inversores"
+        ],
+        "noServer": true
+      },
+      "brokenAnchors": [],
+      "smallTargets": [],
+      "overflowXEnd": false,
+      "externalRequests": []
+    },
+    "errors": [],
+    "failedRequests": []
+  },
+  "mobile": {
+    "fcp": 100,
+    "lcp": 100,
+    "lcpEl": "SPAN ",
+    "cls": 0,
+    "initialKB": 181,
+    "threeStartMs": 129,
+    "overflowX": false,
+    "threeAfterLcp": true,
+    "worldState": "live",
+    "stats": {
+      "calls": 330,
+      "triangles": 314774,
+      "fps": 1,
+      "pixelRatio": 1,
+      "quality": "low",
+      "modules": 336,
+      "textures": 24,
+      "geometries": 162
+    },
+    "checks": {
+      "reversibleDelta": 0.06871681017044456,
+      "inspectMode": "inspect",
+      "hotspotsVisible": 6,
+      "inspectorTitle": "Inversores",
+      "inspectorClosedByEsc": true,
+      "hourOut": "19:36",
+      "capModules": "190 de 336 módulos na cena",
+      "sceneModules": 190,
+      "liteInInspect": "lite",
+      "backToFilm": "film",
+      "returnDelta": 0.009000000000000341,
+      "futureCount": 3,
+      "allCount": 12,
+      "configModeAfterService": "usina",
+      "configStepAfterService": "2",
+      "caseDialogOpen": true,
+      "caseClosedByEsc": true,
+      "focusReturned": true,
+      "summary": "CenárioCOMERCIAL & INDUSTRIALPotência ilustrativa220 kWp CCGeração anual (regra didática)294.380 kWh/anoMédia mensal equivalente24.532 kWh/mêsMódulos hipotéticos380 × 580 WpÁrea de módulos982 m² · sem afastamentosBase25.000 kWh/mês informad",
+      "worldLink": "A cobertura ao fundo comporta 336 módulos; este cenário exigiria ~380.",
+      "capSynced": "220 kWp",
+      "sceneModulesConfig": 336,
+      "briefingScenario": "COMERCIAL & INDUSTRIAL · 220 kWp ilustrativos~294.380 kWh/ano pela regra didática · 380 módulos hipotéticos · base: 25.000 kWh/mês. Valores demonstrat",
+      "briefing": {
+        "schema": "set77.solar-briefing.v2",
+        "mode": "industrial",
+        "kWp": 220,
+        "monthlyKWh": 25000,
+        "inspected": [
+          "inversores"
+        ],
+        "noServer": true
+      },
+      "chaptersOpen": true,
+      "chaptersClosedByEsc": true,
+      "brokenAnchors": [],
+      "smallTargets": [],
+      "overflowXEnd": false,
+      "externalRequests": []
+    },
+    "errors": [],
+    "failedRequests": []
+  },
+  "m360": {
+    "overflowX": false,
+    "errs": []
+  },
+  "reducedMotion": {
+    "runningAnimations": 0,
+    "tsSnappedToHold": 2.85,
+    "errs": []
+  },
+  "noWebGL": {
+    "state": "lite",
+    "posterSrc": "./renders/act-3-1600.webp",
+    "inspector": "Módulos fotovoltaicos",
+    "liteCanvasVisible": true,
+    "errs": []
+  }
+}

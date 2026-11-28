@@ -135,3 +135,82 @@ Reduced-motion: 0 animações em execução. `?nowebgl=1`: fallback 2.5D com os 
 
 ### Prova
 Comandos executados nesta sessão: `npm test` (19/19), `node --test prototype/tests/*.test.mjs` (7/7), `npm run build` (ok), `node app/qa/qa-full.cjs` contra `vite preview` (relatório acima).
+
+---
+
+## 2026-11-28 | V0.5 / CICLO 1 — DIREÇÃO CINEMATOGRÁFICA (P0-A · P0-B · P0-C)
+**Estado:** FILME INTERATIVO NAVEGÁVEL LOCAL / CONCEITO / SEM CLIENTE · branch `claude/gracious-brahmagupta-lylah0`
+**Base:** `c6ebe9c` (V0.4) → `f78dad3` (docs V0.4 integrados) → `1682e96` (checkpoint) → commit final deste ciclo.
+
+### Integração
+- `SET77_SOLAR_V04_CLAUDE_CONTINUIDADE.zip` e `SET77_SOLAR_V04_FULL_REFERENCIAS.zip` extraídos em pasta temporária e comparados: o pacote de continuidade está contido no FULL; as 28 mídias originais do FULL são **idênticas por SHA-256** às já integradas (14 MP4 + 12 imagens + README).
+- Copiados sem sobrescrever (`cp -n`): `docs/v04/` (00–19 + JSONs), `CLAUDE_V04_ADDENDUM.md`, `PROMPT_MESTRE_PARA_CLAUDE.txt`, `scripts/verify-v04-package.mjs` (PASS), 16 agentes / 18 skills / 6 comandos `set77-*`. Único conflito: `README.md` → preservado; versão do pacote em `docs/v04/README_PACOTE_V04.md`.
+- Screenshots do usuário em `PRIVATE_REFERENCES/current_solar_screenshots/` (ignorados pelo Git). `git ls-files` sem PRIVATE/MP4/keyframes/renders intermediários (corrigido padrão `**/qa/.renders/`).
+
+### Referências SET77 estudadas (só leitura, clones rasos fora do repo, nada alterado)
+- `777-labs-aviation@e1dad56`: `cameraPath.ts` (keyframes eye/target/fov em CatmullRom centrípeta, adaptação retrato) e `director.ts` (tempo contínuo fora do re-render, estados discretos, tiers, véu). **Princípio transferido, sem código copiado.**
+- `777-labs-imobiliario@981a718` (branch `empreendimento-aura-residence`): mesmo ativo atravessando todas as perspectivas.
+- `nutristock-set77-landing@d349c84`: scroll nativo por estabilidade, gramáticas por capítulo, anti-padrões (sem hero médio central, sem 3 cards, 1 cor de destaque, H1 ≥ clamp(3rem,9vw,8rem)).
+
+### P0-A — Diagnóstico (V0.4)
+Defeitos confirmados nos prints e no QA V0.4: cena enjaulada em moldura com HUD; UI permanente (presets, chips, barras) competindo com a instalação; estados em blocos separados (hero ≠ explorador ≠ fluxo); árvores icosaédricas, fachada branca de plástico, terreno-diorama flutuante, mapa de terreno de ~14 px/m; grade de 12 cards e 3 cards de cases; configurador como dashboard.
+
+### P0-B — Hero 2.0 / materialidade (procedural, sem assets de terceiros)
+- Horizonte contínuo (terreno 3 km com relevo distante e névoa proporcional à distância), via pública e linha de distribuição até o horizonte.
+- Galpão grafite com nervuras (normal map), embasamento de concreto, rufos, faixa de vidro, docas com abrigos; escritório em pele de vidro com lajes.
+- Pavimentos com microtextura (asfalto/concreto/brita), sinalização instanciada, sombras de contato.
+- Vegetação: quebra-vento de eucaliptos + copas de aglomerado com oclusão por vértice + mata distante.
+- Módulos com reflexo de céu (PBR clearcoat), telha trapezoidal de 0,25 m; tonemapping AgX; luz-chave/preenchimento rebalanceados.
+- LCP = poster do **1º quadro do próprio filme** (`act-0-1600.webp`, 108 KB); WebGL entra por crossfade sobre o mesmo plano.
+
+### P0-C — Um mundo, uma câmera, um progresso
+- `app/src/experience/shots.ts` (puro, testado): 8 atos, 20 keyframes `{T, eye, target, lens}` com enquadramento próprio em retrato, luz cenográfica 16,4→17,65 h, fluxo didático por trecho, véu dos capítulos de conteúdo. Registro: `docs/v05/SHOT_REGISTRY_V05.md` (gerado do código).
+- `film-director.ts`: scroll nativo → T contínuo (cada ato ocupa sua altura, sem zona morta) → `ts` amortecido; pausa/retomada; reduced-motion = plano representativo por ato.
+- `scene/camera-rig.ts` (CatmullRom centrípeta) + `stage.ts` (modos filme/explorar, `returnTo` exato, near plane dinâmico).
+- Macro "A célula" por **dolly contínuo** até um módulo de alta definição (moldura, células half-cut, multi-busbar, vidro, grampos) — sem corte.
+- "O caminho": câmera percorre eletrocalha da cumeeira → oitão → proteções → inversores, com etapas CC/CA acesas em sincronia com as legendas.
+- Modo explorar só sob demanda; retorno à pose do filme (QA: desvio 0,009 m).
+- Capítulos 05–07 sobre o mesmo mundo velado (sem divisores): aplicações como índice editorial, portfólio em linhas monumentais, configurador cuja cobertura ao fundo reflete os módulos, decisão com retorno ao plano de abertura.
+
+### Testes e medições (comandos executados nesta sessão)
+- `npm test` → **27/27** (19 anteriores + 8 da shot table). `node --test prototype/tests/*.test.mjs` → 7/7. `npm run build` (tsc estrito) OK.
+- Bundles: JS crítico **18,3 KB gzip**; 3D lazy **169 KB gzip** (stage 107 + three.core 62); CSS 6,9 KB gzip.
+- QA `app/qa/qa-film.cjs` contra build de produção (Chromium + SwiftShader) — `qa_evidence/v05/report.json`:
+
+| Check | Desktop 1440×900 | Mobile 390×844 |
+|---|---|---|
+| FCP / LCP (lab) | 148 / 148 ms | 100 / 100 ms |
+| CLS | 0,008 | 0 |
+| Transferência inicial (sem 3D) | 199 KB | 181 KB |
+| Chunk 3D inicia após o LCP | sim (180 ms) | sim (129 ms) |
+| Erros console / falhas / externas | 0 / 0 / 0 | 0 / 0 / 0 |
+| Alvos < 44 px · âncoras quebradas · overflow-x | 0 · 0 · não | 0 · 0 · não (também 360×800) |
+| Reversibilidade (mesmo T ida/volta) | Δ 0,25 m | Δ 0,07 m |
+| Retorno do modo explorar | Δ 0,009 m (2,9–6,4 s até `film` a ~1 fps) | Δ 0,009 m |
+| Hotspots 6 · inspetor · Esc · noite · fluxo · potência → módulos · modo leve | ok | ok |
+| Aplicações (filtros 3/12) · serviço → configurador · diálogo + foco | ok | ok |
+| Configurador por consumo 25.000 kWh/mês → 220 kWp sincroniza cena e briefing | ok | ok |
+| Briefing JSON v2 exportado (`noServerTransmission: true`) | ok | ok |
+Reduced-motion: 0 animações; `ts` assume o hold (2,85 no ato 2). `?nowebgl=1`: posters por ato trocam com o capítulo; modo explorar em 2.5D com inspetor.
+
+### Defeitos encontrados e corrigidos durante o ciclo
+- Legendas subindo sobre a navegação (pin `sticky` < duração do ato) → palco fixo com visibilidade dirigida.
+- Mobile com viewport de layout 504 px (véu `::before` transbordando) → `overflow` contido; QA passa a comparar com `visualViewport`.
+- `data-act` no `<html>` colidindo com o seletor dos atos → `data-film-act`.
+- Three sem tree-shaking (import de namespace) → fábrica de pose no rig.
+- Chips do modo explorar esticados; barra superior do explorar quebrando no mobile.
+
+### Gates (docs/v04/10)
+Q1 Première **parcial** (still forte com WebGL off; ainda estilizado, não fotorrealista) · Q2 **ok** · Q3 **parcial** · Q4 **ok** (medido) · Q5 **ok** · Q6 **ok** (390/360) · Q7 **parcial** (teclado/foco/reduced-motion ok; leitor de tela não testado) · Q8 **parcial** (bundle e lab medidos; GPU real não) · Q9 **ok** · Q10 **ok**.
+
+### Limitações honestas
+- FPS ≈1 é renderização por software; desempenho em GPU real/celular físico **não medido**.
+- Cena procedural estilizada; pipeline Blender/GLB/KTX2 (doc 07) não executado; sem fotogrametria nem assets licenciados.
+- Ato 05 ainda não tem match cut para outras tipologias 3D (residencial/usina/carport seguem 2.5D).
+- Barra inferior do modo explorar ocupa ~40% da tela no mobile.
+- Sem deploy, sem PR, sem CRM; estimativas continuam didáticas.
+
+### Próximo passo (máx. 3)
+[P1-H] Medir em GPU real (desktop + celular médio): FPS, memória, aquecimento; ajustar tiers.
+[P1-G] Ato 05 com UM match cut convincente para usina em solo (mesmo mundo, nova escala).
+[P1-D] Compactar o modo explorar no mobile (folha recolhível) e testar leitor de tela.

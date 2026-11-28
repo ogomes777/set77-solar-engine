@@ -34,7 +34,7 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
     const r = {}, c = {};
     await p.goto(URL, { waitUntil: 'load' });
     await p.waitForTimeout(1000);
-    Object.assign(r, await p.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; const fcp = performance.getEntriesByName('first-contentful-paint')[0]; const res = performance.getEntriesByType('resource'); const three = res.find((e) => /three|stage|camera-rig/.test(e.name)); return { fcp: Math.round(fcp?.startTime || 0), lcp: Math.round(window.__lcp), lcpEl: window.__lcpEl, cls: +window.__cls.toFixed(4), initialKB: Math.round((res.filter((e) => !/three|stage|camera-rig/.test(e.name)).reduce((a, e) => a + (e.transferSize || e.encodedBodySize || 0), 0) + (n.transferSize || 0)) / 1024), threeStartMs: three ? Math.round(three.startTime) : null, overflowX: document.documentElement.scrollWidth > innerWidth }; }));
+    Object.assign(r, await p.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; const fcp = performance.getEntriesByName('first-contentful-paint')[0]; const res = performance.getEntriesByType('resource'); const three = res.find((e) => /three|stage|camera-rig/.test(e.name)); return { fcp: Math.round(fcp?.startTime || 0), lcp: Math.round(window.__lcp), lcpEl: window.__lcpEl, cls: +window.__cls.toFixed(4), initialKB: Math.round((res.filter((e) => !/three|stage|camera-rig/.test(e.name)).reduce((a, e) => a + (e.transferSize || e.encodedBodySize || 0), 0) + (n.transferSize || 0)) / 1024), threeStartMs: three ? Math.round(three.startTime) : null, overflowX: document.documentElement.scrollWidth > (window.visualViewport ? visualViewport.width : innerWidth) + 1 }; }));
     r.threeAfterLcp = r.threeStartMs === null || r.threeStartMs >= r.lcp;
     await p.screenshot({ path: `${OUT}/${name}_00_lugar_poster.png` });
     await p.waitForFunction(() => ['live', 'lite'].includes(document.querySelector('[data-world]').dataset.state), null, { timeout: 120000 });
@@ -113,7 +113,7 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
     if (mobile) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400); await p.click('.nav-toggle'); await p.waitForTimeout(300); c.chaptersOpen = await p.evaluate(() => !document.getElementById('chapters').hidden); await p.screenshot({ path: `${OUT}/${name}_16_capitulos.png` }); await p.keyboard.press('Escape'); c.chaptersClosedByEsc = await p.evaluate(() => document.getElementById('chapters').hidden); }
     c.brokenAnchors = await p.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')).filter((h) => h.length > 1 && !document.querySelector(h)));
     c.smallTargets = await p.evaluate(() => [...document.querySelectorAll('a,button,input,textarea,label.mode-card')].filter((e) => { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || e.closest('[hidden]') || e.classList.contains('skip') || e.type === 'radio') return false; const bb = e.getBoundingClientRect(); return bb.width > 0 && bb.height > 0 && (bb.height < 44 || bb.width < 44); }).map((e) => (e.className || e.tagName) + ':' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)).slice(0, 20));
-    c.overflowXEnd = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    c.overflowXEnd = await p.evaluate(() => document.documentElement.scrollWidth > (window.visualViewport ? visualViewport.width : innerWidth) + 1);
     c.externalRequests = [...new Set(requests.filter((u) => !u.startsWith(URL.replace(/\/$/, '')) && !u.startsWith('blob:') && !u.startsWith('data:')))];
     r.checks = c; r.errors = errs; r.failedRequests = failed;
     report[name] = r; await ctx.close();
@@ -124,7 +124,7 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
     await p.waitForFunction(() => ['live', 'lite'].includes(document.querySelector('[data-world]').dataset.state), null, { timeout: 120000 });
     await scrollToT(p, 2.7); await p.screenshot({ path: `${OUT}/m360_03_celula.png` });
     await p.evaluate(() => document.getElementById('configurar').scrollIntoView()); await p.waitForTimeout(800); await p.screenshot({ path: `${OUT}/m360_14_configurar.png` });
-    report.m360 = { overflowX: await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), errs }; await ctx.close(); }
+    report.m360 = { overflowX: await p.evaluate(() => document.documentElement.scrollWidth > (window.visualViewport ? visualViewport.width : innerWidth) + 1), errs }; await ctx.close(); }
   // reduced motion + sem WebGL
   { const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(URL); await p.waitForTimeout(800);

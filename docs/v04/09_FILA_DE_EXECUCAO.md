@@ -24,3 +24,20 @@ Definições: FEITO (evidência), PARCIAL, PENDENTE, BLOQUEADO. P0 no máximo tr
 
 ## Não-fazer nesta rodada
 Não mexer em preços, CRM, login, back-end real, browser scraping, prospecção, conteúdo fictício de clientes ou nova stack sem depender do resultado da história visual.
+
+---
+
+## Estado após o ciclo 1 de execução (28/11/2026, branch `claude/gracious-brahmagupta-lylah0`)
+Evidência: `qa_evidence/v05/` (QA Playwright contra build de produção) e `logs/LOGBOOK.md`.
+
+| ID | Estado | Evidência / observação |
+|---|---|---|
+| P0-A | **FEITO** | Testes 19/19 → 27/27, build, screenshots V0.4 (`qa_evidence/v04/`) usados como "antes"; defeitos listados no LOGBOOK |
+| P0-B | **FEITO (procedural)** | Horizonte contínuo, fachada grafite nervurada, vegetação com oclusão, módulos com reflexo de céu, AgX, sombras de contato; poster LCP = 1º quadro do filme. Ainda não é fotorrealismo de pipeline Blender/GLB |
+| P0-C | **FEITO** | `experience/shots.ts` + `film-director.ts` + `scene/camera-rig.ts`: um progresso, 8 atos, macro da célula por dolly contínuo (sem corte), caminho até inversores; reversibilidade e retorno do modo explorar medidos no QA |
+| P1-D | **PARCIAL** | Modo explorar sob demanda (controles só ao assumir a câmera); falta reduzir ainda mais a barra inferior no mobile |
+| P1-E | **PARCIAL** | Luz cenográfica contínua 16,4→17,65 h no filme; dia/noite completo no modo explorar |
+| P1-F | **PARCIAL** | Configurador sobre o mundo; cobertura ao fundo reflete módulos do cenário industrial; outras tipologias ainda em 2.5D |
+| P1-G | **PARCIAL** | Aplicações em índice editorial e cases em linhas (sem grade de cards); match cut para outras tipologias 3D pendente |
+| P1-H | **PENDENTE** | Métricas apenas de laboratório (SwiftShader); hardware real não medido |
+| P2-I / P2-J | PENDENTE | — |
