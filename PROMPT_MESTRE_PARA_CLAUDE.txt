@@ -1,0 +1,26 @@
+SET77 LABS — SOLAR ENGINE™ | DIREÇÃO CINEMATOGRÁFICA V0.4 → V0.5
+
+Você está na sessão EXISTENTE do Claude Code vinculada a ogomes777/set77-solar-engine. NÃO comece um novo projeto, NÃO faça reset, NÃO substitua app/ nem os commits recentes. A V0.4 é um avanço funcional, mas visualmente ainda não alcançou o DNA de Aura Residence, 777 Imobiliário, SIMFLY e NutriStock.
+
+Os dois ZIPs anteriores já foram analisados na sessão. Este pacote V0.4 adiciona a DIREÇÃO que faltava. Extraia-o na raiz do repositório, PRESERVANDO tudo que já existe, incluindo .claude/, app/, prototype/, testes e docs. Primeiro verifique git status, HEAD, branches, alterações locais e arquivos adicionados; se surgir conflito, compare, não sobrescreva. NÃO dê push de PRIVATE_REFERENCES, vídeos, screenshots ou assets de terceiros.
+
+LEIA INTEGRALMENTE: docs/v04/00_ESTADO_E_ORDEM.md; 01_DIAGNOSTICO_VISUAL_ATUAL.md; 02_DNA_CINEMATOGRAFICO_SET77.md; 03_EVIDENCIAS_DE_OUTROS_PROJETOS.md; 04_STORYBOARD_FILME_SOLAR.md; 05_MOTION_E_CONTINUIDADE.md; 06_DIRETOR_DE_CAMERAS_E_ARQUITETURA.md; 07_CONTRATO_DE_ASSETS_3D.md; 08_ENGENHARIA_FOTOVOLTAICA.md; 09_FILA_DE_EXECUCAO.md; 10_QUALITY_GATES.md; 11_COPY_E_TIPOGRAFIA.md; 12_REFERENCIAS_SOLARES.md; 13_WHITE_LABEL_E_VENDA.md; 14_LOGBOOK_E_RISCOS.md. Inspecione também as 3 capturas atuais em PRIVATE_REFERENCES/current_solar_screenshots/. Revise os 14 vídeos e 12 imagens originais se estiverem disponíveis em PRIVATE_REFERENCES/solar_originals/ ou na pasta privada que você já extraiu antes. Não invente uma auditoria visual não realizada.
+
+REFERÊNCIAS TRANSVERSAIS VERIFICADAS NO GITHUB: ogomes777/777-labs-aviation (README, src/experience/cameraPath.ts, director.ts); ogomes777/777-labs-imobiliario branch empreendimento-aura-residence (AURA-RESIDENCE-README.md); ogomes777/nutristock-set77-landing (README, docs/ANTI_PATTERNS.md, docs/cinema/SISTEMA_GLOBAL.md e MATRIZ_GLOBAL.md). Use-os como PADRÃO DE PRINCÍPIOS. Não copie código ou ativos que não sejam reutilizáveis legalmente; não toque nos outros repositórios.
+
+O NOME TÉCNICO DA EXPERIÊNCIA É: CINEMATIC SCROLLYTELLING + IMMERSIVE EDITORIAL EXPERIENCE + SPATIAL PRODUCT STORYTELLING. A jornada deve parecer UM FILME INTERATIVO, não um dashboard com cenários separados. Cada tela continua a anterior em iluminação, objeto, profundidade, câmera e direção de arte. O scroll conduz a câmera. O visitante pode tomar o controle em momentos de exploração e voltar ao filme sem salto.
+
+REGRAS ABSOLUTAS: visual muito limpo, consolidado, editorial, premium; sem emojis, ícones decorativos, menus excessivos, linhas separadoras óbvias, cards empilhados, grade gratuita ou texto genérico. Um assunto por quadro. Títulos monumentais e concisos com espaços generosos. A infraestrutura solar é o protagonista; interface técnica aparece sob demanda e desaparece naturalmente. Motion tem causalidade, antecipação e repouso. Nada de efeitos acumulados só para mostrar bibliotecas.
+
+EXECUÇÃO REAL, AGORA, EM 3 PRIORIDADES:
+P0 A — QA/diagnóstico: iniciar a V0.4 em app/, capturar screenshots 1440x900 e 390x844, testar console, navegação, reduzido, interações, branch; inventariar o que está implementado. Comparar prints do usuário e registrar gaps.
+P0 B — HERO 2.0: reconstruir a composição e o encadeamento do hero industrial com assets de qualidade, câmera (dolly/reveal), direção de luz, atmosfera e tipografia; parar de parecer maquete low-poly/game. First paint independente de WebGL e fallback elegante.
+P0 C — ONE-WORLD CONTINUITY: ligar hero → aproximação da cobertura → inspeção de módulos → energia por dentro em uma progressão cinematográfica com uma única fonte de progresso e controle de câmera. Sem divisores perceptíveis. Hotspots discretos por contexto, restituir exploração sem perder o retorno ao filme.
+
+Depois, P1: cena dia/noite coerente, catálogo como mudança de escala/ambiente sem virar grade padrão, configurador incorporado ao mundo, prova de projetos conceituais, conversão. NÃO construir todos de uma vez com baixa qualidade.
+
+PRESERVE o que a V0.4 já tem: catálogo/serviços, testes do motor didático, hotspots, modo leve, parâmetros/estado, exportação local e controles acessíveis. A estética é que precisa mudar; a engenharia funcional não pode regredir. Reaproveite Vite + TypeScript + Three.js atuais; não imponha React/Next ou outra stack sem justificativa. Se necessário, introduza SceneDirector como classe/módulo independente com câmera em keyframes e evolução contínua de tempo, sem re-render DOM a cada frame.
+
+A cada etapa: (1) arquivos modificados e motivo; (2) screenshot real antes/depois desktop e mobile; (3) comandos rodados e resultados; (4) checklist de 10 QUALITY_GATES; (5) status FEITO/PARCIAL/PENDENTE/BLOQUEADO; (6) próximo passo e atualização do LOGBOOK. Não afirme 60 FPS sem medição em hardware. Não faça deploy para produção sem solicitação.
+
+EXECUTE O PRIMEIRO CICLO COMPLETO. Menos discurso, mais código e evidência visual.

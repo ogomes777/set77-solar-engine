@@ -1,0 +1,34 @@
+{
+  "product": "SET77 SOLAR ENGINE",
+  "package_version": "V0.4-TO-V0.5-HANDOFF",
+  "pack_date": "2026-11-28",
+  "repo": "ogomes777/set77-solar-engine",
+  "branch_seen_in_screenshot": "claude/gracious-brahmagupta-lylah0",
+  "do_not_reset": true,
+  "do_not_overwrite_app": true,
+  "project_app": "app/",
+  "baseline": "prototype/",
+  "verified_source_files": [
+    "solar: app/README.md",
+    "aviation: README.md",
+    "aviation: src/experience/cameraPath.ts",
+    "aviation: src/experience/director.ts",
+    "imobiliario: AURA-RESIDENCE-README.md in branch empreendimento-aura-residence",
+    "nutristock: docs/ANTI_PATTERNS.md",
+    "nutristock: docs/cinema/SISTEMA_GLOBAL.md",
+    "nutristock: docs/cinema/MATRIZ_GLOBAL.md"
+  ],
+  "ref_counts": {
+    "video": 14,
+    "images": 12,
+    "new_screenshots": 3
+  },
+  "pending": [
+    "hero cinematic premium",
+    "camera continuity",
+    "3D materials/textures final",
+    "mobile device performance proof",
+    "commercially validated solar estimates"
+  ],
+  "notes": "Docs and references are execution directions; do not claim they have been implemented."
+}
