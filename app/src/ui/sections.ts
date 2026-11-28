@@ -1,13 +1,12 @@
 /**
- * Capítulos de conteúdo do filme: navegação, aplicações (índice editorial), portfólio, configurador e briefing.
- * Todos ligados ao mesmo estado (store) e ao mesmo mundo (o filme dirige a câmera pelo scroll).
+ * Navegação, estação de decisão (configurador + briefing) — epílogo do filme, sobre o mesmo mundo.
+ * Cada cenário do configurador tem um lugar explorável na cena (indústria, casa, usina em solo, carport).
  */
 import type { Store } from '../core/store.ts';
 import { ASSUMPTIONS, MODES, MODE_IDS, estimateSolar, formatNumber, kWpForMonthlyConsumption, powerFromRange, rangeFromPower, snapPower, type ModeId } from '../core/solar-engine.ts';
-import { CONCEPT_CASES, SERVICE_CATEGORIES, caseById, servicesForCategory, type ServiceCategory, type ConceptCase } from '../core/catalog.ts';
 import { computeRooftopLayout, modulesShownFor } from '../core/industrial-layout.ts';
 import type { Film } from './film.ts';
-import { drawIso } from './iso25d.ts';
+import { ZONES, type ZoneId } from '../experience/territory-plan.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -15,7 +14,6 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
   const n = document.createElement(tag); const { dataset, ...rest } = props; Object.assign(n, rest);
   if (dataset) Object.assign(n.dataset, dataset); n.append(...kids); return n;
 };
-const scrollToId = (id: string, reduced: boolean) => document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
 const layout = computeRooftopLayout();
 
 // ───────────────────────── NAV + capítulos
@@ -27,69 +25,9 @@ export function initNav() {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { close(); toggle.focus(); } });
 }
 
-// ───────────────────────── APLICAÇÕES — índice editorial, sem grade de cards
-export function initServices(store: Store, film: Film, reduced: boolean) {
-  const filters = $('[data-filters]'); const list = $('[data-services]');
-  for (const f of [{ id: 'all', label: 'Todas' }, ...SERVICE_CATEGORIES]) {
-    const b = el('button', { type: 'button', textContent: f.label, dataset: { filter: f.id } }); b.setAttribute('aria-pressed', String(f.id === 'all'));
-    b.addEventListener('click', () => render(f.id as ServiceCategory | 'all')); filters.append(b);
-  }
-  function render(cat: ServiceCategory | 'all') {
-    $$('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === cat)));
-    list.replaceChildren(...servicesForCategory(cat).map((s) => {
-      const status = s.has3d ? 'cena 3D' : s.status === 'expansão' ? 'possibilidade futura' : 'módulo demonstrativo';
-      const end = el('div', { className: 'end' }, el('span', { className: 'status', textContent: status }));
-      if (s.has3d) { const b = el('button', { type: 'button', className: 'service-action', textContent: 'Explorar em 3D' }); b.addEventListener('click', () => film.focus()); end.append(b); }
-      else if (s.scene) { const b = el('button', { type: 'button', className: 'service-action', textContent: 'Configurar' }); b.addEventListener('click', () => { store.set({ mode: s.scene as ModeId, configStep: 2, origin: `service:${s.id}` }); scrollToId('configurar', reduced); }); end.append(b); }
-      return el('li', { className: 'service', dataset: { has3d: String(!!s.has3d), category: s.category } }, el('span', { className: 'n', textContent: s.number }), el('h3', { textContent: s.title }), el('p', { textContent: s.description }), end);
-    }));
-  }
-  render('all');
-}
+const ZONE_FOR_MODE: Record<ModeId, ZoneId> = { residencial: 'casa', industrial: 'industrial', usina: 'usina', carport: 'carport' };
 
-// ───────────────────────── PORTFÓLIO — linhas monumentais, imagem própria
-function caseMedia(c: ConceptCase): HTMLElement {
-  if (c.image) return el('img', { src: `./${c.image.src}`, alt: c.image.alt, loading: 'lazy', decoding: 'async', width: 1200, height: 900 });
-  const cv = el('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Ilustração 2.5D conceitual: ${c.kind}`);
-  const draw = () => drawIso(cv, { mode: c.scene, hour: c.scene === 'usina' ? 10 : 17 });
-  new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { draw(); io.disconnect(); } }).observe(cv);
-  return cv;
-}
-export function initPortfolio(store: Store, film: Film, reduced: boolean) {
-  const wrap = $('[data-cases]'); const dlg = $<HTMLDialogElement>('[data-case-dialog]');
-  let current: ConceptCase | null = null; let opener: HTMLElement | null = null;
-  for (const c of CONCEPT_CASES) {
-    const b = el('button', { type: 'button', className: 'case', dataset: { case: c.id } },
-      el('span', { className: 'n', textContent: c.index }),
-      el('span', {}, el('small', { textContent: c.kind }), el('strong', { textContent: c.title }), el('span', { className: 'cta', textContent: 'Abrir estudo demonstrativo' })),
-      el('span', { className: 'case-media' }, caseMedia(c)));
-    b.setAttribute('aria-label', `Abrir estudo demonstrativo: ${c.kind} — ${c.title}`);
-    b.addEventListener('click', () => open(c.id, b));
-    wrap.append(el('li', {}, b));
-  }
-  function open(id: string, from: HTMLElement) {
-    const c = caseById(id); if (!c) return; current = c; opener = from;
-    const media = caseMedia(c); $('[data-case-media]').replaceChildren(media);
-    if (media instanceof HTMLCanvasElement) requestAnimationFrame(() => drawIso(media, { mode: c.scene, hour: 16 }));
-    $('[data-case-kind]').textContent = c.kind; $('[data-case-title]').textContent = c.title; $('[data-case-summary]').textContent = c.summary;
-    $('[data-case-topology]').replaceChildren(...c.topology.map((t) => el('li', { textContent: t })));
-    $('[data-case-audience]').textContent = c.audience;
-    $('[data-case-explore]').textContent = c.scene === 'industrial' ? 'Explorar em 3D' : 'Configurar cenário';
-    ($('[data-case-configure]') as HTMLElement).hidden = c.scene !== 'industrial';
-    dlg.showModal();
-  }
-  dlg.addEventListener('close', () => opener?.focus());
-  $('[data-case-close]').addEventListener('click', () => dlg.close());
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-  $('[data-case-explore]').addEventListener('click', () => {
-    if (!current) return; const c = current; opener = null; dlg.close();
-    if (c.scene === 'industrial') film.focus();
-    else { store.set({ mode: c.scene, configStep: 2, origin: `case:${c.id}` }); scrollToId('configurar', reduced); }
-  });
-  $('[data-case-configure]').addEventListener('click', () => { if (!current) return; const c = current; opener = null; dlg.close(); store.set({ mode: c.scene, configStep: 2, origin: `case:${c.id}` }); scrollToId('configurar', reduced); });
-}
-
-// ───────────────────────── CONFIGURADOR — o mundo ao fundo reflete o cenário industrial
+// ───────────────────────── CONFIGURADOR — cada cenário aponta para o seu lugar no mundo
 export function initConfigurator(store: Store, film: Film) {
   const cards = $('[data-mode-cards]');
   const names: Record<ModeId, string> = { residencial: 'Residencial', industrial: 'Comercial & industrial', usina: 'Usina em solo', carport: 'Carport & recarga' };
@@ -97,7 +35,6 @@ export function initConfigurator(store: Store, film: Film) {
     const m = MODES[id];
     const input = el('input', { type: 'radio', name: 'cfg-mode', value: id });
     const lab = el('label', { className: 'mode-card' }, input, el('small', { textContent: `${formatNumber(m.min)}–${formatNumber(m.max)} kWp` }), el('strong', { textContent: names[id] }), el('span', { textContent: m.description }));
-    if (id === 'industrial') lab.append(el('i', { className: 'badge3d', textContent: 'NA CENA' }));
     input.addEventListener('change', () => store.set({ mode: id, monthlyKWh: null, origin: store.get().origin === 'direct' ? 'configurator' : store.get().origin }));
     cards.append(lab);
   }
@@ -106,7 +43,6 @@ export function initConfigurator(store: Store, film: Film) {
   const power = $<HTMLInputElement>('[data-cfg-power]');
   const kwh = $<HTMLInputElement>('[data-cfg-kwh]');
   const kwhHelp = $('[data-cfg-kwh-help]');
-  const preview = $('[data-config-preview]'); const canvas = $<HTMLCanvasElement>('[data-config-canvas]');
   stepBtns.forEach((b) => b.addEventListener('click', () => store.set({ configStep: Number(b.dataset.gotoStep) as 1 | 2 | 3 })));
   $$('[data-next]').forEach((b) => b.addEventListener('click', () => store.set({ configStep: Math.min(3, store.get().configStep + 1) as 1 | 2 | 3 })));
   $$('[data-prev]').forEach((b) => b.addEventListener('click', () => store.set({ configStep: Math.max(1, store.get().configStep - 1) as 1 | 2 | 3 })));
@@ -125,14 +61,7 @@ export function initConfigurator(store: Store, film: Film) {
       store.set({ monthlyKWh: v, capacityKWp: snapped, dimensionBy: 'consumption' });
     } catch { kwhHelp.dataset.warn = 'true'; kwhHelp.textContent = 'Valor fora do intervalo aceito.'; }
   });
-  $('[data-see-3d]').addEventListener('click', () => film.focus());
-  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(() => paintPreview(), 150); }, { passive: true });
-  function paintPreview() {
-    const s = store.get(); const show = s.mode !== 'industrial';
-    preview.hidden = !show; if (!show) return;
-    $('[data-preview-mode]').textContent = MODES[s.mode].label;
-    requestAnimationFrame(() => drawIso(canvas, { mode: s.mode, hour: 15.5, fillRatio: 0.25 + 0.75 * (rangeFromPower(s.mode, s.capacityKWp) / 100) }));
-  }
+  $('[data-see-3d]').addEventListener('click', () => film.focusZone(ZONE_FOR_MODE[store.get().mode]));
   function render(changed?: ReadonlyArray<string>) {
     const s = store.get(); const m = MODES[s.mode]; const est = estimateSolar(s.capacityKWp);
     $$<HTMLInputElement>('input[name="cfg-mode"]').forEach((i) => (i.checked = i.value === s.mode));
@@ -161,10 +90,8 @@ export function initConfigurator(store: Store, film: Film) {
     const sh = modulesShownFor(est.panelCount, layout);
     $('[data-world-link]').textContent = s.mode === 'industrial'
       ? (sh.exceeds ? `A cobertura ao fundo comporta ${layout.modules.length} módulos; este cenário exigiria ~${formatNumber(est.panelCount)}.` : `A cobertura ao fundo mostra ${sh.shown} de ${layout.modules.length} módulos para este cenário.`)
-      : 'A cena 3D representa o cenário industrial; este tipo aparece em ilustração 2.5D.';
+      : `Este tipo de instalação está na cena: ${ZONES[ZONE_FOR_MODE[s.mode]].label.toLowerCase()}. A cena é ilustrativa e não muda de tamanho com a potência.`;
     $('[data-assumptions]').innerHTML = `<ul><li>E<sub>ano</sub> = kWp × ${formatNumber(ASSUMPTIONS.peakSunHours, 1)} h de sol pleno/dia × 365 × PR ${formatNumber(ASSUMPTIONS.performanceRatio * 100)}% — regra didática arbitrária, sem dado climático do local.</li><li>Módulos de ${ASSUMPTIONS.moduleWatts} Wp e 2,278 × 1,134 m (premissa visual). Área não inclui corredores, recuos nem sombreamento.</li><li>Não considera tarifa, impostos, custo de disponibilidade, simultaneidade, regras de compensação (Lei 14.300/2022) ou degradação.</li><li>Não é proposta, projeto, orçamento nem previsão garantida. Exige levantamento e responsável técnico habilitado.</li></ul>`;
-    ($('[data-see-3d]') as HTMLElement).hidden = s.mode !== 'industrial';
-    paintPreview();
   }
   store.subscribe((_, changed) => { if (changed.some((k) => ['mode', 'capacityKWp', 'dimensionBy', 'monthlyKWh', 'configStep'].includes(k))) render(changed); });
   render();

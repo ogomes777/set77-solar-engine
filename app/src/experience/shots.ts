@@ -11,7 +11,7 @@ export interface ShotKey {
   /** enquadramento próprio para retrato (não é crop do desktop) */
   portrait?: { eye?: Vec3; target?: Vec3; lens?: number };
 }
-export type ActId = 'lugar' | 'superficie' | 'celula' | 'caminho' | 'controlar' | 'escalas' | 'configurar' | 'decidir';
+export type ActId = 'lugar' | 'superficie' | 'celula' | 'caminho' | 'rede' | 'cidade' | 'campo' | 'decidir';
 export interface Act { id: ActId; index: number; kicker: string; title: string; /** T que representa o ato quando não há movimento (reduced-motion / poster) */ hold: number }
 
 export const ACTS: ReadonlyArray<Act> = Object.freeze([
@@ -19,15 +19,15 @@ export const ACTS: ReadonlyArray<Act> = Object.freeze([
   { id: 'superficie', index: 1, kicker: 'A superfície', title: 'Tudo começa na superfície.', hold: 1.62 },
   { id: 'celula', index: 2, kicker: 'A célula', title: 'Precisão, módulo por módulo.', hold: 2.54 },
   { id: 'caminho', index: 3, kicker: 'O caminho', title: 'Da luz ao uso.', hold: 3.8 },
-  { id: 'controlar', index: 4, kicker: 'Explorar', title: 'Explore o sistema.', hold: 4.6 },
-  { id: 'escalas', index: 5, kicker: 'Outras escalas', title: 'Outra escala. A mesma possibilidade.', hold: 5.55 },
-  { id: 'configurar', index: 6, kicker: 'Configurar', title: 'Comece pelo seu cenário.', hold: 6.5 },
-  { id: 'decidir', index: 7, kicker: 'Decidir', title: 'Entenda antes de decidir.', hold: 7.5 },
+  { id: 'rede', index: 4, kicker: 'A rede', title: 'A energia segue pela rede.', hold: 4.88 },
+  { id: 'cidade', index: 5, kicker: 'A cidade', title: 'A cidade acende aos poucos.', hold: 5.35 },
+  { id: 'campo', index: 6, kicker: 'O campo', title: 'Do telhado ao território.', hold: 6.66 },
+  { id: 'decidir', index: 7, kicker: 'Decidir', title: 'Seu cenário, no mesmo mundo.', hold: 7.5 },
 ]);
 export const FILM_END = ACTS.length; // 8
 
-// Referências geométricas (ver world.ts / industrial-layout.ts): galpão centrado em (0, ·, −8); módulo-herói macro em (10,10; 9,55; 0,79);
-// oitão oeste com equipamentos em x = −27; cumeeira y ≈ 10,3.
+// Referências geométricas (ver world.ts / industrial-layout.ts / territory-plan.ts): galpão centrado em (0, ·, −8); módulo-herói em (10,10; 9,55; 0,79);
+// oitão oeste com equipamentos em x = −27; cumeeira y ≈ 10,3; subestação (−392, 68); cidade x −735…−410; estádio (−649, −118); campo x −1140…−785.
 export const SHOTS: ReadonlyArray<ShotKey> = Object.freeze([
   // 00 · O LUGAR — drone desce em arco suave; galpão no terço direito, céu e espaço negativo à esquerda para o título
   { T: 0.0, eye: [84, 23, 112], target: [-19, 8, -12], lens: 35, portrait: { eye: [66, 36, 146], target: [2, 6.5, -8], lens: 28 } },
@@ -50,28 +50,37 @@ export const SHOTS: ReadonlyArray<ShotKey> = Object.freeze([
   { T: 3.6, eye: [-40, 13, 7], target: [-27.4, 5.5, -6], lens: 35, portrait: { eye: [-44, 15, 11], target: [-27.4, 5, -5], lens: 28 } },
   { T: 3.85, eye: [-35.5, 3.3, 7.2], target: [-27.3, 1.9, -1.2], lens: 35, portrait: { eye: [-37.5, 3.8, 9.5], target: [-27.3, 1.9, -1], lens: 26 } },
   { T: 4.05, eye: [-41, 5, 12], target: [-28, 2, 1], lens: 32, portrait: { eye: [-45, 7, 17], target: [-28, 2.2, 1], lens: 26 } },
-  // 04 · CONTROLAR — hero shot 3/4 sudoeste (equipamentos + cobertura); o visitante assume e retorna a esta pose
-  { T: 4.4, eye: [-74, 31, 62], target: [-4, 4, -5], lens: 32, portrait: { eye: [-78, 44, 96], target: [-6, 4, -6], lens: 26 } },
-  { T: 4.95, eye: [-72, 30, 60], target: [-4, 4, -5], lens: 32, portrait: { eye: [-76, 43, 94], target: [-6, 4, -6], lens: 26 } },
-  // 05 · OUTRAS ESCALAS — afasta até o território (via, linha de distribuição, mata): a escala muda, o mundo é o mesmo
-  { T: 5.55, eye: [-150, 118, 232], target: [10, 0, -20], lens: 30, portrait: { eye: [-200, 210, 380], target: [0, 0, -10], lens: 24 } },
-  { T: 6.0, eye: [-104, 86, 182], target: [6, 2, -16], lens: 32, portrait: { eye: [-130, 160, 300], target: [0, 2, -10], lens: 26 } },
-  // 06 · CONFIGURAR — câmera estável sobre a cobertura: o resumo do configurador altera os módulos ao fundo
-  { T: 6.4, eye: [92, 58, 92], target: [-30, 4, -12], lens: 34, portrait: { eye: [70, 80, 120], target: [4, 4, -8], lens: 26 } },
-  { T: 7.0, eye: [90, 56, 90], target: [-30, 4, -12], lens: 34, portrait: { eye: [68, 78, 118], target: [4, 4, -8], lens: 26 } },
-  // 07 · DECIDIR — volta ao plano de abertura com a luz mais madura; CTA uma vez
-  { T: 7.45, eye: [74, 18.5, 102], target: [-15, 8.4, -11], lens: 35, portrait: { eye: [64, 34, 150], target: [2, 6, -8], lens: 26 } },
-  { T: 8.0, eye: [73, 18, 101], target: [-15, 8.4, -11], lens: 35, portrait: { eye: [62, 33, 148], target: [2, 6, -8], lens: 26 } },
+  // 04 · A REDE — a saída CA passa pela medição e segue pela linha aérea, ao lado da via, até a subestação da cidade
+  { T: 4.24, eye: [-72, 15, 64], target: [-50, 5, 25], lens: 32, portrait: { eye: [-80, 20, 82], target: [-50, 5, 25], lens: 24 } },
+  { T: 4.46, eye: [-122, 24, 68], target: [-262, 9, 36], lens: 30, portrait: { eye: [-118, 30, 84], target: [-262, 8, 36], lens: 24 } },
+  { T: 4.68, eye: [-252, 30, 72], target: [-420, 9, 32], lens: 30, portrait: { eye: [-246, 38, 90], target: [-420, 8, 32], lens: 24 } },
+  { T: 4.88, eye: [-330, 72, 192], target: [-562, 8, -12], lens: 32, portrait: { eye: [-300, 104, 262], target: [-560, 5, -12], lens: 26 } },
+  // 05 · A CIDADE — a onda de energia parte da subestação; casa, estádio e carport em planos próprios (câmera sobre ruas ou acima das torres)
+  { T: 5.12, eye: [-362, 82, 152], target: [-560, 6, -30], lens: 32, portrait: { eye: [-340, 112, 214], target: [-560, 5, -30], lens: 26 } },
+  { T: 5.35, eye: [-431, 13, 40], target: [-446.5, 3, 63], lens: 35, portrait: { eye: [-430, 17, 36.5], target: [-446.5, 3.2, 63], lens: 24 } },
+  { T: 5.45, eye: [-468, 86, 52], target: [-600, 10, -60], lens: 32, portrait: { eye: [-464, 98, 56], target: [-600, 8, -60], lens: 26 } },
+  { T: 5.6, eye: [-519, 88, -22], target: [-649, 7, -118], lens: 30, portrait: { eye: [-519, 118, -12], target: [-649, 5, -118], lens: 24 } },
+  { T: 5.78, eye: [-519, 19, -64], target: [-545, 2, -90], lens: 32, portrait: { eye: [-519, 25, -64], target: [-545, 2, -90], lens: 26 } },
+  { T: 5.87, eye: [-519, 92, -62], target: [-640, 4, -40], lens: 30, portrait: { eye: [-519, 112, -60], target: [-640, 4, -40], lens: 24 } },
+  { T: 5.96, eye: [-600, 130, 60], target: [-820, 0, 30], lens: 30, portrait: { eye: [-590, 160, 90], target: [-820, 0, 30], lens: 24 } },
+  // 06 · O CAMPO — volta à linha rural: usina em solo (faces ao norte) e curral solar com gado
+  { T: 6.16, eye: [-760, 60, 76], target: [-900, 4, 18], lens: 30, portrait: { eye: [-752, 76, 96], target: [-900, 4, 18], lens: 24 } },
+  { T: 6.38, eye: [-852, 56, -252], target: [-986, 0, -130], lens: 30, portrait: { eye: [-838, 84, -296], target: [-986, 0, -130], lens: 24 } },
+  { T: 6.66, eye: [-905, 28, 60], target: [-955, 2, 112], lens: 32, portrait: { eye: [-896, 40, 46], target: [-955, 2, 112], lens: 24 } },
+  { T: 6.88, eye: [-930, 4.6, 92], target: [-955, 1.5, 114], lens: 28, portrait: { eye: [-928, 4.8, 90], target: [-955, 1.6, 114], lens: 22 } },
+  // 07 · DECIDIR — sobe até o território integrado: galpão, linha, cidade e campo; a estação de decisão abre sobre o mesmo mundo
+  { T: 7.3, eye: [-470, 250, 330], target: [-690, 0, -40], lens: 30, portrait: { eye: [-470, 420, 560], target: [-690, 0, -20], lens: 24 } },
+  { T: 8.0, eye: [-440, 240, 315], target: [-670, 0, -40], lens: 30, portrait: { eye: [-440, 400, 540], target: [-670, 0, -20], lens: 24 } },
 ]);
 
 /** Luz cenográfica ao longo do filme (horário VISUAL; nunca altera estimativas). */
 export const LIGHT_CUES: ReadonlyArray<{ T: number; hour: number }> = Object.freeze([
-  { T: 0, hour: 16.4 }, { T: 2, hour: 16.7 }, { T: 4, hour: 16.9 }, { T: 6.5, hour: 17.1 }, { T: 7.3, hour: 17.25 }, { T: 8, hour: 17.65 },
+  { T: 0, hour: 16.4 }, { T: 2, hour: 16.7 }, { T: 4, hour: 16.9 }, { T: 5, hour: 17.2 }, { T: 6, hour: 17.35 }, { T: 7, hour: 17.45 }, { T: 8, hour: 17.6 },
 ]);
 
 /** Fluxo didático por trecho do ato 03 (CC → inversor → CA). */
-/** Janela em que o fluxo aparece AUTOMATICAMENTE no filme (do encaixe do módulo até o plano de exploração). */
-export const FLOW_WINDOW = Object.freeze({ T0: 2.97, T1: 4.98 });
+/** Janela em que o fluxo aparece AUTOMATICAMENTE no filme: do encaixe do módulo, pela rede e pela cidade, até o campo. */
+export const FLOW_WINDOW = Object.freeze({ T0: 2.97, T1: 7.0 });
 export const FLOW_CUES: ReadonlyArray<{ T0: number; T1: number; step: FlowStepId }> = Object.freeze([
   { T0: 2.97, T1: 3.28, step: 'modulo' },
   { T0: 3.28, T1: 3.62, step: 'cc' },
@@ -131,9 +140,7 @@ export function clampEyeAboveRoof(eye: Vec3): Vec3 {
   return [eye[0], ry + ROOF.clearance, eye[2]];
 }
 export function actAt(T: number): Act { return ACTS[Math.min(ACTS.length - 1, Math.max(0, Math.floor(T)))]; }
-/** Escurecimento do mundo para leitura do DOM nos atos de conteúdo (05–07). Mantém o mesmo mundo visível. */
-export function veilAt(T: number): number {
-  return 0.76 * ramp(T, 4.92, 5.18) * (1 - ramp(T, 6.05, 6.35)) + 0.14 * ramp(T, 6.05, 6.35) * (1 - ramp(T, 7.0, 7.25)) + 0.62 * ramp(T, 7.05, 7.4);
-}
-/** Módulos exibidos: filme mostra a cobertura completa; configurar/explorar refletem o estado. */
-export function modulesFollowStateAt(T: number): boolean { return T >= 6.05 && T < 7.05; }
+/** Escurecimento do mundo só na estação de decisão (epílogo); o filme de 0 a 7 é legível sem véu. */
+export function veilAt(T: number): number { return 0.5 * ramp(T, 7.02, 7.32); }
+/** Módulos exibidos: filme mostra a cobertura completa; a estação de decisão reflete o estado do configurador. */
+export function modulesFollowStateAt(T: number): boolean { return T >= 7.05; }

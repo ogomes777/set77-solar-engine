@@ -8,6 +8,7 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { buildWorld, BZ, type World } from './world.ts';
 import { buildFlow } from './flow.ts';
 import { HOTSPOTS, type PartKey } from './hotspots.ts';
+import { ZONES, type ZoneId } from '../experience/territory-plan.ts';
 import { lightAt, sunDirection } from './daylight.ts';
 import { glowTexture } from './textures.ts';
 import type { FlowStepId } from '../core/solar-engine.ts';
@@ -95,6 +96,16 @@ export function createStage(opts: StageOptions) {
   sun.target.position.set(0, 0, 0); scene.add(sun, sun.target);
   const moon = new THREE.DirectionalLight('#9fb4ff', 0); moon.position.set(60, 140, -80); scene.add(moon);
   scene.fog = new THREE.Fog('#dfe6ea', 140, 950);
+  /** Sol e frustum de sombra acompanham o ponto de interesse (território de ~1,2 km); passo fixo evita tremulação. */
+  let shadowHalf = 82;
+  const sunAnchor = new THREE.Vector3();
+  function placeSun(focus: THREE.Vector3, dist: number) {
+    const step = 16; sunAnchor.set(Math.round(focus.x / step) * step, 0, Math.round(focus.z / step) * step);
+    sun.target.position.copy(sunAnchor); sun.target.updateMatrixWorld();
+    sun.position.copy(dir).multiplyScalar(320).add(sunAnchor);
+    const want = THREE.MathUtils.clamp(Math.round((dist * 0.85) / 20) * 20, 80, 240);
+    if (want !== shadowHalf) { shadowHalf = want; const c = sun.shadow.camera; c.left = -want; c.right = want; c.top = want * 0.76; c.bottom = -want * 0.76; c.far = 900; c.updateProjectionMatrix(); }
+  }
 
   // ── fluxo
   const flow = buildFlow(world, glow, reducedMotion);
@@ -130,7 +141,8 @@ export function createStage(opts: StageOptions) {
     hemi.color.copy(L.sky); hemi.groundColor.copy(L.ground); hemi.intensity = L.hemi;
     const up = dir.y > -0.02;
     sun.color.copy(L.sun); sun.intensity = up ? L.sunI : 0; sun.castShadow = up && L.sunI > 0.05;
-    sun.position.copy(dir).multiplyScalar(200);
+    placeSun(controls ? controls.target : sunAnchor, camera.position.distanceTo(controls ? controls.target : sunAnchor));
+    world.life.uGlow.value = THREE.MathUtils.clamp(1 - dir.y * 3.2, 0.3, 1) * 1.1 + L.night * 1.4;
     (scene.fog as THREE.Fog).color.copy(L.horizon).lerp(L.fog, 0.35);
     renderer.toneMappingExposure = L.exposure * 1.55; // AgX é mais conservador que ACES
     moon.intensity = 1.1 * L.night;
@@ -156,6 +168,8 @@ export function createStage(opts: StageOptions) {
   let lockedFov = false; // em modo filme a lente vem do diretor
   let returning = false;
   let lastExplode = -1;
+  let zone: ZoneId = 'industrial';
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const ptrHit = new THREE.Vector3(); const ptrNdc = new THREE.Vector2(); const ptrRay = new THREE.Raycaster();
   controls.addEventListener('change', () => invalidate());
   controls.addEventListener('start', () => { tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); });
 
@@ -181,6 +195,8 @@ export function createStage(opts: StageOptions) {
     if (envPending) updateEnv();
     if (needsRender || moved) {
       if (mode === 'film') camera.lookAt(controls.target);
+      skyDome.position.copy(camera.position); stars.position.copy(camera.position);
+      placeSun(controls.target, camera.position.distanceTo(controls.target));
       { const d = camera.position.distanceTo(controls.target); const fg = scene.fog as THREE.Fog; fg.near = Math.max(140, d * 0.7); fg.far = Math.max(950, d * 3.2); }
       fitNear();
       renderer.render(scene, camera); project(); needsRender = false;
@@ -194,7 +210,7 @@ export function createStage(opts: StageOptions) {
   function project() {
     if (!opts.onProject) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    opts.onProject(HOTSPOTS.map((hs) => {
+    opts.onProject(HOTSPOTS.filter((hs) => hs.zone === zone && world.anchors[hs.id]).map((hs) => {
       tmp.copy(world.anchors[hs.id]).project(camera);
       const visible = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
       return { id: hs.id, x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, visible };
@@ -205,15 +221,16 @@ export function createStage(opts: StageOptions) {
   const LIME = new THREE.Color('#d7ec96');
   function partMaterials(keys: PartKey[]): THREE.MeshStandardMaterial[] {
     const out = new Set<THREE.MeshStandardMaterial>();
-    for (const k of keys) for (const m of world.parts[k]) for (const mat of ([] as THREE.Material[]).concat(m.material)) {
+    for (const k of keys) for (const m of world.parts[k] ?? []) for (const mat of ([] as THREE.Material[]).concat((m as THREE.Mesh).material ?? [])) {
       const s = mat as THREE.MeshStandardMaterial; if (s.emissive && s.emissive.equals(LIME)) out.add(s);
     }
     return [...out];
   }
-  const allHighlight = partMaterials(['modules', 'rails', 'tray', 'stringbox', 'inverter', 'qgbt', 'cabin']);
+  const allHighlight = partMaterials(Object.keys(world.parts));
   function highlight(keys: PartKey[]) {
     allHighlight.forEach((m) => (m.emissiveIntensity = 0));
-    partMaterials(keys).forEach((m) => (m.emissiveIntensity = keys.includes('modules') && keys.length === 1 ? 0.06 : 0.45));
+    const big = keys.some((k) => /modules|_pv|mesas/.test(k)); // superfícies grandes: destaque sutil, não lavar a cena
+    partMaterials(keys).forEach((m) => (m.emissiveIntensity = big ? 0.07 : 0.45));
     invalidate();
   }
 
@@ -228,14 +245,15 @@ export function createStage(opts: StageOptions) {
   // ── seleção por clique (sem arrastar)
   const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2(); let down: [number, number] | null = null;
   const pickables: Array<{ obj: THREE.Object3D; id: string }> = [];
-  for (const hs of HOTSPOTS) for (const k of hs.part) for (const m of world.parts[k]) pickables.push({ obj: m, id: hs.id });
+  for (const hs of HOTSPOTS) for (const k of hs.part) for (const m of world.parts[k] ?? []) pickables.push({ obj: m, id: hs.id });
   canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || !opts.onPick) return;
     const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hits = ray.intersectObjects(pickables.map((p) => p.obj), false);
-    if (hits[0]) { const hit = pickables.find((p) => p.obj === hits[0].object); if (hit) opts.onPick(hit.id); }
+    const zp = pickables.filter((p) => HOTSPOTS.find((h) => h.id === p.id)?.zone === zone);
+    const hits = ray.intersectObjects(zp.map((p) => p.obj), false);
+    if (hits[0]) { const hit = zp.find((p) => p.obj === hits[0].object); if (hit) opts.onPick(hit.id); }
   });
 
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); renderer.setAnimationLoop(null); running = false; opts.onContextLost?.(); });
@@ -274,6 +292,24 @@ export function createStage(opts: StageOptions) {
       moveCamera(a.clone().add(off), a.clone());
     },
     setFlow(on: boolean) { flow.setVisible(on); invalidate(); },
+    get zone() { return zone; },
+    /** Zona explorável: limites da órbita e enquadramento inicial próprios (mesmo contrato para todos os mundos). */
+    setZone(z: ZoneId, animate = true) {
+      zone = z; const d = ZONES[z];
+      controls.cursor.set(...d.center); controls.maxTargetRadius = d.radius; controls.minDistance = d.minDist; controls.maxDistance = d.maxDist;
+      const pos = new THREE.Vector3(...d.view.pos), target = new THREE.Vector3(...d.view.target);
+      if (camera.aspect < 0.9) pos.sub(target).multiplyScalar(1.35).add(target);
+      moveCamera(pos, target, animate ? 1700 : 0); invalidate();
+    },
+    /** Onda de energia da cidade (0 = em repouso/dessaturada, 1 = toda acesa). */
+    setCityWave(w: number) { if (Math.abs(world.life.uWave.value - w) > 1e-4) { world.life.uWave.value = w; invalidate(); } },
+    /** Ponteiro/toque antecipa a luz localmente (raio no plano do solo). null = solta. */
+    setCityPointer(clientX: number | null, clientY = 0) {
+      if (clientX === null) { world.life.uPtrK.value = 0; invalidate(); return; }
+      const r = canvas.getBoundingClientRect(); ptrNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      ptrRay.setFromCamera(ptrNdc, camera);
+      if (ptrRay.ray.intersectPlane(ground, ptrHit)) { world.life.uPtr.value.copy(ptrHit); world.life.uPtrK.value = 1; invalidate(); }
+    },
     setFlowStep(step: FlowStepId | null) {
       flow.setStep(step);
       const map: Record<FlowStepId, PartKey[]> = { sol: [], modulo: ['modules'], cc: ['tray', 'stringbox'], inversor: ['inverter'], consumo: ['qgbt', 'cabin'] };
@@ -337,8 +373,8 @@ export function createStage(opts: StageOptions) {
     orbitBy(dAz: number, dPolar: number) { controls.rotateLeft(dAz); controls.rotateUp(dPolar); controls.update(); invalidate(); },
     zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
     setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
-    renderNow() { fitNear(); renderer.render(scene, camera); project(); },
-    stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
+    renderNow() { fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); renderer.render(scene, camera); project(); },
+    stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
     dispose() { ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
   };

@@ -43,10 +43,12 @@ export function polyline(pts: THREE.Vector3[]) {
 
 export function buildFlow(world: World, glow: THREE.Texture, reducedMotion: boolean): FlowViz {
   const group = new THREE.Group(); group.name = 'energy_flow'; group.visible = false;
-  const routes: Array<{ id: string; steps: FlowStepId[]; line: THREE.Mesh; lineMat: THREE.MeshBasicMaterial; pts: THREE.Points; ptsMat: THREE.PointsMaterial; path: ReturnType<typeof polyline>; offsets: Float32Array; speed: number; gen: boolean; dir: number; src: THREE.Vector3[] }> = [];
+  const routes: Array<{ id: string; steps: FlowStepId[]; line: THREE.Mesh; lineMat: THREE.MeshBasicMaterial; pts: THREE.Points; ptsMat: THREE.PointsMaterial; path: ReturnType<typeof polyline>; offsets: Float32Array; speed: number; gen: boolean; rev: boolean; dir: number; src: THREE.Vector3[] }> = [];
   for (const c of world.conductors) {
     const color = c.kind === 'dc' ? DC : AC;
-    const r = c.id === 'ac_grid' ? 0.05 : 0.026;
+    const L = c.pts.reduce((a, p, i) => (i ? a + p.distanceTo(c.pts[i - 1]) : 0), 0);
+    const big = L > 250, mid = !big && L > 60 && c.kind === 'ac';
+    const r = big ? 0.05 : mid ? 0.038 : 0.026;
     const geos: THREE.BufferGeometry[] = [];
     for (let i = 1; i < c.pts.length; i++) {
       const a = c.pts[i - 1], b = c.pts[i]; if (a.distanceTo(b) < 1e-3) continue;
@@ -55,19 +57,19 @@ export function buildFlow(world: World, glow: THREE.Texture, reducedMotion: bool
     }
     const merged = mergeGeometries(geos.map((g) => (g.index ? g.toNonIndexed() : g)).map((g) => { g.deleteAttribute('uv'); return g; }))!;
     const lineMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
-    const line = new THREE.Mesh(merged, lineMat); line.name = `flow_${c.id}`; line.renderOrder = 3; line.frustumCulled = c.id !== 'ac_grid';
+    const line = new THREE.Mesh(merged, lineMat); line.name = `flow_${c.id}`; line.renderOrder = 3; line.frustumCulled = !big;
     group.add(line);
     const path = polyline(c.pts);
-    const spacing = c.kind === 'dc' ? 1.4 : c.id === 'ac_grid' ? 7 : 1.6;
+    const spacing = c.kind === 'dc' ? 1.4 : big ? 7 : mid ? 3.6 : 1.6;
     const n = Math.max(3, Math.min(240, Math.round(path.length / spacing)));
     const offsets = new Float32Array(n); const pos = new Float32Array(n * 3); const tmp = new THREE.Vector3();
     for (let i = 0; i < n; i++) { offsets[i] = i / n; path.at(offsets[i], tmp); pos.set([tmp.x, tmp.y, tmp.z], i * 3); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const ptsMat = new THREE.PointsMaterial({ map: glow, color, size: c.id === 'ac_grid' ? 2.2 : 0.42, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const ptsMat = new THREE.PointsMaterial({ map: glow, color, size: big ? 2.2 : mid ? 1.1 : 0.42, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     const pts = new THREE.Points(geo, ptsMat); pts.renderOrder = 4; pts.frustumCulled = false;
     group.add(pts);
-    const mps = c.kind === 'dc' ? 2.4 : c.id === 'ac_grid' ? 26 : 3.6; // m/s visuais (não é velocidade física da energia)
-    routes.push({ id: c.id, steps: c.steps, line, lineMat, pts, ptsMat, path, offsets, speed: mps / path.length, src: c.pts, gen: c.kind === 'dc' || c.id.startsWith('ac_inv'), dir: 1 });
+    const mps = c.kind === 'dc' ? 2.4 : big ? 26 : mid ? 11 : 3.6; // m/s visuais (não é velocidade física da energia)
+    routes.push({ id: c.id, steps: c.steps, line, lineMat, pts, ptsMat, path, offsets, speed: mps / path.length, src: c.pts, gen: c.kind === 'dc' || c.id.startsWith('ac_inv'), rev: ['ac_grid', 'ac_sub', 'ac_rural'].includes(c.id) || c.id.endsWith('_drop'), dir: 1 });
   }
   const tmp = new THREE.Vector3();
   const api: FlowViz = {
@@ -76,7 +78,7 @@ export function buildFlow(world: World, glow: THREE.Texture, reducedMotion: bool
       if (producing === api.producing) return; api.producing = producing;
       for (const r of routes) {
         if (r.gen) { r.line.visible = producing; r.pts.visible = producing; }
-        else if (r.id === 'ac_grid') r.dir = producing ? 1 : -1; // noite: importação da rede (sem promessa de exclusividade)
+        else if (r.rev) r.dir = producing ? 1 : -1; // noite: a rede supre as cargas (sem promessa de exclusividade)
       }
     },
     setVisible(v) { group.visible = v; api.active = v && !reducedMotion; },

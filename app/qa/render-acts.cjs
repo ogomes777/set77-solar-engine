@@ -1,7 +1,7 @@
 // Renders próprios por ato (poster LCP + modo sem WebGL), a partir da shot table. Requer `npm run dev` em :5173.
 // uso: node qa/render-acts.cjs <outdir-png>
 const { chromium } = require('playwright');
-const HOLDS = [0, 1.62, 2.54, 3.8, 4.6, 5.55, 6.5, 7.5]; // ato 0 usa T=0 (primeiro quadro do filme)
+const HOLDS = [0, 1.62, 2.54, 3.8, 4.88, 5.35, 6.66, 7.5]; // ato 0 usa T=0 (primeiro quadro do filme)
 (async () => {
   const out = process.argv[2] || 'qa/.renders';
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

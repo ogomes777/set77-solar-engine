@@ -214,3 +214,29 @@ Q1 Première **parcial** (still forte com WebGL off; ainda estilizado, não foto
 [P1-H] Medir em GPU real (desktop + celular médio): FPS, memória, aquecimento; ajustar tiers.
 [P1-G] Ato 05 com UM match cut convincente para usina em solo (mesmo mundo, nova escala).
 [P1-D] Compactar o modo explorar no mobile (folha recolhível) e testar leitor de tela.
+
+## 2026-11-28 | V0.6 “Rede Viva” — G1 a G6 em `app/` (sem reset; base `baseline-v0.5` = 32bd030)
+
+### Escopo pedido × status (evidência abaixo)
+| Pedido | Status |
+|---|---|
+| P1 bugs BUG-01/02/03/04/08 + fluxo automático | **feito** — ver `docs/v06/qa/BUG_STATUS_V06.md` |
+| P2 módulo explodido (mesmo módulo, 7 camadas, reversível, volta à matriz) | **feito (protótipo procedural)** |
+| P3 rede viva: linha → subestação → cidade dessaturada que acende (ponteiro/toque), contribuição à rede | **feito (procedural)** |
+| P4 mundos: estádio, casas, usina em solo, carport, fazenda/curral solar — reconhecíveis e exploráveis em 3D | **feito (procedural, sem GLB licenciado)** |
+| Configurador como epílogo / estação de decisão | **feito** |
+| Copy mínima, sem rótulos numerados, cards, HUD ou emoji | **feito** (índice de aplicações, portfólio em cards e numerais removidos) |
+| Pedestres/veículos em movimento, GPU real, leitor de tela | **não feito** — ver limitações |
+
+### Arquitetura (decisões)
+- **Um mundo, uma câmera, um progresso** mantidos: os 8 atos continuam (o FilmDirector e os testes dependem disso); atos 4–7 foram reaproveitados como Rede → Cidade → Campo → Decidir.
+- `experience/territory-plan.ts` (puro, testado): coordenadas de subestação, cidade, estádio, carport, casa, usina, curral; máscara de terreno plano; ordem/onda da cidade; folga da câmera sobre prédios; zonas exploráveis.
+- `scene/territory.ts`: geometria procedural instanciada de todo o território + condutores do grafo elétrico + âncoras + partes destacáveis.
+- Dessaturação/vida urbana por shader (`onBeforeCompile`, atributo `aOrder` por instância): cor e janelas voltam quando a onda passa; ponteiro antecipa localmente.
+- Explorar: **contrato único por zona** (`ZONES` + `hotspotsForZone`): órbita limitada por zona, hotspots e chips da zona, Esc volta à pose exata do filme.
+- Sol/sombra acompanham o ponto de interesse em passos de 16 m (sem tremulação); céu e estrelas centrados na câmera; frustum de sombra 80–240 m conforme distância.
+- Fluxo: tubos e pulsos dimensionados pelo comprimento do condutor; à noite somem CC e saída de inversores e os trechos de rede invertem (a rede supre as cargas).
+
+### Arquivos
+Novos: `app/src/experience/territory-plan.ts`, `app/src/scene/territory.ts`, `app/tests/territory.test.ts`, `app/src/experience/exploded.ts`, `app/tests/exploded.test.ts`, `docs/v06/qa/BUG_STATUS_V06.md`.
+Alterados: `world.ts`, `stage.ts`, `flow.ts`, `hotspots.ts`, `camera-rig.ts`, `shots.ts`, `film.ts`, `sections.ts`, `main.ts`, `index.html`, `main.css`, `render.html`, `qa/qa-film.cjs`, `qa/render-acts.cjs`, `public/renders/act-*.webp` (posters regenerados da mesma cena).

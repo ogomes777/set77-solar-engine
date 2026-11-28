@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1410">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="SET77 SOLAR ENGINE™ — filme interativo de uma instalação fotovoltaica industrial: da cobertura à célula, do inversor à rede, com exploração 3D e configurador ilustrativo. Conceito autoral SET77 Labs.">
+  <meta name="description" content="SET77 SOLAR ENGINE™ — filme interativo: do módulo no telhado de um galpão à rede, à cidade e ao campo, com exploração 3D de casa, estádio, carport, usina em solo e curral solar e configurador ilustrativo. Conceito autoral SET77 Labs.">
   <title>SET77 SOLAR ENGINE™ — A energia tem uma arquitetura</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="./renders/act-0-1600.webp" type="image/webp" fetchpriority="high" media="(min-aspect-ratio: 9/10)">
@@ -30,9 +30,9 @@
   <header class="nav" data-nav>
     <a href="#lugar" class="brand" aria-label="SET77 Solar Engine, início"><span class="brand-mark" aria-hidden="true">77<i>/</i></span><span class="brand-name">SET77 <b>Solar Engine™</b></span></a>
     <nav class="nav-links" aria-label="Navegação principal">
-      <a href="#explorar">Explorar</a><a href="#solucoes">Aplicações</a><a href="#configurar">Configurar</a>
+      <a href="#rede">A rede</a><a href="#cidade">A cidade</a><a href="#campo">O campo</a>
     </nav>
-    <a class="nav-cta" href="#briefing">Briefing</a>
+    <a class="nav-cta" href="#decidir">Decidir</a>
     <button class="nav-toggle" type="button" aria-controls="chapters" aria-expanded="false"><span class="sr-only">Capítulos</span><i aria-hidden="true"></i></button>
   </header>
   <nav id="chapters" class="chapters" aria-label="Capítulos do filme" hidden>
@@ -46,10 +46,10 @@
         <div class="cue cue-hero">
           <p class="kicker">SET77 Solar Engine™ <span>experiência demonstrativa</span></p>
           <h1 id="t-lugar" class="display"><span class="ln">A energia tem</span> <span class="ln">uma <em>arquitetura.</em></span></h1>
-          <p class="lead">Uma instalação fotovoltaica industrial para atravessar, inspecionar e configurar — do telhado à rede.</p>
+          <p class="lead">Do telhado de um galpão à cidade e ao campo: atravesse, inspecione e configure uma rede viva.</p>
           <a href="#superficie" class="btn btn-primary" data-load-scene>Explorar</a>
         </div>
-        <p class="footnote">Cena 3D autoral · galpão genérico · dados ilustrativos</p>
+        <p class="footnote">Cena 3D autoral · lugares genéricos · dados ilustrativos</p>
       </div>
     </section>
 
@@ -85,7 +85,7 @@
       </div>
     </section>
 
-    <!-- 03 · O CAMINHO -->
+    <!-- O CAMINHO -->
     <section class="act act-3" data-act="3" id="caminho" aria-labelledby="t-caminho">
       <div class="act-stage">
         <div class="cue cue-left">
@@ -97,124 +97,115 @@
             <li data-path-step="inversor"><span class="ac">CA</span>Os inversores convertem CC em corrente alternada.</li>
             <li data-path-step="consumo"><span class="ac">CA</span>Quadro, cargas internas e medição na entrada.</li>
           </ol>
+          <div class="enter" role="group" aria-label="Explorar"><button type="button" data-enter-zone="industrial">Explorar a instalação</button></div>
           <p class="note">Representação conceitual — não é diagrama unifilar</p>
         </div>
       </div>
     </section>
 
-    <!-- 04 · EXPLORAR -->
-    <section class="act act-4" data-act="4" id="explorar" aria-labelledby="t-explorar">
+    <!-- A REDE -->
+    <section class="act act-4" data-act="4" id="rede" aria-labelledby="t-rede">
       <div class="act-stage">
         <div class="cue cue-left">
-          <p class="kicker">Explorar</p>
-          <h2 id="t-explorar" class="title">Explore o <em>sistema.</em></h2>
-          <p class="body">Gire, aproxime e selecione cada componente. Leve a mesma instalação do amanhecer à noite.</p>
-          <button type="button" class="btn btn-primary" data-enter-inspect>Explorar por dentro</button>
+          <p class="kicker">A rede</p>
+          <h2 id="t-rede" class="title">A energia segue <em>pela rede.</em></h2>
+          <p class="body">Depois da medição, a corrente alternada entra na rede de distribuição e chega à subestação da cidade. Ali ela soma com outras fontes — nenhuma cidade depende de uma só.</p>
+          <p class="note">Linha e subestação conceituais · sem distribuidora real</p>
         </div>
       </div>
     </section>
 
-    <!-- 05 · OUTRAS ESCALAS -->
-    <section class="act act-5 act-content" data-act="5" id="escalas" aria-labelledby="t-escalas">
-      <div class="content">
-        <p class="kicker">Outras escalas</p>
-        <h2 id="t-escalas" class="title title-wide">Outra escala. <em>A mesma possibilidade.</em></h2>
-        <p class="body">A plataforma prevê doze aplicações. A cobertura industrial já é explorável em 3D; as demais são módulos demonstrativos da SET77, não serviços de uma empresa contratada.</p>
-        <div id="solucoes" class="index-block">
-          <div class="filters" role="group" aria-label="Filtrar aplicações" data-filters></div>
-          <ol class="index" data-services aria-live="polite"></ol>
-        </div>
-        <div id="portfolio" class="index-block">
-          <p class="kicker">Projetos-conceito <span>não são obras executadas</span></p>
-          <ol class="cases" data-cases></ol>
-        </div>
-      </div>
-    </section>
-    <dialog class="case-dialog" data-case-dialog aria-labelledby="case-title">
-      <div class="case-dialog-media" data-case-media></div>
-      <div class="case-dialog-body">
-        <div class="case-dialog-head"><span>Estudo demonstrativo</span><button type="button" class="icon-btn" data-case-close aria-label="Fechar estudo">×</button></div>
-        <p class="case-kind" data-case-kind></p>
-        <h3 id="case-title" data-case-title></h3>
-        <p data-case-summary></p>
-        <div class="case-cols"><div><p class="label">Topologia representada</p><ul data-case-topology></ul></div><div><p class="label">Público</p><p data-case-audience></p></div></div>
-        <p class="case-flag">Conceito visual. Não representa projeto executado, cliente, instalação homologada ou resultado energético aferido.</p>
-        <div class="case-actions"><button type="button" class="btn btn-primary" data-case-explore>Explorar cenário</button><button type="button" class="btn-text" data-case-configure>Configurar este tipo</button></div>
-      </div>
-    </dialog>
-
-    <!-- 06 · CONFIGURAR -->
-    <section class="act act-6 act-content" data-act="6" id="configurar" aria-labelledby="t-config">
-      <div class="content content-config">
-        <p class="kicker">Configurar</p>
-        <h2 id="t-config" class="title">Comece pelo <em>seu cenário.</em></h2>
-        <div class="config" data-config>
-          <ol class="stepper" aria-label="Etapas do configurador">
-            <li><button type="button" data-goto-step="1" aria-current="step"><span>01</span>Cenário</button></li>
-            <li><button type="button" data-goto-step="2"><span>02</span>Dimensão</button></li>
-            <li><button type="button" data-goto-step="3"><span>03</span>Resumo</button></li>
-          </ol>
-          <fieldset class="pane" data-pane="1">
-            <legend>Qual instalação você quer apresentar?</legend>
-            <div class="mode-cards" data-mode-cards></div>
-            <div class="pane-actions"><button type="button" class="btn btn-primary" data-next>Continuar</button></div>
-          </fieldset>
-          <fieldset class="pane" data-pane="2" hidden>
-            <legend>Como prefere dimensionar?</legend>
-            <div class="segmented" role="radiogroup" aria-label="Base do dimensionamento">
-              <label><input type="radio" name="dimby" value="power" checked> Potência</label>
-              <label><input type="radio" name="dimby" value="consumption"> Consumo mensal</label>
-            </div>
-            <div data-dim="power">
-              <label for="cfg-power" class="field-label"><span>Potência ilustrativa</span><strong data-cfg-power-out>280 kWp</strong></label>
-              <input id="cfg-power" type="range" class="range" data-cfg-power min="0" max="100" step="1">
-              <div class="range-ends"><span data-cfg-min>50 kWp</span><span data-cfg-max>800 kWp</span></div>
-            </div>
-            <div data-dim="consumption" hidden>
-              <label for="cfg-kwh" class="field-label"><span>Consumo médio mensal</span><span>kWh/mês</span></label>
-              <input id="cfg-kwh" type="number" inputmode="numeric" class="input-big" data-cfg-kwh min="1" max="5000000" step="1" placeholder="30000">
-              <p class="field-help" data-cfg-kwh-help>Informe o consumo de uma conta típica. A potência resultante é limitada à faixa do cenário escolhido.</p>
-            </div>
-            <div class="pane-actions"><button type="button" class="btn-text" data-prev>Voltar</button><button type="button" class="btn btn-primary" data-next>Ver resumo</button></div>
-          </fieldset>
-          <fieldset class="pane" data-pane="3" hidden>
-            <legend>Resumo ilustrativo</legend>
-            <dl class="summary" data-summary aria-live="polite"></dl>
-            <p class="world-link" data-world-link></p>
-            <details class="assumptions"><summary>Premissas e limites do cálculo</summary><div data-assumptions></div></details>
-            <div class="pane-actions"><button type="button" class="btn-text" data-prev>Ajustar</button><button type="button" class="btn-text" data-see-3d hidden>Ver na cena</button><a href="#briefing" class="btn btn-primary" data-to-briefing>Levar ao briefing</a></div>
-          </fieldset>
-          <figure class="config-preview" data-config-preview hidden>
-            <canvas data-config-canvas aria-hidden="true"></canvas>
-            <figcaption><span data-preview-mode></span> · ilustração 2.5D conceitual</figcaption>
-          </figure>
+    <!-- A CIDADE -->
+    <section class="act act-5" data-act="5" id="cidade" aria-labelledby="t-cidade">
+      <div class="act-stage">
+        <div class="cue cue-left">
+          <p class="kicker">A cidade</p>
+          <h2 id="t-cidade" class="title">A cidade acende <em>aos poucos.</em></h2>
+          <p class="body">Cada quarteirão que acende é consumo atendido pela rede — onde telhados, coberturas e usinas somam geração.</p>
+          <p class="hint" data-city-hint>Passe o cursor ou toque na cidade para antecipar a luz.</p>
+          <div class="enter" role="group" aria-label="Explorar na cidade">
+            <button type="button" data-enter-zone="casa">Casa</button><button type="button" data-enter-zone="estadio">Estádio</button><button type="button" data-enter-zone="carport">Carport</button>
+          </div>
+          <p class="note">Cidade genérica e ilustrativa</p>
         </div>
       </div>
     </section>
 
-    <!-- 07 · DECIDIR -->
+    <!-- O CAMPO -->
+    <section class="act act-6" data-act="6" id="campo" aria-labelledby="t-campo">
+      <div class="act-stage">
+        <div class="cue cue-left">
+          <p class="kicker">O campo</p>
+          <h2 id="t-campo" class="title">Do telhado <em>ao território.</em></h2>
+          <p class="body">Na usina em solo, mesas fixas voltadas ao norte. No curral, a cobertura que sombreia o gado também gera.</p>
+          <div class="enter" role="group" aria-label="Explorar no campo">
+            <button type="button" data-enter-zone="usina">Usina em solo</button><button type="button" data-enter-zone="curral">Curral solar</button>
+          </div>
+          <p class="note">Propriedade rural ilustrativa · sem dimensionamento</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DECIDIR — estação de decisão sobre o mesmo mundo -->
     <section class="act act-7 act-content" data-act="7" id="decidir" aria-labelledby="t-decidir">
-      <div class="content content-decide">
+      <div class="content content-station">
         <p class="kicker">Decidir</p>
-        <h2 id="t-decidir" class="title title-wide">Entenda antes <em>de decidir.</em></h2>
-        <div id="briefing" class="briefing">
-          <div class="briefing-copy">
+        <h2 id="t-decidir" class="title title-wide">Seu cenário, <em>no mesmo mundo.</em></h2>
+        <div class="station">
+          <div class="config" data-config id="configurar">
+            <ol class="stepper" aria-label="Etapas do configurador">
+              <li><button type="button" data-goto-step="1" aria-current="step"><span aria-hidden="true"></span>Cenário</button></li>
+              <li><button type="button" data-goto-step="2"><span aria-hidden="true"></span>Dimensão</button></li>
+              <li><button type="button" data-goto-step="3"><span aria-hidden="true"></span>Resumo</button></li>
+            </ol>
+            <fieldset class="pane" data-pane="1">
+              <legend>Qual instalação você quer apresentar?</legend>
+              <div class="mode-cards" data-mode-cards></div>
+              <div class="pane-actions"><button type="button" class="btn btn-primary" data-next>Continuar</button></div>
+            </fieldset>
+            <fieldset class="pane" data-pane="2" hidden>
+              <legend>Como prefere dimensionar?</legend>
+              <div class="segmented" role="radiogroup" aria-label="Base do dimensionamento">
+                <label><input type="radio" name="dimby" value="power" checked> Potência</label>
+                <label><input type="radio" name="dimby" value="consumption"> Consumo mensal</label>
+              </div>
+              <div data-dim="power">
+                <label for="cfg-power" class="field-label"><span>Potência ilustrativa</span><strong data-cfg-power-out>280 kWp</strong></label>
+                <input id="cfg-power" type="range" class="range" data-cfg-power min="0" max="100" step="1">
+                <div class="range-ends"><span data-cfg-min>50 kWp</span><span data-cfg-max>800 kWp</span></div>
+              </div>
+              <div data-dim="consumption" hidden>
+                <label for="cfg-kwh" class="field-label"><span>Consumo médio mensal</span><span>kWh/mês</span></label>
+                <input id="cfg-kwh" type="number" inputmode="numeric" class="input-big" data-cfg-kwh min="1" max="5000000" step="1" placeholder="30000">
+                <p class="field-help" data-cfg-kwh-help>Informe o consumo de uma conta típica. A potência resultante é limitada à faixa do cenário escolhido.</p>
+              </div>
+              <div class="pane-actions"><button type="button" class="btn-text" data-prev>Voltar</button><button type="button" class="btn btn-primary" data-next>Ver resumo</button></div>
+            </fieldset>
+            <fieldset class="pane" data-pane="3" hidden>
+              <legend>Resumo ilustrativo</legend>
+              <dl class="summary" data-summary aria-live="polite"></dl>
+              <p class="world-link" data-world-link></p>
+              <details class="assumptions"><summary>Premissas e limites do cálculo</summary><div data-assumptions></div></details>
+              <div class="pane-actions"><button type="button" class="btn-text" data-prev>Ajustar</button><button type="button" class="btn-text" data-see-3d>Ver na cena</button></div>
+            </fieldset>
+          </div>
+          <div id="briefing" class="briefing">
             <p class="body">Seu cenário entra no briefing. Nesta demonstração o arquivo é gerado no seu navegador — nada é transmitido, não há CRM conectado.</p>
             <div class="briefing-scenario" data-briefing-scenario></div>
+            <form class="briefing-form" data-briefing-form novalidate>
+              <div class="field"><label for="b-name">Nome <span>opcional</span></label><input id="b-name" name="name" maxlength="100" autocomplete="name"></div>
+              <div class="field"><label for="b-company">Empresa <span>opcional</span></label><input id="b-company" name="company" maxlength="100" autocomplete="organization"></div>
+              <div class="field"><label for="b-email">E-mail <span>opcional</span></label><input id="b-email" name="email" type="email" maxlength="150" autocomplete="email"></div>
+              <div class="field"><label for="b-city">Cidade / estado <span>opcional</span></label><input id="b-city" name="city" maxlength="100" autocomplete="address-level2"></div>
+              <div class="field field-wide"><label for="b-msg">O que você quer apresentar ou resolver? <span>opcional</span></label><textarea id="b-msg" name="message" rows="3" maxlength="800"></textarea></div>
+              <div class="briefing-actions"><button type="submit" class="btn btn-primary">Exportar briefing (.json)</button><button type="button" class="btn-text" data-copy-summary>Copiar resumo</button></div>
+              <p class="form-help" data-form-feedback aria-live="polite">O arquivo é gerado no seu dispositivo. Nenhum dado é transmitido.</p>
+            </form>
           </div>
-          <form class="briefing-form" data-briefing-form novalidate>
-            <div class="field"><label for="b-name">Nome <span>opcional</span></label><input id="b-name" name="name" maxlength="100" autocomplete="name"></div>
-            <div class="field"><label for="b-company">Empresa <span>opcional</span></label><input id="b-company" name="company" maxlength="100" autocomplete="organization"></div>
-            <div class="field"><label for="b-email">E-mail <span>opcional</span></label><input id="b-email" name="email" type="email" maxlength="150" autocomplete="email"></div>
-            <div class="field"><label for="b-city">Cidade / estado <span>opcional</span></label><input id="b-city" name="city" maxlength="100" autocomplete="address-level2"></div>
-            <div class="field field-wide"><label for="b-msg">O que você quer apresentar ou resolver? <span>opcional</span></label><textarea id="b-msg" name="message" rows="3" maxlength="800"></textarea></div>
-            <div class="briefing-actions"><button type="submit" class="btn btn-primary">Exportar briefing (.json)</button><button type="button" class="btn-text" data-copy-summary>Copiar resumo</button></div>
-            <p class="form-help" data-form-feedback aria-live="polite">O arquivo é gerado no seu dispositivo. Nenhum dado é transmitido.</p>
-          </form>
         </div>
         <footer class="footer">
           <a href="#lugar" class="footer-logo" aria-label="Voltar ao início">SET<span>77</span></a>
-          <p>© 2026 SET77 Labs · demonstração conceitual · dados ilustrativos · Solar Engine™ V0.5</p>
+          <p>© 2026 SET77 Labs · demonstração conceitual · cenas, cidade e propriedades ilustrativas · Solar Engine™ V0.6</p>
         </footer>
       </div>
     </section>
@@ -223,12 +214,12 @@
   <!-- MODO EXPLORAR: controles só aparecem quando o visitante assume a câmera -->
   <div class="inspect" data-inspect role="dialog" aria-modal="false" aria-labelledby="inspect-title" hidden>
     <div class="inspect-top">
-      <p id="inspect-title" class="kicker">Modo exploração <span data-stage-status>arraste para girar</span></p>
+      <p id="inspect-title" class="kicker"><b data-zone-label>Instalação industrial</b> <span data-stage-status>arraste para girar</span></p>
       <button type="button" class="btn btn-ghost" data-exit-inspect>Voltar ao filme</button>
     </div>
     <div class="inspect-viewport" data-viewport tabindex="0" role="application" aria-roledescription="cena 3D" aria-label="Cena 3D. Setas giram a câmera, mais e menos aproximam, R redefine, Esc volta ao filme. Os componentes também estão disponíveis como botões."></div>
     <aside class="inspector" data-inspector aria-live="polite" hidden>
-      <div class="inspector-head"><span data-insp-index>01 / 06</span><button type="button" class="icon-btn" data-insp-close aria-label="Fechar inspeção">×</button></div>
+      <div class="inspector-head"><span data-insp-index></span><button type="button" class="icon-btn" data-insp-close aria-label="Fechar inspeção">×</button></div>
       <p class="inspector-tag" data-insp-tag></p>
       <h3 data-insp-name></h3>
       <p data-insp-body></p>
@@ -245,11 +236,11 @@
         </div>
         <div class="tool-row">
           <button type="button" class="chip chip-toggle" data-flow-toggle aria-pressed="false"><span class="sw" aria-hidden="true"></span>Fluxo de energia</button>
-          <button type="button" class="chip" data-view="roof">Cobertura</button>
-          <button type="button" class="chip" data-view="equipment">Equipamentos</button>
+          <button type="button" class="chip" data-view="roof" data-industrial-only>Cobertura</button>
+          <button type="button" class="chip" data-view="equipment" data-industrial-only>Equipamentos</button>
           <button type="button" class="chip chip-ghost" data-lite-toggle aria-pressed="false">Modo leve 2.5D</button>
         </div>
-        <div class="capacity">
+        <div class="capacity" data-industrial-only>
           <label for="cap-range" class="cap-label"><span>Potência ilustrativa na cena</span><strong data-cap-value>194 kWp</strong></label>
           <input id="cap-range" type="range" class="range" data-cap min="0" max="100" step="1" value="20">
           <p class="cap-meta"><span data-cap-modules>336 de 336 módulos</span> · <span data-cap-note>cobertura completa</span></p>

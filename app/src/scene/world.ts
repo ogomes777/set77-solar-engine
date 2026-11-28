@@ -8,6 +8,8 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { computeRooftopLayout, type RooftopLayout } from '../core/industrial-layout.ts';
 import { MODULE_GEOMETRY, type FlowStepId } from '../core/solar-engine.ts';
 import * as T from './textures.ts';
+import { flatMask, treeBlocked, mainLineXs } from '../experience/territory-plan.ts';
+import { buildTerritory, type LifeUniforms } from './territory.ts';
 
 export const SITE = { w: 150, d: 110, depth: 7 } as const;
 export const BZ = -8; // deslocamento do galpão (centro da cumeeira) em Z
@@ -17,7 +19,9 @@ export interface World {
   layout: RooftopLayout;
   modules: THREE.InstancedMesh;
   rails: THREE.InstancedMesh;
-  parts: Record<'modules' | 'rails' | 'tray' | 'stringbox' | 'inverter' | 'qgbt' | 'cabin', THREE.Mesh[]>;
+  parts: Record<string, THREE.Object3D[]>;
+  /** onda de energia da cidade (uniforms compartilhados pelos materiais urbanos) */
+  life: LifeUniforms;
   nightMaterials: Array<{ mat: THREE.MeshStandardMaterial; max: number }>;
   nightGlows: Array<{ mat: THREE.MeshBasicMaterial; max: number }>;
   anchors: Record<string, THREE.Vector3>;
@@ -51,7 +55,7 @@ function terrainHeight(x: number, z: number): number {
   const r = Math.hypot(x, z - BZ);
   const k = THREE.MathUtils.smoothstep(r, 320, 900);
   const h = Math.sin(x * 0.0061 + 1.3) * Math.cos(z * 0.0047 - 0.4) * 26 + Math.sin(x * 0.017 + z * 0.011) * 7 + Math.cos(z * 0.0023 + x * 0.0031) * 18;
-  return Math.max(0, h + 8) * k * 0.75;
+  return Math.max(0, h + 8) * k * 0.75 * (1 - flatMask(x, z));
 }
 
 export function buildWorld(quality: 'high' | 'low'): World {
@@ -63,7 +67,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const rand = rng(77);
   const nightMaterials: World['nightMaterials'] = [];
   const nightGlows: World['nightGlows'] = [];
-  const parts: World['parts'] = { modules: [], rails: [], tray: [], stringbox: [], inverter: [], qgbt: [], cabin: [] };
+  const parts: Record<'modules' | 'rails' | 'tray' | 'stringbox' | 'inverter' | 'qgbt' | 'cabin', THREE.Mesh[]> = { modules: [], rails: [], tray: [], stringbox: [], inverter: [], qgbt: [], cabin: [] };
   const glowTex = T.glowTexture();
   const shadowTex = T.contactShadowTexture();
   const hi = quality === 'high';
@@ -71,9 +75,9 @@ export function buildWorld(quality: 'high' | 'low'): World {
 
   // ───────────────────────── TERRENO CONTÍNUO ATÉ O HORIZONTE ─────────────────────────
   const grass = T.grassSurface();
-  const GS = 3000, seg = hi ? 180 : 110;
+  const GS = 3400, seg = hi ? 200 : 120;
   const groundGeo = new THREE.PlaneGeometry(GS, GS, seg, seg);
-  groundGeo.rotateX(-Math.PI / 2);
+  groundGeo.rotateX(-Math.PI / 2); groundGeo.translate(-300, 0, 0); // cobre do galpão ao campo (oeste)
   {
     const pos = groundGeo.attributes.position as THREE.BufferAttribute;
     const col = new Float32Array(pos.count * 3);
@@ -350,9 +354,9 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const cabDoor = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.1), std({ color: '#596366', metalness: 0.4 })); cabDoor.position.set(-48.5, 1.05, BZ + 32.62); root.add(cabDoor);
   contact(-49, BZ + 31, 6, 5, 0.5);
   const poleMat = std({ color: '#8d8f88', roughness: 0.8 });
-  const poleGeo = mergeGeometries([new THREE.CylinderGeometry(0.14, 0.22, 11, 7).translate(0, 5.5, 0), new THREE.BoxGeometry(2.6, 0.14, 0.14).translate(0, 10.4, 0)])!;
+  const poleGeo = mergeGeometries([new THREE.CylinderGeometry(0.14, 0.22, 11, 7).translate(0, 5.5, 0), new THREE.BoxGeometry(0.14, 0.14, 2.6).translate(0, 10.4, 0)])!; // cruzeta transversal à linha (fases em Z)
   const polePts: THREE.Vector3[] = [];
-  for (let x = -56; x > -1300; x -= 46) polePts.push(new THREE.Vector3(x, terrainHeight(x, ROAD_Z0 - 3), ROAD_Z0 - 3));
+  for (const x of mainLineXs()) polePts.push(new THREE.Vector3(x, terrainHeight(x, ROAD_Z0 - 3), ROAD_Z0 - 3)); // termina na subestação (BUG-07)
   polePts.unshift(new THREE.Vector3(-56, 0, BZ + 36));
   const poles = new THREE.InstancedMesh(poleGeo, poleMat, polePts.length);
   polePts.forEach((p, i) => poles.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z)));
@@ -515,6 +519,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
     const x = Math.cos(a) * r, z = BZ + Math.sin(a) * r;
     if (Math.sin(x * 0.011 + 0.7) * Math.cos(z * 0.013) < 0.05) continue; // manchas de mata
     if (z > ROAD_Z0 - 6 && z < ROAD_Z1 + 6) continue;
+    if (treeBlocked(x, z)) continue;
     far.push([x, z, 0.9 + rand() * 1.1, rand() * 6]);
   }
   const greens = ['#3c472b', '#46522f', '#353f27', '#4d5833', '#414c2d', '#525c37'];
@@ -529,6 +534,16 @@ export function buildWorld(quality: 'high' | 'low'): World {
   plant(broadTrunk, bark, near, false, 'trees'); plant(broadCanopy, leaf, near, true, 'trees');
   plant(eucTrunk, barkLight, euc, false, 'trees'); plant(eucCanopy, leaf, euc, true, 'trees');
   plant(farCanopy, leaf, far, true, 'trees_far', false);
+
+  // ───────────────────────── TERRITÓRIO (V0.6): subestação, cidade, linha rural, campo ─────────────────────────
+  const territory = buildTerritory({
+    root, quality, rand, terrainHeight,
+    carGeo, carMats: cars.material as THREE.Material[], carPalette: palette,
+    canopyGeo: broadCanopy, trunkGeo: broadTrunk, leaf, bark,
+    poleGeo, poleMat, cableMat, glowTex, shadowTex, nightMaterials,
+    gridEnd: conductors.find((c) => c.id === 'ac_grid')!.pts.at(-1)!.clone(),
+  });
+  conductors.push(...territory.conductors);
 
   // ───────────────────────── ILUMINAÇÃO EXTERNA (noite) ─────────────────────────
   for (const [x, z] of [[-30, BZ + 39], [-6, BZ + 39], [18, BZ + 39], [42, BZ + 39], [48, BZ - 12], [62, BZ - 12], [-34, BZ - 2]] as Array<[number, number]>) {
@@ -558,7 +573,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const bounds = new THREE.Box3(new THREE.Vector3(-SITE.w / 2, -SITE.depth, -SITE.d / 2), new THREE.Vector3(SITE.w / 2, 14, SITE.d / 2));
 
   return {
-    root, layout, modules, rails, parts, nightMaterials, nightGlows, anchors, bounds, macro, conductors, polePts,
+    root, layout, modules, rails, parts: { ...parts, ...territory.parts }, life: territory.life, nightMaterials, nightGlows, anchors: { ...anchors, ...territory.anchors }, bounds, macro, conductors, polePts,
     setModulesShown(n: number) {
       modules.count = Math.max(0, Math.min(layout.modules.length, Math.round(n)));
       macro.group.visible = modules.count > macroIdx;

@@ -34,9 +34,10 @@ test('fluxo do ato 03 segue a ordem física módulo → CC → inversor → cons
   for (let i = 1; i < FLOW_CUES.length; i++) assert.equal(FLOW_CUES[i].T0, FLOW_CUES[i - 1].T1);
   assert.deepEqual(flowAt(1), { visible: false, step: null }); assert.equal(flowAt(3.7).step, 'inversor');
   assert.equal(flowAt(4.6).visible, true); assert.equal(flowAt(2.5).visible, false); // automático, sem clique; oculto durante a explosão
+  assert.equal(flowAt(5.5).visible, true); assert.equal(flowAt(6.6).visible, true); assert.equal(flowAt(7.5).visible, false); // rede, cidade e campo
 });
-test('véu só nos atos de conteúdo; módulos seguem o estado apenas em configurar', () => {
-  for (let T = 0; T < 4.9; T += 0.05) assert.equal(veilAt(T), 0);
-  assert.ok(veilAt(5.6) > 0.4); assert.equal(actAt(6.5).id, 'configurar');
-  assert.ok(modulesFollowStateAt(6.5)); assert.ok(!modulesFollowStateAt(2.5));
+test('filme legível sem véu até o epílogo; módulos seguem o estado só na estação de decisão', () => {
+  for (let T = 0; T < 7.0; T += 0.05) assert.equal(veilAt(T), 0);
+  assert.ok(veilAt(7.6) > 0.4); assert.equal(actAt(6.5).id, 'campo'); assert.equal(actAt(7.5).id, 'decidir');
+  assert.ok(modulesFollowStateAt(7.5)); assert.ok(!modulesFollowStateAt(2.5)); assert.ok(!modulesFollowStateAt(5.5));
 });

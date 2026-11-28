@@ -12,7 +12,8 @@ import { TIME_PRESETS, formatHour } from '../core/time.ts';
 import { ACTS, flowAt, hourAt, modulesFollowStateAt, ramp, veilAt } from '../experience/shots.ts';
 import { createFilmDirector, type FilmFrame } from '../experience/film-director.ts';
 import { explodeAt, LAYERS } from '../experience/exploded.ts';
-import { HOTSPOTS, hotspotById } from '../scene/hotspots.ts';
+import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
+import { ZONES, cityWaveAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
 import { drawIso } from './iso25d.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
@@ -51,6 +52,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const director = createFilmDirector({ reducedMotion: opts.reducedMotion });
   let stage: Stage | null = null, rig: CameraRig | null = null, loading: Promise<void> | null = null;
   let liteMode = false, inspecting = false, flowOn = false, userHour: number | null = null;
+  let zone: ZoneId = 'industrial'; let lastEnter: HTMLElement | null = null;
   let industrialKWp = store.get().mode === 'industrial' ? store.get().capacityKWp : MODES.industrial.default;
   const inspected = new Set<string>();
   let pose: FilmPose = { eye: null as never, target: null as never, lens: 35 };
@@ -68,17 +70,17 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const chapterLinks: HTMLAnchorElement[] = [];
   const navLinks = $$<HTMLAnchorElement>('.nav-links a');
   { const list = $('[data-chapter-list]');
-    for (const a of ACTS) { const li = document.createElement('li'); const link = document.createElement('a'); link.href = `#${a.id === 'controlar' ? 'explorar' : a.id}`; link.innerHTML = `<span>${String(a.index).padStart(2, '0')}</span>${a.title}`; li.append(link); list.append(li); chapterLinks.push(link); } }
+    for (const a of ACTS) { const li = document.createElement('li'); const link = document.createElement('a'); link.href = `#${a.id}`; link.textContent = a.title; li.append(link); list.append(li); chapterLinks.push(link); } }
 
   function visFor(i: number, T: number): number {
-    if (i >= 5) return 1;
+    if (i >= 7) return 1;
     const local = T - i;
     if (i === 0) return 1 - ramp(local, 0.62, 0.92);
     if (local < -0.05 || local > 1.05) return 0;
     return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
   }
   function paintDom(f: FilmFrame) {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 7; i++) {
       if (Math.abs(i - f.T) > 2.2 && lastVis[i] === 0) continue;
       const v = Math.round(visFor(i, opts.reducedMotion ? f.T : f.ts) * 100) / 100;
       if (v !== lastVis[i]) {
@@ -103,7 +105,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (f.act !== lastAct) {
       lastAct = f.act; html.dataset.filmAct = String(f.act);
       chapterLinks.forEach((l, i) => l.setAttribute('aria-current', String(i === f.act)));
-      const navFor: Record<number, string> = { 4: '#explorar', 5: '#solucoes', 6: '#configurar', 7: '#briefing' };
+      const navFor: Record<number, string> = { 4: '#rede', 5: '#cidade', 6: '#campo', 7: '#decidir' };
       navLinks.forEach((l) => l.setAttribute('aria-current', String(l.hash === navFor[f.act])));
       if (liteMode) swapPoster(f.act);
     }
@@ -118,6 +120,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setFilmPose(pose.eye, pose.target, pose.lens);
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
+    stage.setCityWave(cityWaveAt(f.ts));
     const fl = flowAt(f.ts);
     if (fl.visible !== lastFlowVis) { lastFlowVis = fl.visible; stage.setFlow(fl.visible); }
     if (fl.step !== lastFlow) { lastFlow = fl.step; stage.setFlowStep(fl.step); }
@@ -141,7 +144,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'hotspot'; b.dataset.hidden = 'true'; b.tabIndex = -1;
     b.setAttribute('aria-label', `Inspecionar: ${h.name}`);
-    b.innerHTML = `<span>${h.index}</span><b>${h.name}</b>`;
+    b.innerHTML = `<span aria-hidden="true"></span><b>${h.name}</b>`; b.dataset.zone = h.zone;
     b.addEventListener('click', () => select(h.id));
     hsLayer.append(b); hsButtons.set(h.id, b);
   }
@@ -152,12 +155,13 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       b.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
       b.dataset.hidden = String(!p.visible || liteMode);
     }
+    hsButtons.forEach((b) => { if (b.dataset.zone !== zone) b.dataset.hidden = 'true'; });
   }
   const comp = $('[data-components]');
   for (const h of HOTSPOTS) {
     const c = document.createElement('button');
     c.type = 'button'; c.className = 'chip'; c.dataset.hs = h.id; c.setAttribute('aria-pressed', 'false');
-    c.innerHTML = `<span>${h.index}</span>${h.name}`;
+    c.textContent = h.name; c.dataset.zone = h.zone;
     c.addEventListener('click', () => (store.get().hotspot === h.id ? select(null) : select(h.id)));
     comp.append(c);
   }
@@ -168,14 +172,14 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     hsButtons.forEach((b, k) => b.classList.toggle('is-active', k === id));
     if (!h) { inspector.hidden = true; stage?.focusHotspot(null); return; }
     inspected.add(h.id);
-    $('[data-insp-index]').textContent = `${h.index} / ${String(HOTSPOTS.length).padStart(2, '0')}`;
+    $('[data-insp-index]').textContent = ZONES[h.zone].label;
     $('[data-insp-tag]').textContent = h.tag; $('[data-insp-name]').textContent = h.name;
     $('[data-insp-body]').textContent = h.body; $('[data-insp-safety]').textContent = h.safety ?? '';
     inspector.hidden = false;
     if (stage && !liteMode) stage.focusHotspot(h.id);
   }
   $('[data-insp-close]').addEventListener('click', () => { select(null); viewport.focus(); });
-  const stepHs = (d: number) => { const i = HOTSPOTS.findIndex((h) => h.id === store.get().hotspot); select(HOTSPOTS[(i + d + HOTSPOTS.length) % HOTSPOTS.length].id); };
+  const stepHs = (d: number) => { const list = hotspotsForZone(zone); const i = list.findIndex((h) => h.id === store.get().hotspot); select(list[(i + d + list.length) % list.length].id); };
   $('[data-insp-prev]').addEventListener('click', () => stepHs(-1));
   $('[data-insp-next]').addEventListener('click', () => stepHs(1));
 
@@ -225,12 +229,16 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
 
   // ───────── modo leve 2.5D (explorar sem WebGL)
   const liteToggle = $('[data-lite-toggle]');
-  function drawLite() { const s = modulesShownFor(estimateSolar(industrialKWp).panelCount, layout); drawIso(lite, { mode: 'industrial', hour: store.get().hour, fillRatio: s.occupancy }); }
+  const liteModeFor: Partial<Record<ZoneId, 'industrial' | 'residencial' | 'usina' | 'carport'>> = { industrial: 'industrial', casa: 'residencial', usina: 'usina', carport: 'carport' };
+  function drawLite() {
+    const m = liteModeFor[zone]; lite.hidden = !m; if (!m) return; // estádio/curral: o poster do ato (mesma cena) permanece visível
+    const s = modulesShownFor(estimateSolar(industrialKWp).panelCount, layout); drawIso(lite, { mode: m, hour: store.get().hour, fillRatio: m === 'industrial' ? s.occupancy : 0.7 });
+  }
   function enterLite(reason: string) {
     liteMode = true; stage?.setActive(false); world.dataset.state = 'lite'; status.textContent = reason;
     liteToggle.setAttribute('aria-pressed', 'true'); hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
     swapPoster(director.frame.act);
-    if (inspecting) { lite.hidden = false; drawLite(); }
+    if (inspecting) drawLite();
   }
   function exitLite() {
     if (!webglAvailable() || params.has('nowebgl')) return;
@@ -243,15 +251,22 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const statusReady = () => (stage?.stats().quality === 'low' ? 'qualidade econômica · arraste para girar' : 'arraste para girar · Esc volta ao filme');
 
   // ───────── entrar/sair do modo explorar
-  async function enterInspect(focusId?: string) {
-    if (inspecting) { if (focusId) select(focusId); return; }
-    if (director.frame.act !== 4 && !opts.reducedMotion) { director.goTo(4, 'auto'); await new Promise((r) => setTimeout(r, 60)); }
-    else if (director.frame.act !== 4) director.goTo(4, 'auto');
+  function applyZone(z: ZoneId) {
+    zone = z; html.dataset.zone = z;
+    $('[data-zone-label]').textContent = ZONES[z].label;
+    $$('[data-industrial-only]').forEach((n) => (n.hidden = z !== 'industrial'));
+    $$<HTMLButtonElement>('.chip[data-hs]').forEach((c) => (c.hidden = c.dataset.zone !== z));
+    hsButtons.forEach((b) => { if (b.dataset.zone !== z) b.dataset.hidden = 'true'; });
+  }
+  async function enterInspect(focusId?: string, z?: ZoneId) {
+    const target = z ?? (focusId ? hotspotById(focusId)?.zone : undefined) ?? zoneForT(director.frame.ts);
+    if (inspecting) { if (target !== zone) { select(null); applyZone(target); stage?.setZone(target); stage?.setCityWave(1); if (liteMode) drawLite(); } if (focusId) select(focusId); return; }
     await ensureLoaded();
     inspecting = true; director.pause();
+    applyZone(target);
     html.dataset.mode = 'inspect'; panel.hidden = false;
-    if (stage && !liteMode) { stage.setExplode(0); stage.setMode('inspect'); stage.setActive(true); }
-    if (liteMode) { lite.hidden = false; drawLite(); }
+    if (stage && !liteMode) { stage.setExplode(0); stage.setMode('inspect'); stage.setActive(true); stage.setCityPointer(null); stage.setCityWave(1); stage.setZone(target); }
+    if (liteMode) drawLite();
     paintHour(userHour ?? hourAt(director.frame.ts)); paintCapacity();
     setFlow(true); // fluxo visível sem clique; o botão só desliga/religa
     status.textContent = liteMode ? 'modo leve 2.5D' : statusReady();
@@ -266,7 +281,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
       lastShown = -1; lastFlow = undefined; lastFlowVis = undefined;
       director.resume(); applyFilm(director.frame);
-      ($('[data-enter-inspect]') as HTMLElement).focus({ preventScroll: true });
+      (lastEnter ?? $('[data-enter-zone]'))?.focus({ preventScroll: true });
     };
     if (stage && rig && !liteMode) {
       rig.sample(director.frame.ts, stage.aspect, pose);
@@ -274,7 +289,17 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       stage.returnTo(pose.eye.clone(), pose.target.clone(), pose.lens, finish);
     } else finish();
   }
-  $$('[data-enter-inspect]').forEach((b) => b.addEventListener('click', () => void enterInspect()));
+  $$('[data-enter-zone]').forEach((b) => b.addEventListener('click', () => { lastEnter = b; void enterInspect(undefined, b.dataset.enterZone as ZoneId); }));
+  // cidade: ponteiro/toque antecipa a luz dos quarteirões próximos (só no filme, durante a cidade)
+  let ptrT = 0;
+  const cityPtr = (e: PointerEvent) => {
+    if (!stage || inspecting || liteMode) return; const ts = director.frame.ts;
+    if (ts < 4.75 || ts > 6.05) { stage.setCityPointer(null); return; }
+    stage.setCityPointer(e.clientX, e.clientY); clearTimeout(ptrT);
+    if (e.pointerType !== 'mouse') ptrT = window.setTimeout(() => stage?.setCityPointer(null), 1600);
+  };
+  addEventListener('pointermove', cityPtr, { passive: true }); addEventListener('pointerdown', cityPtr, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => stage?.setCityPointer(null));
   $('[data-exit-inspect]').addEventListener('click', exitInspect);
   document.addEventListener('keydown', (e) => {
     if (!inspecting || document.querySelector('dialog[open]')) return;
@@ -284,7 +309,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (k === 'ArrowLeft') stage.orbitBy(a, 0); else if (k === 'ArrowRight') stage.orbitBy(-a, 0);
     else if (k === 'ArrowUp') stage.orbitBy(0, a * 0.6); else if (k === 'ArrowDown') stage.orbitBy(0, -a * 0.6);
     else if (k === '+' || k === '=') stage.zoomBy(0.85); else if (k === '-' || k === '_') stage.zoomBy(1.18);
-    else if (k === 'r' || k === 'R') { select(null); stage.view('overview'); }
+    else if (k === 'r' || k === 'R') { select(null); stage.setZone(zone); }
     else return;
     e.preventDefault();
   });
@@ -305,7 +330,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
             onContextLost: () => enterLite('contexto WebGL perdido · imagens da mesma cena'),
             onFirstFrame: () => {
               world.dataset.state = 'live';
-              (window as unknown as { __set77: unknown }).__set77 = { stats: () => stage?.stats(), inspected: () => [...inspected], frame: () => ({ ...director.frame }), mode: () => html.dataset.mode, camera: () => stage?.camera.position.toArray().map((v) => +v.toFixed(3)) };
+              (window as unknown as { __set77: unknown }).__set77 = { stats: () => stage?.stats(), inspected: () => [...inspected], frame: () => ({ ...director.frame }), mode: () => html.dataset.mode, zone: () => zone, camera: () => stage?.camera.position.toArray().map((v) => +v.toFixed(3)) };
               resolve();
             },
           });
@@ -329,6 +354,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     director,
     ensureLoaded,
     focus(id?: string) { void enterInspect(id); },
+    focusZone(z: ZoneId) { void enterInspect(undefined, z); },
     inspected: () => [...inspected],
   };
 }
