@@ -282,3 +282,8 @@ Retorno do modo explorar (teste dedicado): indústria 0,04 m · casa 0,15 · est
 [P1] Medir em GPU real (desktop + celular médio) e criar LOD por zona (ocultar cidade/campo fora do plano; reduzir instâncias no tier baixo).
 [P1] Substituir peças-chave por GLB licenciado/autoral com LOD (inversor, eletrocentro, gado) mantendo a hierarquia técnica.
 [P2] Veículos/pedestres sutis na cidade e áudio opcional (sem autoplay).
+
+### Deploy (autorizado pelo usuário: “faz tudo que falta e sobe com tudo feito”)
+- Produção: https://set77-solar-engine.vercel.app — deployment `dpl_2kzgwe3REPEdmBhhjvHmB949iiu1`, commit `b95dded`, branch `claude/gracious-brahmagupta-lylah0`, estado READY.
+- Verificado após o deploy: HTML V0.6 servido, posters 200, `PRIVATE_REFERENCES/` 404; teste na página pública (cidade, T 5,6): 0 erros de console, fluxo visível, desvio 0. Captura: `qa_evidence/v06/producao_cidade.png`.
+- Versão anterior (V0.5) segue disponível para rollback: `dpl_2kL8AVnUUnRLXivgXrKcmfVT9ytn`.
