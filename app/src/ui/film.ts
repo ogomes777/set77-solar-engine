@@ -11,6 +11,7 @@ import { computeRooftopLayout, modulesShownFor } from '../core/industrial-layout
 import { TIME_PRESETS, formatHour } from '../core/time.ts';
 import { ACTS, flowAt, hourAt, modulesFollowStateAt, ramp, veilAt } from '../experience/shots.ts';
 import { createFilmDirector, type FilmFrame } from '../experience/film-director.ts';
+import { explodeAt, LAYERS } from '../experience/exploded.ts';
 import { HOTSPOTS, hotspotById } from '../scene/hotspots.ts';
 import { drawIso } from './iso25d.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
@@ -59,6 +60,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const stages = ACTS.map((a) => $(`[data-act="${a.index}"] .act-stage`));
   const foot = $('.act-0 .footnote');
   const pathSteps = $$('[data-path-step]');
+  const layerItems = $$('[data-layer]');
+  const callout = $('[data-layer-callout]');
+  let lastFocus: string | null | undefined;
   const lastVis: number[] = ACTS.map(() => -1);
   let lastVeil = -1, lastAct = -1, lastPathStep: string | null | undefined;
   const chapterLinks: HTMLAnchorElement[] = [];
@@ -85,6 +89,16 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const vv = Math.min(0.9, Math.round((veilAt(f.ts) + f.jump * 0.55) * 100) / 100);
     if (vv !== lastVeil) { lastVeil = vv; veil.style.setProperty('--veil', String(vv)); }
     const step = flowAt(f.ts).step ?? (f.ts >= 4.25 && f.ts < 5 ? 'consumo' : null);
+    const ex = explodeAt(Math.min(1, Math.max(0, (opts.reducedMotion ? f.T : f.ts) - 2)));
+    if (ex.focus !== lastFocus) {
+      lastFocus = ex.focus; layerItems.forEach((li) => (li.dataset.active = String(li.dataset.layer === ex.focus)));
+      const info = LAYERS.find((l) => l.key === ex.focus);
+      if (callout) { callout.hidden = !info; if (info) callout.innerHTML = `<b>${info.title}</b><span>${info.purpose}</span>`; }
+    }
+    if (callout && !callout.hidden) {
+      const pt = stage && !liteMode && !inspecting && ex.focus ? stage.heroLabel(ex.focus) : null;
+      if (pt && pt.visible) { callout.style.transform = `translate3d(${pt.x.toFixed(0)}px, ${pt.y.toFixed(0)}px, 0)`; callout.dataset.anchored = 'true'; } else callout.dataset.anchored = 'false';
+    }
     if (step !== lastPathStep) { lastPathStep = step; pathSteps.forEach((li) => (li.dataset.active = String(li.dataset.pathStep === step))); }
     if (f.act !== lastAct) {
       lastAct = f.act; html.dataset.filmAct = String(f.act);
@@ -102,6 +116,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (!stage || !rig || inspecting || liteMode) return;
     rig.sample(f.ts, stage.aspect, pose);
     stage.setFilmPose(pose.eye, pose.target, pose.lens);
+    stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
     const fl = flowAt(f.ts);
     if (fl.visible !== lastFlowVis) { lastFlowVis = fl.visible; stage.setFlow(fl.visible); }
@@ -235,9 +250,10 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     await ensureLoaded();
     inspecting = true; director.pause();
     html.dataset.mode = 'inspect'; panel.hidden = false;
-    if (stage && !liteMode) { stage.setMode('inspect'); stage.setActive(true); }
+    if (stage && !liteMode) { stage.setExplode(0); stage.setMode('inspect'); stage.setActive(true); }
     if (liteMode) { lite.hidden = false; drawLite(); }
     paintHour(userHour ?? hourAt(director.frame.ts)); paintCapacity();
+    setFlow(true); // fluxo visível sem clique; o botão só desliga/religa
     status.textContent = liteMode ? 'modo leve 2.5D' : statusReady();
     if (focusId) select(focusId);
     viewport.focus({ preventScroll: true });

@@ -1,4 +1,4 @@
-// QA funcional + visual V0.5 (filme contínuo). uso: node qa/qa-film.cjs <outdir> <baseUrl>
+// QA funcional + visual V0.5–V0.6 (filme contínuo). uso: node qa/qa-film.cjs <outdir> <baseUrl>
 // Requer Playwright/Chromium. WebGL via SwiftShader (software) — FPS não representa GPU real.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -41,8 +41,13 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
     r.worldState = await p.evaluate(() => document.querySelector('[data-world]').dataset.state);
     await p.waitForTimeout(600);
     await p.screenshot({ path: `${OUT}/${name}_01_lugar_live.png` });
-    const shots = [[1.62, '02_superficie'], [2.7, '03_celula'], [3.45, '04_caminho_cc'], [3.8, '05_caminho_inversor'], [4.55, '06_explorar']];
-    for (const [T, label] of shots) { await scrollToT(p, T); await p.screenshot({ path: `${OUT}/${name}_${label}.png` }); }
+    const shots = [[1.62, '02_superficie'], [2.54, '03_celula'], [3.45, '04_caminho_cc'], [3.8, '05_caminho_inversor'], [4.55, '06_explorar']];
+    for (const [T, label] of shots) {
+      await scrollToT(p, T); await p.screenshot({ path: `${OUT}/${name}_${label}.png` });
+      // V0.6: fluxo automático (sem clique), pulsos presos ao condutor, módulo-herói de volta à matriz exata
+      const st = await p.evaluate(() => window.__set77?.stats());
+      if (st) (c.v06 ||= {})[label] = { flowVisible: st.flowVisible, flowProducing: st.flowProducing, flowMaxDeviation: st.flowMaxDeviation, heroDeviation: st.heroDeviation };
+    }
     r.stats = await p.evaluate(() => window.__set77?.stats());
     // reversibilidade: mesma pose ao voltar ao mesmo T
     await scrollToT(p, 1.3); const fwd = await camPos(p);
@@ -52,6 +57,7 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
     await scrollToT(p, 4.55); const film4 = await camPos(p);
     await p.click('[data-enter-inspect]'); await p.waitForTimeout(600);
     c.inspectMode = await p.evaluate(() => document.documentElement.dataset.mode);
+    c.flowAutoInInspect = await p.evaluate(() => window.__set77?.stats()?.flowVisible); // BUG-08: sem clicar no botão
     c.hotspotsVisible = await p.evaluate(() => [...document.querySelectorAll('.hotspot')].filter((h) => h.dataset.hidden === 'false').length);
     await p.screenshot({ path: `${OUT}/${name}_07_inspect.png` });
     await p.click('[data-hs="inversores"]'); await p.waitForTimeout(2000);
@@ -59,8 +65,10 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
     await p.screenshot({ path: `${OUT}/${name}_08_inspect_inversores.png` });
     await p.keyboard.press('Escape'); await p.waitForTimeout(250);
     c.inspectorClosedByEsc = await p.evaluate(() => document.querySelector('[data-inspector]').hidden);
-    await p.click('[data-preset="19.6"]'); await p.waitForTimeout(2200);
-    await p.click('[data-flow-toggle]'); await p.waitForTimeout(700);
+    await p.click('[data-preset="19.6"]'); await p.waitForTimeout(2600);
+    c.nightFlow = await p.evaluate(() => { const s = window.__set77?.stats(); return { visible: s?.flowVisible, producing: s?.flowProducing }; }); // sem geração FV à noite
+    await p.click('[data-flow-toggle]'); await p.waitForTimeout(300); c.flowToggleOff = await p.evaluate(() => window.__set77?.stats()?.flowVisible === false);
+    await p.click('[data-flow-toggle]'); await p.waitForTimeout(500);
     c.hourOut = await p.textContent('[data-hour-out]');
     await p.screenshot({ path: `${OUT}/${name}_09_inspect_noite_fluxo.png` });
     await p.fill('[data-cap]', '8'); await p.dispatchEvent('[data-cap]', 'input'); await p.waitForTimeout(300);
@@ -122,7 +130,7 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
   { const ctx = await b.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(URL); await p.waitForTimeout(1200); await p.screenshot({ path: `${OUT}/m360_00_lugar.png` });
     await p.waitForFunction(() => ['live', 'lite'].includes(document.querySelector('[data-world]').dataset.state), null, { timeout: 120000 });
-    await scrollToT(p, 2.7); await p.screenshot({ path: `${OUT}/m360_03_celula.png` });
+    await scrollToT(p, 2.54); await p.screenshot({ path: `${OUT}/m360_03_celula.png` });
     await p.evaluate(() => document.getElementById('configurar').scrollIntoView()); await p.waitForTimeout(800); await p.screenshot({ path: `${OUT}/m360_14_configurar.png` });
     report.m360 = { overflowX: await p.evaluate(() => document.documentElement.scrollWidth > (window.visualViewport ? visualViewport.width : innerWidth) + 1), errs }; await ctx.close(); }
   // reduced motion + sem WebGL

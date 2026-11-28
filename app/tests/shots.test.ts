@@ -22,7 +22,7 @@ test('fovForLens segue a regra de setFocalLength (filme de 35 mm na maior dimens
 test('segmentAt é contínuo e monotônico em u', () => {
   let prev = -1; for (let T = 0; T <= 8; T += 0.01) { const { u } = segmentAt(T); assert.ok(u >= prev - 1e-9); prev = u; }
   assert.equal(segmentAt(-5).u, 0); assert.equal(segmentAt(99).u, 1);
-  assert.ok(Math.abs(lensAt(2.85, 16 / 9) - 85) < 1e-9);
+  assert.ok(Math.abs(lensAt(2.69, 16 / 9) - 38) < 1e-9);
 });
 test('luz é cenográfica e diurna durante o filme (sem insinuar geração noturna)', () => {
   for (let T = 0; T <= 8; T += 0.1) { const h = hourAt(T); assert.ok(h >= 16 && h <= 18); }
@@ -33,6 +33,7 @@ test('fluxo do ato 03 segue a ordem física módulo → CC → inversor → cons
   assert.deepEqual(order, FLOW_ORDER.slice(1));
   for (let i = 1; i < FLOW_CUES.length; i++) assert.equal(FLOW_CUES[i].T0, FLOW_CUES[i - 1].T1);
   assert.deepEqual(flowAt(1), { visible: false, step: null }); assert.equal(flowAt(3.7).step, 'inversor');
+  assert.equal(flowAt(4.6).visible, true); assert.equal(flowAt(2.5).visible, false); // automático, sem clique; oculto durante a explosão
 });
 test('véu só nos atos de conteúdo; módulos seguem o estado apenas em configurar', () => {
   for (let T = 0; T < 4.9; T += 0.05) assert.equal(veilAt(T), 0);

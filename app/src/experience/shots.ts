@@ -15,14 +15,14 @@ export type ActId = 'lugar' | 'superficie' | 'celula' | 'caminho' | 'controlar' 
 export interface Act { id: ActId; index: number; kicker: string; title: string; /** T que representa o ato quando não há movimento (reduced-motion / poster) */ hold: number }
 
 export const ACTS: ReadonlyArray<Act> = Object.freeze([
-  { id: 'lugar', index: 0, kicker: '00 · O lugar', title: 'A energia tem uma arquitetura.', hold: 0.62 },
-  { id: 'superficie', index: 1, kicker: '01 · A superfície', title: 'Tudo começa na superfície.', hold: 1.62 },
-  { id: 'celula', index: 2, kicker: '02 · A célula', title: 'Precisão, módulo por módulo.', hold: 2.85 },
-  { id: 'caminho', index: 3, kicker: '03 · O caminho', title: 'Da luz ao uso.', hold: 3.8 },
-  { id: 'controlar', index: 4, kicker: '04 · Explorar', title: 'Explore o sistema.', hold: 4.6 },
-  { id: 'escalas', index: 5, kicker: '05 · Outras escalas', title: 'Outra escala. A mesma possibilidade.', hold: 5.55 },
-  { id: 'configurar', index: 6, kicker: '06 · Configurar', title: 'Comece pelo seu cenário.', hold: 6.5 },
-  { id: 'decidir', index: 7, kicker: '07 · Decidir', title: 'Entenda antes de decidir.', hold: 7.5 },
+  { id: 'lugar', index: 0, kicker: 'O lugar', title: 'A energia tem uma arquitetura.', hold: 0.62 },
+  { id: 'superficie', index: 1, kicker: 'A superfície', title: 'Tudo começa na superfície.', hold: 1.62 },
+  { id: 'celula', index: 2, kicker: 'A célula', title: 'Precisão, módulo por módulo.', hold: 2.54 },
+  { id: 'caminho', index: 3, kicker: 'O caminho', title: 'Da luz ao uso.', hold: 3.8 },
+  { id: 'controlar', index: 4, kicker: 'Explorar', title: 'Explore o sistema.', hold: 4.6 },
+  { id: 'escalas', index: 5, kicker: 'Outras escalas', title: 'Outra escala. A mesma possibilidade.', hold: 5.55 },
+  { id: 'configurar', index: 6, kicker: 'Configurar', title: 'Comece pelo seu cenário.', hold: 6.5 },
+  { id: 'decidir', index: 7, kicker: 'Decidir', title: 'Entenda antes de decidir.', hold: 7.5 },
 ]);
 export const FILM_END = ACTS.length; // 8
 
@@ -36,10 +36,15 @@ export const SHOTS: ReadonlyArray<ShotKey> = Object.freeze([
   // 01 · A SUPERFÍCIE — travelling lateral sobre a água sul, descendo até o bloco do módulo-herói
   { T: 1.55, eye: [36, 15.5, 30], target: [11, 9.7, -1.5], lens: 40, portrait: { eye: [30, 19, 40], target: [11, 9.5, -1], lens: 30 } },
   { T: 2.0, eye: [17.5, 12.2, 8.4], target: [10.4, 9.6, 0.9], lens: 50, portrait: { eye: [16, 13.5, 11], target: [10.3, 9.6, 1], lens: 36 } },
-  // 02 · A CÉLULA — dolly macro: vidro, células, barramentos, moldura e fixação em proporção real
-  { T: 2.5, eye: [11.6, 10.35, 2.9], target: [10.15, 9.56, 0.85], lens: 70, portrait: { eye: [11.9, 10.6, 3.3], target: [10.15, 9.56, 0.85], lens: 50 } },
-  { T: 2.85, eye: [9.0, 9.82, 2.62], target: [9.85, 9.5, 1.55], lens: 85, portrait: { eye: [8.9, 9.95, 2.85], target: [9.85, 9.5, 1.5], lens: 60 } },
-  { T: 3.05, eye: [9.2, 10.6, 3.4], target: [9.0, 9.7, 0.5], lens: 50, portrait: { eye: [9.2, 11.0, 4.0], target: [9.0, 9.7, 0.5], lens: 40 } },
+  // 02 · A CÉLULA — o MESMO módulo do telhado flutua, abre em camadas e volta à matriz original (experience/exploded.ts)
+  // Módulo-herói: centro ≈ (10,10; 9,55; 0,79); pilha explodida ocupa ~1,7 m acima dele. A câmera nunca desce abaixo de 1 m da cobertura.
+  { T: 2.12, eye: [13.4, 11.2, 4.9], target: [10.1, 9.62, 0.8], lens: 50, portrait: { eye: [14.9, 12.3, 7.2], target: [10.1, 9.7, 0.8], lens: 36 } },
+  { T: 2.3, eye: [12.6, 11.7, 5.4], target: [10.8, 10.25, 0.85], lens: 44, portrait: { eye: [12.8, 12.8, 7.4], target: [10.1, 10.2, 2.0], lens: 32 } },
+  { T: 2.47, eye: [10.6, 12.2, 5.3], target: [10.8, 10.55, 0.88], lens: 38, portrait: { eye: [10.4, 13.1, 7.2], target: [10.1, 10.35, 3.0], lens: 28 } },
+  { T: 2.69, eye: [10.0, 12.1, 4.9], target: [10.8, 10.6, 0.9], lens: 38, portrait: { eye: [9.6, 13.0, 6.8], target: [10.1, 10.4, 3.0], lens: 28 } },
+  { T: 2.88, eye: [13.4, 11.2, 4.6], target: [10.1, 9.8, 0.82], lens: 48, portrait: { eye: [14.9, 12.3, 6.9], target: [10.1, 9.85, 0.82], lens: 36 } },
+  { T: 3.0, eye: [12.0, 11.0, 3.4], target: [9.4, 9.62, 0.6], lens: 42, portrait: { eye: [13.4, 12.0, 5.4], target: [9.4, 9.7, 0.6], lens: 32 } },
+  { T: 3.15, eye: [10.6, 12.4, 5.2], target: [8.9, 9.95, -1.5], lens: 36, portrait: { eye: [11.6, 13.6, 7.6], target: [8.9, 10.0, -1.5], lens: 28 } },
   // 03 · O CAMINHO — sobe pela eletrocalha da cumeeira, desce pelo oitão oeste até as proteções e inversores
   { T: 3.3, eye: [4, 15.5, 9], target: [-16, 10.4, -8], lens: 35, portrait: { eye: [6, 18, 13], target: [-14, 10, -8], lens: 28 } },
   { T: 3.6, eye: [-40, 13, 7], target: [-27.4, 5.5, -6], lens: 35, portrait: { eye: [-44, 15, 11], target: [-27.4, 5, -5], lens: 28 } },
@@ -65,8 +70,10 @@ export const LIGHT_CUES: ReadonlyArray<{ T: number; hour: number }> = Object.fre
 ]);
 
 /** Fluxo didático por trecho do ato 03 (CC → inversor → CA). */
+/** Janela em que o fluxo aparece AUTOMATICAMENTE no filme (do encaixe do módulo até o plano de exploração). */
+export const FLOW_WINDOW = Object.freeze({ T0: 2.97, T1: 4.98 });
 export const FLOW_CUES: ReadonlyArray<{ T0: number; T1: number; step: FlowStepId }> = Object.freeze([
-  { T0: 3.0, T1: 3.28, step: 'modulo' },
+  { T0: 2.97, T1: 3.28, step: 'modulo' },
   { T0: 3.28, T1: 3.62, step: 'cc' },
   { T0: 3.62, T1: 3.9, step: 'inversor' },
   { T0: 3.9, T1: 4.25, step: 'consumo' },
@@ -108,7 +115,20 @@ export function hourAt(T: number): number {
 }
 export function flowAt(T: number): { visible: boolean; step: FlowStepId | null } {
   const cue = FLOW_CUES.find((c) => T >= c.T0 && T < c.T1);
-  return { visible: !!cue, step: cue?.step ?? null };
+  return { visible: T >= FLOW_WINDOW.T0 && T < FLOW_WINDOW.T1, step: cue?.step ?? null };
+}
+
+/** Folga mínima da câmera sobre a cobertura do galpão (evita atravessar telha/módulos — BUG-01). */
+export const ROOF = Object.freeze({ halfL: 27.4, halfW: 13.4, cz: -8, eave: 9, ridgeH: 1.3, pitch: 0.1, clearance: 1.0 });
+export function roofYAt(x: number, z: number): number | null {
+  if (Math.abs(x) > ROOF.halfL + 1 || Math.abs(z - ROOF.cz) > ROOF.halfW + 1) return null;
+  return ROOF.eave + ROOF.ridgeH - Math.abs(z - ROOF.cz) * ROOF.pitch;
+}
+/** Projeta o olho da câmera para fora da cobertura quando necessário (preserva x/z; só sobe y). */
+export function clampEyeAboveRoof(eye: Vec3): Vec3 {
+  const ry = roofYAt(eye[0], eye[2]);
+  if (ry === null || eye[1] >= ry + ROOF.clearance) return eye;
+  return [eye[0], ry + ROOF.clearance, eye[2]];
 }
 export function actAt(T: number): Act { return ACTS[Math.min(ACTS.length - 1, Math.max(0, Math.floor(T)))]; }
 /** Escurecimento do mundo para leitura do DOM nos atos de conteúdo (05–07). Mantém o mesmo mundo visível. */

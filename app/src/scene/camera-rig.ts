@@ -3,7 +3,7 @@
  * Reconstrói as trilhas quando a orientação muda (retrato tem enquadramentos próprios).
  */
 import * as THREE from 'three';
-import { keysFor, segmentAt, lensAt, isPortrait } from '../experience/shots.ts';
+import { keysFor, segmentAt, lensAt, isPortrait, roofYAt, ROOF } from '../experience/shots.ts';
 
 export interface FilmPose { eye: THREE.Vector3; target: THREE.Vector3; lens: number }
 export const createPose = (): FilmPose => ({ eye: new THREE.Vector3(), target: new THREE.Vector3(), lens: 35 });
@@ -23,6 +23,8 @@ export function createCameraRig() {
       if (portrait === null || portrait !== isPortrait(aspect)) build(aspect);
       const { u } = segmentAt(T, keys);
       eyeCurve.getPoint(u, out.eye); targetCurve.getPoint(u, out.target);
+      // restrição física: a interpolação nunca leva o olho para dentro da cobertura/módulos
+      const ry = roofYAt(out.eye.x, out.eye.z); if (ry !== null && out.eye.y < ry + ROOF.clearance) out.eye.y = ry + ROOF.clearance;
       out.lens = lensAt(T, aspect);
       return out;
     },

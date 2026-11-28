@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { computeRooftopLayout, type RooftopLayout } from '../core/industrial-layout.ts';
-import { MODULE_GEOMETRY } from '../core/solar-engine.ts';
+import { MODULE_GEOMETRY, type FlowStepId } from '../core/solar-engine.ts';
 import * as T from './textures.ts';
 
 export const SITE = { w: 150, d: 110, depth: 7 } as const;
@@ -22,8 +22,15 @@ export interface World {
   nightGlows: Array<{ mat: THREE.MeshBasicMaterial; max: number }>;
   anchors: Record<string, THREE.Vector3>;
   bounds: THREE.Box3;
+  /** condutores reais (CC/CA) para o fluxo didático: polilinhas com cantos exatos */
+  conductors: Array<{ id: string; kind: 'dc' | 'ac'; steps: FlowStepId[]; pts: THREE.Vector3[] }>;
+  polePts: THREE.Vector3[];
   /** módulo de alta definição (ato "A Célula"): centro, normal e direção ao longo do comprimento */
-  macro: { group: THREE.Group; index: number; center: THREE.Vector3; normal: THREE.Vector3; along: THREE.Vector3 };
+  macro: {
+    group: THREE.Group; index: number; center: THREE.Vector3; normal: THREE.Vector3; along: THREE.Vector3;
+    lifter: THREE.Group; layers: Record<string, THREE.Object3D>; layerMats: Record<string, THREE.MeshStandardMaterial[]>;
+    bars: Array<{ mesh: THREE.Mesh; dir: THREE.Vector3; base: THREE.Vector3 }>; baseMatrix: THREE.Matrix4; width: number; length: number; cable: THREE.Group | null;
+  };
   setModulesShown(n: number): void;
 }
 
@@ -229,26 +236,54 @@ export function buildWorld(quality: 'high' | 'low'): World {
   modules.computeBoundingSphere();
   root.add(modules); parts.modules.push(modules);
 
-  // módulo de alta definição no lugar da instância macroIdx
+  // módulo-herói de alta definição no lugar EXATO da instância macroIdx (mesmo pivô, inclinação e identidade).
+  // Camadas físicas nomeadas para a explosão (experience/exploded.ts). A instância original permanece oculta (escala 0).
   const macro = (() => {
     const mm = layout.modules[macroIdx]; const s = mm.slope === 'N' ? -1 : 1;
-    const g = new THREE.Group(); g.name = 'module_macro';
+    const g = new THREE.Group(); g.name = 'module_hero';
     g.position.set(mm.x, mm.y + standoff, mm.z + BZ); g.rotation.x = s * layout.pitchRad;
-    const fw = 0.032, fh = mT;
+    const lifter = new THREE.Group(); lifter.name = 'hero_lifter'; g.add(lifter);
+    const fw = 0.032, fh = mT, iw = mW - 2 * fw, il = mL - 2 * fw;
+    const layerGroup = (key: string, y: number) => { const lg = new THREE.Group(); lg.name = `hero_${key}`; lg.position.y = y; lg.userData.baseY = y; lifter.add(lg); return lg; };
+    // vidro frontal
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.01, transparent: true, opacity: 0.07, envMapIntensity: 1.6, depthWrite: false, emissive: new THREE.Color('#d7ec96'), emissiveIntensity: 0 });
+    const glass = layerGroup('glass', fh / 2 - 0.003); glass.add(new THREE.Mesh(new THREE.BoxGeometry(iw + 0.004, 0.0032, il + 0.004), glassMat));
+    // encapsulantes (quase transparentes laminados; leitosos quando separados)
+    const evaMat = () => new THREE.MeshPhysicalMaterial({ color: '#f3f1e8', roughness: 0.45, metalness: 0, transparent: true, opacity: 0.06, depthWrite: false, emissive: new THREE.Color('#d7ec96'), emissiveIntensity: 0 });
+    const evaTopMat = evaMat(), evaBotMat = evaMat();
+    const evaTop = layerGroup('eva_top', fh / 2 - 0.0055); evaTop.add(new THREE.Mesh(new THREE.BoxGeometry(iw, 0.0012, il), evaTopMat));
+    // células (mesma aparência das vizinhas: mesmo mapa e parâmetros)
+    const cellsMat = (modTop as THREE.MeshPhysicalMaterial).clone();
+    const cells = layerGroup('cells', fh / 2 - 0.0068); const cellsMesh = new THREE.Mesh(new THREE.PlaneGeometry(iw, il).rotateX(-Math.PI / 2), cellsMat); cells.add(shadow(cellsMesh, false, true));
+    const evaBot = layerGroup('eva_bottom', fh / 2 - 0.0082); evaBot.add(new THREE.Mesh(new THREE.BoxGeometry(iw, 0.0012, il), evaBotMat));
+    // filme traseiro
+    const backMat = std({ color: '#ecece6', roughness: 0.75, emissive: new THREE.Color('#d7ec96'), emissiveIntensity: 0 });
+    const back = layerGroup('backsheet', fh / 2 - 0.0098); back.add(shadow(new THREE.Mesh(new THREE.BoxGeometry(iw, 0.0014, il), backMat)));
+    // caixa de junção + diodos (implícitos) + cabos CC com conectores, junto à borda superior (lado da cumeeira)
+    const jbMat = std({ color: '#17191a', roughness: 0.55, metalness: 0.1, emissive: new THREE.Color('#d7ec96'), emissiveIntensity: 0 });
+    const junction = layerGroup('junction', fh / 2 - 0.022);
+    const jz = -s * (il / 2 - 0.22);
+    const jb = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.022, 0.1), jbMat); jb.position.set(0, 0, jz); junction.add(shadow(jb));
+    for (const sx of [-1, 1]) {
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.42, 6).rotateZ(Math.PI / 2), jbMat); cable.position.set(sx * 0.27, -0.004, jz); junction.add(cable);
+      const mc4 = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.06, 8).rotateZ(Math.PI / 2), jbMat); mc4.position.set(sx * 0.5, -0.004, jz); junction.add(mc4);
+    }
+    // moldura: 4 perfis que se abrem no próprio plano
     const anod = std({ color: '#c9ced2', metalness: 1, roughness: 0.26, emissive: new THREE.Color('#d7ec96'), emissiveIntensity: 0 });
-    for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, mL), anod); b.position.set(sx * (mW / 2 - fw / 2), 0, 0); g.add(shadow(b)); }
-    for (const sz of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(mW - 2 * fw, fh, fw), anod); b.position.set(0, 0, sz * (mL / 2 - fw / 2)); g.add(shadow(b)); }
-    const cellsMat = new THREE.MeshPhysicalMaterial({ map: modTex.map, normalMap: modTex.normal, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.28, metalness: 0.2, emissive: new THREE.Color('#d7ec96'), emissiveIntensity: 0 });
-    const cells = new THREE.Mesh(new THREE.PlaneGeometry(mW - 2 * fw, mL - 2 * fw).rotateX(-Math.PI / 2), modTop); void cellsMat; cells.position.y = fh / 2 - 0.006; g.add(shadow(cells, false, true));
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(mW - 2 * fw + 0.004, 0.0032, mL - 2 * fw + 0.004), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.015, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.01, transparent: true, opacity: 0.16, envMapIntensity: 6, depthWrite: false }));
-    glass.position.y = fh / 2 - 0.002; g.add(glass);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(mW - 2 * fw, 0.004, mL - 2 * fw), std({ color: '#e9e9e4', roughness: 0.8 })); back.position.y = -fh / 2 + 0.004; g.add(back);
+    const frame = new THREE.Group(); frame.name = 'hero_frame'; lifter.add(frame);
+    const bars: Array<{ mesh: THREE.Mesh; dir: THREE.Vector3; base: THREE.Vector3 }> = [];
+    for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, mL), anod); b.position.set(sx * (mW / 2 - fw / 2), 0, 0); frame.add(shadow(b)); bars.push({ mesh: b, dir: new THREE.Vector3(sx, 0, 0), base: b.position.clone() }); }
+    for (const sz of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(iw, fh, fw), anod); b.position.set(0, 0, sz * (mL / 2 - fw / 2)); frame.add(shadow(b)); bars.push({ mesh: b, dir: new THREE.Vector3(0, 0, sz), base: b.position.clone() }); }
+    // grampos = montagem (não fazem parte do módulo): ficam nos trilhos
     const clampMat = std({ color: '#9aa1a6', metalness: 0.9, roughness: 0.35 });
     for (const sx of [-1, 1]) for (const zf of [0.25, 0.75]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.07), clampMat); c.position.set(sx * (mW / 2 + 0.012), fh / 2 + 0.004, (zf - 0.5) * mL); g.add(shadow(c)); }
-    root.add(g); parts.modules.push(cells);
+    root.add(g); parts.modules.push(cellsMesh);
+    const layers: Record<string, THREE.Object3D> = { glass, eva_top: evaTop, cells, eva_bottom: evaBot, backsheet: back, junction, frame };
+    const layerMats: Record<string, THREE.MeshStandardMaterial[]> = { glass: [glassMat], eva_top: [evaTopMat], cells: [cellsMat], eva_bottom: [evaBotMat], backsheet: [backMat], junction: [jbMat], frame: [anod] };
     const normal = new THREE.Vector3(0, 1, 0).applyEuler(g.rotation);
     const along = new THREE.Vector3(0, 0, 1).applyEuler(g.rotation);
-    return { group: g, index: macroIdx, center: g.position.clone(), normal, along };
+    g.updateMatrixWorld(true);
+    return { group: g, index: macroIdx, center: g.position.clone(), normal, along, lifter, layers, layerMats, bars, baseMatrix: g.matrixWorld.clone(), width: mW, length: mL, cable: null as THREE.Group | null };
   })();
 
   // trilhos (2 por fileira por bloco)
@@ -330,6 +365,64 @@ export function buildWorld(quality: 'high' | 'low'): World {
     }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
     root.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: '#3b3f40', transparent: true, opacity: 0.7 }))); }
+
+  // ───────────────────────── CONDUTORES (grafo elétrico colado à geometria física) ─────────────────────────
+  // Cada rota é uma polilinha com cantos exatos sobre a face externa do condutor real (eletrocalha, eletroduto, cabo, rede aérea).
+  // CC só antes do inversor; CA depois. Representação educativa, não traçado executivo.
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const pipeMat = std({ color: '#7f8689', metalness: 0.7, roughness: 0.4 });
+  const cableMat = std({ color: '#141617', roughness: 0.6 });
+  const pipe = (pts: THREE.Vector3[], r: number, mat: THREE.Material) => {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], len = a.distanceTo(b); if (len < 1e-3) continue;
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
+      c.position.copy(a).add(b).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      root.add(shadow(c, true, false));
+    }
+  };
+  const farTray = layout.spec.ridgeSetbackM + layout.spec.rowsPerSlope * (mL + 0.02);
+  const trayEnds = (x: number, sgn: number) => ({ a: V(x, ry - 0.05, BZ), b: V(x, H + ridge - farTray * Math.sin(layout.pitchRad) + 0.2, BZ + sgn * farTray * Math.cos(layout.pitchRad)) });
+  const onTray = (x: number, sgn: number, z: number) => { const { a, b } = trayEnds(x, sgn); const t = THREE.MathUtils.clamp((z - a.z) / (b.z - a.z), 0, 1); return V(x, a.y + (b.y - a.y) * t + 0.075, z); };
+  const walkX = (block: number) => layout.blockBounds.find((b) => b.slope === 'N' && b.block === block)!.x1 + layout.spec.walkwayM / 2;
+  const top = ry + 0.085;              // face superior das eletrocalhas horizontais
+  const wallX = wx - 0.62;             // face externa das eletrocalhas no oitão
+  const sbZ = [0, 1, 2, 3].map((i) => BZ + 3.2 + i * 2.1);
+  // cabo do módulo-herói: caixa de junção → borda do módulo → eletrocalha do corredor
+  const hero = macro.group; hero.updateMatrixWorld(true);
+  const local = (x: number, y: number, z: number) => hero.localToWorld(V(x, y, z));
+  const jzL = -(macro.length / 2 - 0.032 - 0.22);
+  const jbW = local(0, mT / 2 - 0.03, jzL), edgeW = local(-macro.width / 2 - 0.03, mT / 2 - 0.03, jzL);
+  const xHero = walkX(1); const trayPt = onTray(xHero, 1, edgeW.z);
+  const heroCable = new THREE.Group(); heroCable.name = 'hero_cable'; const before = root.children.length;
+  pipe([jbW, edgeW, V(trayPt.x, trayPt.y - 0.03, trayPt.z)], 0.006, cableMat);
+  for (const c of root.children.splice(before)) heroCable.add(c); root.add(heroCable); macro.cable = heroCable;
+  const ridgeWest = [V(wx - 0.4, top, BZ), V(wallX, top, BZ), V(wallX, 3.3, BZ)];
+  const conductors: World['conductors'] = [];
+  conductors.push({ id: 'dc_hero', kind: 'dc', steps: ['modulo', 'cc'], pts: [jbW, edgeW, trayPt, V(xHero, top, BZ), ...ridgeWest] });
+  const xN = walkX(0); const nEnd = trayEnds(xN, -1).b;
+  conductors.push({ id: 'dc_north', kind: 'dc', steps: ['modulo', 'cc'], pts: [V(xN, nEnd.y + 0.075, nEnd.z), V(xN, top, BZ), ...ridgeWest] });
+  // eletrocalha do oitão → cada caixa de proteção (string box) → eletroduto curto → inversor
+  sbZ.forEach((z, i) => {
+    conductors.push({ id: `dc_sb${i + 1}`, kind: 'dc', steps: ['cc'], pts: [V(wallX, 3.3, BZ), V(wallX, 3.3, z), V(wallX, 3.05, z), V(wx - 0.13, 3.05, z), V(wx - 0.13, 2.93, z)] });
+    conductors.push({ id: `dc_inv${i + 1}`, kind: 'dc', steps: ['cc', 'inversor'], pts: [V(wx - 0.165, 2.4, z), V(wx - 0.165, 1.9, z)] });
+  });
+  // CA: saída de cada inversor → eletroduto CA na parede → quadro geral
+  const acY = 0.62, acX = wx - 0.25;
+  pipe([V(acX, acY, sbZ[0] - 0.2), V(acX, acY, BZ + 10.8)], 0.028, pipeMat);
+  sbZ.forEach((z, i) => {
+    pipe([V(acX, 1.02, z), V(acX, acY, z)], 0.018, pipeMat);
+    conductors.push({ id: `ac_inv${i + 1}`, kind: 'ac', steps: ['inversor', 'consumo'], pts: [V(acX - 0.035, 1.02, z), V(acX - 0.035, acY, z), V(acX - 0.035, acY, BZ + 10.8), V(wx - 0.66, acY, BZ + 11.2)] });
+  });
+  // quadro → cargas internas (passa pela parede e termina nela) e → cabine de medição (vala) → rede aérea
+  conductors.push({ id: 'ac_load', kind: 'ac', steps: ['consumo'], pts: [V(wx - 0.66, 1.25, BZ + 11.6), V(wx - 0.02, 1.25, BZ + 11.6)] });
+  const riser = [V(-47.1, 3.25, BZ + 31.2), V(-55.2, 10.2, BZ + 35.6), V(-56, 10.45, BZ + 36)];
+  pipe(riser.slice(0, 2), 0.02, cableMat);
+  const grid: THREE.Vector3[] = [V(wx - 0.4, 0.1, BZ + 12.45), V(wx - 0.4, 0.08, BZ + 13.8), V(-36, 0.08, BZ + 26), V(-46.9, 0.08, BZ + 30.4), V(-46.9, 3.25, BZ + 30.4), ...riser];
+  for (let i = 0; i < polePts.length - 1; i++) {
+    const a = polePts[i], b = polePts[i + 1];
+    for (let k = 1; k <= 8; k++) { const t = k / 8; grid.push(V(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + 10.45 - 1.4 * 4 * t * (1 - t), a.z + (b.z - a.z) * t)); }
+  }
+  conductors.push({ id: 'ac_grid', kind: 'ac', steps: ['consumo'], pts: grid });
 
   // ───────────────────────── VEÍCULOS (perfil extrudado, sem caixas de brinquedo) ─────────────────────────
   const carGeo = (() => {
@@ -465,7 +558,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const bounds = new THREE.Box3(new THREE.Vector3(-SITE.w / 2, -SITE.depth, -SITE.d / 2), new THREE.Vector3(SITE.w / 2, 14, SITE.d / 2));
 
   return {
-    root, layout, modules, rails, parts, nightMaterials, nightGlows, anchors, bounds, macro,
+    root, layout, modules, rails, parts, nightMaterials, nightGlows, anchors, bounds, macro, conductors, polePts,
     setModulesShown(n: number) {
       modules.count = Math.max(0, Math.min(layout.modules.length, Math.round(n)));
       macro.group.visible = modules.count > macroIdx;

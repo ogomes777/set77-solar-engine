@@ -11,6 +11,7 @@ import { HOTSPOTS, type PartKey } from './hotspots.ts';
 import { lightAt, sunDirection } from './daylight.ts';
 import { glowTexture } from './textures.ts';
 import type { FlowStepId } from '../core/solar-engine.ts';
+import { explodeAt, type LayerKey } from '../experience/exploded.ts';
 
 export type Quality = 'high' | 'low';
 export type ViewPreset = 'overview' | 'roof' | 'equipment' | 'aerial';
@@ -121,6 +122,7 @@ export function createStage(opts: StageOptions) {
     hour = h;
     const L = lightAt(h);
     sunDirection(h, dir);
+    flow.setProduction(dir.y > 0.01);
     su.sunPosition.value.copy(dir);
     su.turbidity.value = L.turbidity; su.rayleigh.value = L.rayleigh;
     skyMat.uniforms.top.value.copy(L.top); skyMat.uniforms.horizon.value.copy(L.horizon);
@@ -153,6 +155,7 @@ export function createStage(opts: StageOptions) {
   let mode: StageMode = 'inspect';
   let lockedFov = false; // em modo filme a lente vem do diretor
   let returning = false;
+  let lastExplode = -1;
   controls.addEventListener('change', () => invalidate());
   controls.addEventListener('start', () => { tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); });
 
@@ -210,7 +213,7 @@ export function createStage(opts: StageOptions) {
   const allHighlight = partMaterials(['modules', 'rails', 'tray', 'stringbox', 'inverter', 'qgbt', 'cabin']);
   function highlight(keys: PartKey[]) {
     allHighlight.forEach((m) => (m.emissiveIntensity = 0));
-    partMaterials(keys).forEach((m) => (m.emissiveIntensity = keys.includes('modules') && keys.length === 1 ? 0.22 : 0.55));
+    partMaterials(keys).forEach((m) => (m.emissiveIntensity = keys.includes('modules') && keys.length === 1 ? 0.06 : 0.45));
     invalidate();
   }
 
@@ -277,6 +280,36 @@ export function createStage(opts: StageOptions) {
       highlight(step ? map[step] : []);
       invalidate();
     },
+    /** Módulo-herói: pose pura do ato "A célula" (reversível por construção). */
+    setExplode(p: number) {
+      if (Math.abs(p - lastExplode) < 1e-6) return; lastExplode = p;
+      const pose = explodeAt(p); const h = world.macro;
+      h.lifter.position.y = pose.lift;
+      for (const [k, obj] of Object.entries(h.layers)) if (k !== 'frame') obj.position.y = (obj.userData.baseY as number) + pose.offsets[k as LayerKey];
+      for (const b of h.bars) b.mesh.position.copy(b.base).addScaledVector(b.dir, pose.frameSpread);
+      for (const m of [...h.layerMats.eva_top, ...h.layerMats.eva_bottom]) m.opacity = 0.06 + 0.16 * pose.explode;
+      if (h.cable) h.cable.visible = !pose.detached;
+      // fora do laminado as células perdem o vidro por cima: menos reflexo especular, leitura do silício
+      const cm = h.layerMats.cells[0] as THREE.MeshPhysicalMaterial; cm.envMapIntensity = 3.2 - 2.5 * pose.explode; cm.clearcoat = 1 - 0.85 * pose.explode;
+      for (const [k, mats] of Object.entries(h.layerMats)) for (const m of mats) m.emissiveIntensity = pose.focus === k ? 0.16 * pose.explode : 0;
+      invalidate();
+    },
+    /** Posição de tela da borda de uma camada do módulo-herói (para a legenda contextual). */
+    heroLabel(key: LayerKey): { x: number; y: number; visible: boolean } {
+      const h = world.macro; const obj = key === 'frame' ? h.bars[1].mesh : h.layers[key];
+      tmp.set(key === 'frame' ? 0.03 : h.width / 2 + 0.06, 0, 0); obj.localToWorld(tmp); tmp.project(camera);
+      return { x: (tmp.x * 0.5 + 0.5) * canvas.clientWidth, y: (-tmp.y * 0.5 + 0.5) * canvas.clientHeight, visible: tmp.z < 1 && Math.abs(tmp.x) < 0.98 && Math.abs(tmp.y) < 0.98 };
+    },
+    /** QA: desvio (m) do módulo-herói em relação à matriz original da instância — deve ser 0 fora da explosão. */
+    heroCheck() {
+      const h = world.macro; h.group.updateMatrixWorld(true);
+      const a = h.group.matrixWorld.elements, b = h.baseMatrix.elements;
+      let d = 0; for (let i = 0; i < 16; i++) d = Math.max(d, Math.abs(a[i] - b[i]));
+      d = Math.max(d, Math.abs(h.lifter.position.y));
+      for (const [k, obj] of Object.entries(h.layers)) if (k !== 'frame') d = Math.max(d, Math.abs(obj.position.y - (obj.userData.baseY as number)));
+      for (const bar of h.bars) d = Math.max(d, bar.mesh.position.distanceTo(bar.base));
+      return d;
+    },
     get mode() { return mode; },
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
@@ -305,7 +338,7 @@ export function createStage(opts: StageOptions) {
     zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
     setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
     renderNow() { fitNear(); renderer.render(scene, camera); project(); },
-    stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
+    stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
     dispose() { ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
   };

@@ -25,6 +25,7 @@
     <div class="world-veil" data-veil></div>
   </div>
   <div class="hotspots" data-hotspots aria-label="Componentes na cena"></div>
+  <p class="layer-callout" data-layer-callout aria-hidden="true" hidden></p>
 
   <header class="nav" data-nav>
     <a href="#lugar" class="brand" aria-label="SET77 Solar Engine, início"><span class="brand-mark" aria-hidden="true">77<i>/</i></span><span class="brand-name">SET77 <b>Solar Engine™</b></span></a>
@@ -56,7 +57,7 @@
     <section class="act act-1" data-act="1" id="superficie" aria-labelledby="t-superficie">
       <div class="act-stage">
         <div class="cue cue-left">
-          <p class="kicker">01 · A superfície</p>
+          <p class="kicker">A superfície</p>
           <h2 id="t-superficie" class="title">Tudo começa na <em>superfície.</em></h2>
           <p class="body">Uma cobertura metálica de 54 × 26 m recebe 336 módulos coplanares, em blocos com corredores de manutenção. A água norte é preenchida primeiro.</p>
           <p class="note">Representação demonstrativa · sem cliente, planta ou levantamento</p>
@@ -68,15 +69,18 @@
     <section class="act act-2" data-act="2" id="celula" aria-labelledby="t-celula">
       <div class="act-stage">
         <div class="cue cue-right">
-          <p class="kicker">02 · A célula</p>
+          <p class="kicker">A célula</p>
           <h2 id="t-celula" class="title">Precisão, módulo <em>por módulo.</em></h2>
-          <dl class="spec">
-            <div><dt>Formato</dt><dd>2,278 × 1,134 m</dd></div>
-            <div><dt>Células</dt><dd>144 meias-células</dd></div>
-            <div><dt>Moldura</dt><dd>alumínio anodizado</dd></div>
-            <div><dt>Fixação</dt><dd>grampos sobre trilho</dd></div>
-          </dl>
-          <p class="note">Classe 580 Wp — premissa didática, não especificação de fabricante</p>
+          <ol class="layers" data-layers>
+            <li data-layer="glass">Vidro frontal</li>
+            <li data-layer="eva_top">Encapsulante</li>
+            <li data-layer="cells">Células de silício</li>
+            <li data-layer="eva_bottom">Encapsulante</li>
+            <li data-layer="backsheet">Filme traseiro</li>
+            <li data-layer="frame">Moldura</li>
+            <li data-layer="junction">Caixa de junção e cabos CC</li>
+          </ol>
+          <p class="note">2,278 × 1,134 m · classe 580 Wp — premissa didática, não especificação de fabricante</p>
         </div>
       </div>
     </section>
@@ -85,7 +89,7 @@
     <section class="act act-3" data-act="3" id="caminho" aria-labelledby="t-caminho">
       <div class="act-stage">
         <div class="cue cue-left">
-          <p class="kicker">03 · O caminho</p>
+          <p class="kicker">O caminho</p>
           <h2 id="t-caminho" class="title">Da luz <em>ao uso.</em></h2>
           <ol class="path" data-path>
             <li data-path-step="modulo"><span class="dc">CC</span>Os módulos convertem luz em corrente contínua.</li>
@@ -102,7 +106,7 @@
     <section class="act act-4" data-act="4" id="explorar" aria-labelledby="t-explorar">
       <div class="act-stage">
         <div class="cue cue-left">
-          <p class="kicker">04 · Explorar</p>
+          <p class="kicker">Explorar</p>
           <h2 id="t-explorar" class="title">Explore o <em>sistema.</em></h2>
           <p class="body">Gire, aproxime e selecione cada componente. Leve a mesma instalação do amanhecer à noite.</p>
           <button type="button" class="btn btn-primary" data-enter-inspect>Explorar por dentro</button>
@@ -113,7 +117,7 @@
     <!-- 05 · OUTRAS ESCALAS -->
     <section class="act act-5 act-content" data-act="5" id="escalas" aria-labelledby="t-escalas">
       <div class="content">
-        <p class="kicker">05 · Outras escalas</p>
+        <p class="kicker">Outras escalas</p>
         <h2 id="t-escalas" class="title title-wide">Outra escala. <em>A mesma possibilidade.</em></h2>
         <p class="body">A plataforma prevê doze aplicações. A cobertura industrial já é explorável em 3D; as demais são módulos demonstrativos da SET77, não serviços de uma empresa contratada.</p>
         <div id="solucoes" class="index-block">
@@ -142,7 +146,7 @@
     <!-- 06 · CONFIGURAR -->
     <section class="act act-6 act-content" data-act="6" id="configurar" aria-labelledby="t-config">
       <div class="content content-config">
-        <p class="kicker">06 · Configurar</p>
+        <p class="kicker">Configurar</p>
         <h2 id="t-config" class="title">Comece pelo <em>seu cenário.</em></h2>
         <div class="config" data-config>
           <ol class="stepper" aria-label="Etapas do configurador">
@@ -191,7 +195,7 @@
     <!-- 07 · DECIDIR -->
     <section class="act act-7 act-content" data-act="7" id="decidir" aria-labelledby="t-decidir">
       <div class="content content-decide">
-        <p class="kicker">07 · Decidir</p>
+        <p class="kicker">Decidir</p>
         <h2 id="t-decidir" class="title title-wide">Entenda antes <em>de decidir.</em></h2>
         <div id="briefing" class="briefing">
           <div class="briefing-copy">
