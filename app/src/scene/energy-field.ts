@@ -4,7 +4,7 @@
  * Os efeitos são cenográficos, não simulação física de descarga elétrica.
  */
 import * as THREE from 'three';
-import { clamp01, conduitEnvelope, smoothstep } from '../experience/network-effects.ts';
+import { clamp01, smoothstep } from '../experience/network-effects.ts';
 type Quality = 'high' | 'low';
 const fract = (x:number) => x-Math.floor(x);
 const rnd = (x:number) => fract(Math.sin(x*127.1+15.37)*43758.5453);
