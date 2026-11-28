@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { buildWorld, BZ, type World } from './world.ts';
 import { buildFlow } from './flow.ts';
+import { buildSunCapture } from './sun-capture.ts';
 import { createCinematicNetwork } from './cinematic-network.ts';
 import { HOTSPOTS, type PartKey } from './hotspots.ts';
 import { ZONES, type ZoneId } from '../experience/territory-plan.ts';
@@ -111,6 +112,10 @@ export function createStage(opts: StageOptions) {
   // ── fluxo
   const flow = buildFlow(world, glow, reducedMotion);
   scene.add(flow.group);
+  // Fótons chegam às células solares e pulsos CC seguem pelos cabos existentes.
+  // Um único lote de pontos/raios atende galpão, casas, estádio, carport, posto, usina e curral.
+  const sunCapture = buildSunCapture(world,quality,reducedMotion,glow);
+  scene.add(sunCapture.group);
   const cinematicNetwork = createCinematicNetwork(quality, reducedMotion, world);
   scene.add(cinematicNetwork.root);
 
@@ -137,6 +142,7 @@ export function createStage(opts: StageOptions) {
     const L = lightAt(h);
     sunDirection(h, dir);
     flow.setProduction(dir.y > 0.01);
+    sunCapture.setSun(dir,L.sunI);
     su.sunPosition.value.copy(dir);
     su.turbidity.value = L.turbidity; su.rayleigh.value = L.rayleigh;
     skyMat.uniforms.top.value.copy(L.top); skyMat.uniforms.horizon.value.copy(L.horizon);
@@ -195,6 +201,9 @@ export function createStage(opts: StageOptions) {
       needsRender = true;
     }
     const moved = mode === 'inspect' ? controls.update() : false;
+    // A reação da cobertura aparece só quando houver sol e a câmera se aproximar das placas.
+    sunCapture.setCamera(camera.position);
+    if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }
     if (flow.active) { flow.tick(dt); needsRender = true; }
     if (cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
     if (heroPose?.detached && mode === 'film' && !reducedMotion) {
@@ -213,7 +222,7 @@ export function createStage(opts: StageOptions) {
       renderer.render(scene, camera); project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
       if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
-    } else if (!tweens.length && !flow.active && !cinematicNetwork.active && !envPending && !(heroPose?.detached && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
+    } else if (!tweens.length && !flow.active && !cinematicNetwork.active && !sunCapture.active && !envPending && !(heroPose?.detached && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
   }
 
   // ── projeção dos hotspots para HTML
@@ -400,7 +409,7 @@ export function createStage(opts: StageOptions) {
     zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
     setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
     renderNow() { fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); renderer.render(scene, camera); project(); },
-    stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
+    stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, solarPhotonSamples: sunCapture.count, solarPhotonActive: sunCapture.active, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
     dispose() { ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
   };
