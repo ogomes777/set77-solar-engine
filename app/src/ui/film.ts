@@ -127,7 +127,10 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
     const fl = flowAt(f.ts);
     if (fl.visible !== lastFlowVis) { lastFlowVis = fl.visible; stage.setFlow(fl.visible); }
-    if (fl.step !== lastFlow) { lastFlow = fl.step; stage.setFlowStep(fl.step); }
+    // O diretor mantém os cabos acesos com pesos contínuos (CC → inversor → CA).
+    // A troca instantânea de setFlowStep causava o 'pisca' na fachada dos prints.
+    stage.setNarrativeFlow(f.ts);
+    lastFlow = fl.step;
     const shown = modulesFollowStateAt(f.ts) && store.get().mode === 'industrial' ? shownFromState() : layout.modules.length;
     if (shown !== lastShown) { lastShown = shown; stage.setModulesShown(shown); }
   }
