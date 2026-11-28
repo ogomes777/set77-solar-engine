@@ -1,0 +1,1 @@
+Leia CLAUDE.md, docs/START_CLAUDE_HERE.md e docs/delivery/EXECUTION_QUEUE_V03.md. Audite o código, rode testes e inicie P0-01/P0-02 sem solicitar reconfirmação de decisões já tomadas. Reporte mudanças e provas.

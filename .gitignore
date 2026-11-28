@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env*
+!.env.example
+.DS_Store
+*.log
+references/private_originals/
+
+# Referências privadas fornecidas pelo cliente — NUNCA versionar nem publicar
+PRIVATE_REFERENCES/
+*.mp4
+*.mov
+# Keyframes derivados das referências privadas (ficam só localmente)
+references/visual_audit/*.jpg
+references/visual_audit/*.jpeg
+references/visual_audit/*.png

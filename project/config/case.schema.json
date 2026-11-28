@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SET77 Solar Case",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "status",
+    "brandId"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "brandId": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "illustrative",
+        "client-provided",
+        "verified"
+      ]
+    },
+    "capacityKWp": {
+      "type": "number",
+      "minimum": 0
+    },
+    "source": {
+      "type": "string"
+    },
+    "licence": {
+      "type": "string"
+    },
+    "verifiedAt": {
+      "type": "string",
+      "format": "date"
+    },
+    "consentRef": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

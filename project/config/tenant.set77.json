@@ -1,0 +1,19 @@
+{
+  "id": "set77",
+  "brand": "SET77 SOLAR ENGINE",
+  "owner": "SET77 Labs",
+  "status": "concept",
+  "claimPolicy": "illustrative",
+  "features": {
+    "hero": true,
+    "cases": true,
+    "energyLab": true,
+    "solar3d": false,
+    "crm": false,
+    "pvValidated": false
+  },
+  "allowedCaseStatuses": [
+    "illustrative"
+  ],
+  "servicePolicy": "all-catalog-demo-with-labels"
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "viewport": "desktop",
+    "initialServices": 12,
+    "futureServices": 3,
+    "dialogOpened": true,
+    "title": "A cobertura como infraestrutura.",
+    "sceneAfterExplore": "COMERCIAL & INDUSTRIAL",
+    "sunTime": "18:00",
+    "metricYear": "923.282 kWh",
+    "mobileNav": "n/a",
+    "pageErrors": [],
+    "overflowX": false
+  },
+  {
+    "viewport": "mobile",
+    "initialServices": 12,
+    "futureServices": 3,
+    "dialogOpened": true,
+    "title": "A cobertura como infraestrutura.",
+    "sceneAfterExplore": "COMERCIAL & INDUSTRIAL",
+    "sunTime": "18:00",
+    "metricYear": "923.282\nkWh",
+    "mobileNav": "true",
+    "pageErrors": [],
+    "overflowX": false
+  }
+]

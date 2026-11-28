@@ -1,0 +1,54 @@
+TAP version 13
+# Subtest: catálogo autoral íntegro e segmentado
+ok 1 - catálogo autoral íntegro e segmentado
+  ---
+  duration_ms: 1.826001
+  type: 'test'
+  ...
+# Subtest: cases explicitamente ilustrativos com cena do motor
+ok 2 - cases explicitamente ilustrativos com cena do motor
+  ---
+  duration_ms: 0.339209
+  type: 'test'
+  ...
+# Subtest: tenant tem status conceitual e bloqueia dados ao vivo não verificados
+ok 3 - tenant tem status conceitual e bloqueia dados ao vivo não verificados
+  ---
+  duration_ms: 3.036918
+  type: 'test'
+  ...
+# Subtest: todos os cenários com defaults nos limites
+ok 4 - todos os cenários com defaults nos limites
+  ---
+  duration_ms: 1.131428
+  type: 'test'
+  ...
+# Subtest: estimativa reproduz relação entre potência e energia
+ok 5 - estimativa reproduz relação entre potência e energia
+  ---
+  duration_ms: 0.285599
+  type: 'test'
+  ...
+# Subtest: rejeita inputs inválidos
+ok 6 - rejeita inputs inválidos
+  ---
+  duration_ms: 1.445099
+  type: 'test'
+  ...
+# Subtest: format pt-BR
+ok 7 - format pt-BR
+  ---
+  duration_ms: 19.438738
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 107.826431
+
+STDERR

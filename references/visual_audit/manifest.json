@@ -1,0 +1,219 @@
+{
+  "source": "Uploaded user materials; visual references only; do not publish",
+  "videos": [
+    {
+      "id": "V01",
+      "file": "WhatsApp Video 2026-11-27 at 21.24.33.mp4",
+      "seconds": 29.4,
+      "title": "VERSO 360 / natureza imersiva",
+      "observed": "Hero 3D com ecossistema flutuante, arte editorial, movimento e atmosfera.",
+      "to_build": "Abertura contemplativa, profundidade em camadas, linguagem tipográfica.",
+      "priority": "P0",
+      "caution": "Não usar marca/scene original."
+    },
+    {
+      "id": "V02",
+      "file": "WhatsApp Video 2026-11-27 at 21.25.26.mp4",
+      "seconds": 5.6,
+      "title": "Eólica / energia renovável",
+      "observed": "Hero limpo com ilustração de parque eólico, contexto renováveis.",
+      "to_build": "Área Energy Lab com soluções adjacentes, sem prometer que integradoras solares instalam eólicas.",
+      "priority": "P2",
+      "caution": "Eólica é área de expansão, não serviço solar assumido."
+    },
+    {
+      "id": "V03",
+      "file": "WhatsApp Video 2026-11-27 at 21.26.46.mp4",
+      "seconds": 35.0,
+      "title": "Solar / telhado dia-noite",
+      "observed": "Uma mesma instalação residencial passa da luz diurna à noturna e destaca narrativa de economia.",
+      "to_build": "Comparador temporal no mesmo objeto e luz visual parametrizada; evitar promessa de economia.",
+      "priority": "P0",
+      "caution": "O vídeo contém claims que NÃO devem ser reproduzidos."
+    },
+    {
+      "id": "V04",
+      "file": "WhatsApp Video 2026-11-27 at 21.40.20.mp4",
+      "seconds": 19.0,
+      "title": "Zênite / casa-island",
+      "observed": "Edificação flutuante cinematográfica, tipografia larga, câmera orientada.",
+      "to_build": "Showpiece arquitetônico solar com movimento contido e texto legível.",
+      "priority": "P0",
+      "caution": "Não copiar a ilha, geometria ou composição literal."
+    },
+    {
+      "id": "V05",
+      "file": "WhatsApp Video 2026-11-27 at 22.21.48.mp4",
+      "seconds": 14.7,
+      "title": "Mapas / visão aérea interativa",
+      "observed": "Mapa aéreo da instalação com hotspots que abrem detalhes.",
+      "to_build": "Explorador de usina/planta com hotspots ancorados, foco teclado e cards informativos.",
+      "priority": "P0",
+      "caution": "Dados cartográficos e fotos precisam de licença."
+    },
+    {
+      "id": "V06",
+      "file": "WhatsApp Video 2026-11-27 at 22.24.58.mp4",
+      "seconds": 37.1,
+      "title": "Configurador / escolha de solução",
+      "observed": "Cards isométricos, etapas de seleção e retorno com indicadores numéricos.",
+      "to_build": "Configurator multi-etapas, parâmetros validados, resumo e exportação.",
+      "priority": "P0",
+      "caution": "Números do vídeo são terceiros; não reutilizar."
+    },
+    {
+      "id": "V07",
+      "file": "WhatsApp Video 2026-11-27 at 22.26.29.mp4",
+      "seconds": 21.3,
+      "title": "Cenas isométricas residencial",
+      "observed": "Casa, placas, veículos e mudança de luz em maquete 3D estilizada.",
+      "to_build": "Casos residenciais e carport; cena 3D navegável progressiva.",
+      "priority": "P0",
+      "caution": "Sem extração de modelos/ativos do vídeo."
+    },
+    {
+      "id": "V08",
+      "file": "WhatsApp Video 2026-11-27 at 22.34.17.mp4",
+      "seconds": 18.9,
+      "title": "Energia / dispositivos e turbina",
+      "observed": "Vídeo de energias renováveis com transições de imagens eólico/elétrico.",
+      "to_build": "Tratamento visual de transições e interfaces de equipamento.",
+      "priority": "P2",
+      "caution": "Áreas não-fotovoltaicas só como capacidade potencial."
+    },
+    {
+      "id": "V09",
+      "file": "WhatsApp Video 2026-11-27 at 23.20.59.mp4",
+      "seconds": 22.3,
+      "title": "Vertical / módulo fotovoltaico",
+      "observed": "Social de produto com close-up de módulo e microdetalhes.",
+      "to_build": "Card técnico e modo explodido com especificações verificadas.",
+      "priority": "P1",
+      "caution": "Sem copiar produto, afirmações ou marca."
+    },
+    {
+      "id": "V10",
+      "file": "WhatsApp Video 2026-11-27 at 23.21.16.mp4",
+      "seconds": 40.0,
+      "title": "Vertical / solar premium",
+      "observed": "Vídeo vertical com detalhes de células e estrutura de painéis.",
+      "to_build": "Microscopia visual de materiais, trilhas metálicas e montagem conceitual.",
+      "priority": "P1",
+      "caution": "Validar representação física."
+    },
+    {
+      "id": "V11",
+      "file": "WhatsApp Video 2026-11-27 at 23.21.32.mp4",
+      "seconds": 16.6,
+      "title": "Vertical / monitoramento",
+      "observed": "Vídeo vertical com dispositivo de monitoramento e números comerciais.",
+      "to_build": "Dashboard fictício explicitamente sinalizado; futuro telemetria autorizada.",
+      "priority": "P1",
+      "caution": "Nunca dizer que é dado ao vivo."
+    },
+    {
+      "id": "V12",
+      "file": "WhatsApp Video 2026-11-27 at 23.21.39.mp4",
+      "seconds": 6.8,
+      "title": "Vertical / catálogo e serviço",
+      "observed": "Social de vários projetos/equipamentos e dispositivos.",
+      "to_build": "Grid de serviços, narrativa compacta de benefícios e CTAs.",
+      "priority": "P1",
+      "caution": "Não copiar feed, logos ou números."
+    },
+    {
+      "id": "V13",
+      "file": "WhatsApp Video 2026-11-27 at 23.21.50.mp4",
+      "seconds": 9.6,
+      "title": "Vertical / interface social",
+      "observed": "Rede social com menus, imagens, transições e microinterações.",
+      "to_build": "Microinterações simples, cards responsivos e social proof consentido.",
+      "priority": "P2",
+      "caution": "Não embutir conteúdo terceiro sem licença."
+    },
+    {
+      "id": "V14",
+      "file": "WhatsApp Video 2026-11-27 at 23.42.49.mp4",
+      "seconds": 9.8,
+      "title": "VERSO 360 / microinteração",
+      "observed": "Cena ecológica e arquitetura UI com transições, 3D e profundidade.",
+      "to_build": "Reforço de imersão, transições espaciais coerentes, modo de baixa GPU.",
+      "priority": "P1",
+      "caution": "Sem replicação pixel-perfect."
+    }
+  ],
+  "images": [
+    {
+      "id": "I01",
+      "file": "WhatsApp Image 2026-11-27 at 22.23.01.jpeg",
+      "resolution": "1280x720",
+      "observed": "Estacionamento solar e estação de recarga / dois cards isométricos com descritivo comercial."
+    },
+    {
+      "id": "I02",
+      "file": "WhatsApp Image 2026-11-27 at 22.34.44.jpeg",
+      "resolution": "1280x674",
+      "observed": "ESG editorial / mãos segurando planta, seção sobre sustentabilidade."
+    },
+    {
+      "id": "I03",
+      "file": "WhatsApp Image 2026-11-27 at 22.35.27 (1).jpeg",
+      "resolution": "1280x720",
+      "observed": "Serviços / veículo elétrico e infraestrutura de carregamento em cards."
+    },
+    {
+      "id": "I04",
+      "file": "WhatsApp Image 2026-11-27 at 22.35.27 (2).jpeg",
+      "resolution": "1280x720",
+      "observed": "Operação e manutenção / trabalhadores e painéis com subserviços."
+    },
+    {
+      "id": "I05",
+      "file": "WhatsApp Image 2026-11-27 at 22.35.27 (3).jpeg",
+      "resolution": "1280x720",
+      "observed": "Fotovoltaico / fotografia de cobertura e atributos técnicos."
+    },
+    {
+      "id": "I06",
+      "file": "WhatsApp Image 2026-11-27 at 22.35.27.jpeg",
+      "resolution": "1280x720",
+      "observed": "Fotovoltaico / segundo quadro de cobertura e opções."
+    },
+    {
+      "id": "I07",
+      "file": "WhatsApp Image 2026-11-27 at 22.35.28 (1).jpeg",
+      "resolution": "1280x720",
+      "observed": "Serviços / catálogo com módulos e layout horizontal."
+    },
+    {
+      "id": "I08",
+      "file": "WhatsApp Image 2026-11-27 at 22.35.28.jpeg",
+      "resolution": "1280x720",
+      "observed": "Baterias / sistema containerizado de armazenamento com cartões."
+    },
+    {
+      "id": "I09",
+      "file": "WhatsApp Image 2026-11-27 at 22.36.19.jpeg",
+      "resolution": "1280x720",
+      "observed": "Cases / três imagens grandes, nomes de projeto, CTA saiba mais."
+    },
+    {
+      "id": "I10",
+      "file": "WhatsApp Image 2026-11-27 at 23.21.53.jpeg",
+      "resolution": "750x1334",
+      "observed": "Vídeo vertical social enviado com ZIP de MP4; snapshot visual de produto/interface."
+    },
+    {
+      "id": "I11",
+      "file": "image(1).png",
+      "resolution": "1146x298",
+      "observed": "Print de conversa: ambição de inteligência espacial, comércio autônomo e infraestrutura proprietária."
+    },
+    {
+      "id": "I12",
+      "file": "image.png",
+      "resolution": "1179x486",
+      "observed": "Print de conversa: usinas/infraestrutura, configurar e visualizar geração."
+    }
+  ]
+}
