@@ -19,7 +19,7 @@ export const districtActivation = (T: number, order: number) =>
   smoothstep(5.22 + clamp01(order) * 0.48, 5.34 + clamp01(order) * 0.48, T);
 /** Micro-inércia de câmera, vinculada ao progresso, sem aleatoriedade por frame. */
 export function cameraBreath(T: number): [number, number, number] {
-  const a = conduitEnvelope(T) * 0.11;
+  const a = conduitEnvelope(T) * 0.19;
   if (a === 0) return [0, 0, 0];
   return [
     a * (Math.sin(T * 61) * 0.6 + Math.sin(T * 103) * 0.4),
