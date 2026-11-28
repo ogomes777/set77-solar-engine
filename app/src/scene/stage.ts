@@ -111,7 +111,7 @@ export function createStage(opts: StageOptions) {
   // ── fluxo
   const flow = buildFlow(world, glow, reducedMotion);
   scene.add(flow.group);
-  const cinematicNetwork = createCinematicNetwork(quality, reducedMotion);
+  const cinematicNetwork = createCinematicNetwork(quality, reducedMotion, world);
   scene.add(cinematicNetwork.root);
 
   // ── ambiente (reflexos do céu nos módulos), regenerado com throttle
