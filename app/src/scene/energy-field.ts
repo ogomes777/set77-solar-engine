@@ -5,17 +5,10 @@
  */
 import * as THREE from 'three';
 import { clamp01, smoothstep } from '../experience/network-effects.ts';
+import type { WireRoute } from './wire-route.ts';
 type Quality = 'high' | 'low';
 const fract = (x:number) => x-Math.floor(x);
 const rnd = (x:number) => fract(Math.sin(x*127.1+15.37)*43758.5453);
-const pos = (u:number, lane:number) => {
-  const span=1.5+lane*.52;
-  return new THREE.Vector3(
-    -108-244*u,
-    12.6+Math.sin(u*9.4+lane*1.73)*span+Math.sin(u*34.1+lane*.8)*.7,
-    44+Math.cos(u*11.3+lane*1.49)*span*.7+Math.sin(u*41+lane*1.19)*.55
-  );
-};
 function radialTexture() {
   const canvas=document.createElement('canvas'); canvas.width=canvas.height=128;
   const g=canvas.getContext('2d');
@@ -30,7 +23,16 @@ function radialTexture() {
 const lightMat=(color:string)=>new THREE.MeshBasicMaterial({
   color,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending
 });
-export function createEnergyField(quality:Quality,reducedMotion:boolean){
+export function createEnergyField(quality:Quality,reducedMotion:boolean,route:WireRoute){
+  /** Cada filamento é deslocamento radial pequeno NO fio real, nunca uma trajetória própria. */
+  const pos = (u:number,lane:number) => {
+    const {point,right,normal} = route.sample(u);
+    const r = lane===0 ? .055 : .42 + ((lane-1)%4)*.26;
+    const angle = lane*2.39996 + Math.sin(u*18.7+lane*1.2)*.36;
+    point.addScaledVector(right,r*Math.cos(angle));
+    point.addScaledVector(normal,r*Math.sin(angle));
+    return point;
+  };
   const group=new THREE.Group();group.name='energia_viva_filamentos';
   const high=quality==='high';
   const lanes=high?9:5;
@@ -78,7 +80,7 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean){
   const map=radialTexture();
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map,color:'#ddffc3',transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));
   const coreGlow=new THREE.Sprite(new THREE.SpriteMaterial({map,color:'#fffbe9',transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));
-  glow.scale.set(25,25,1);coreGlow.scale.set(8,8,1);
+  glow.scale.set(7,7,1);coreGlow.scale.set(2.5,2.5,1);
   glow.renderOrder=8;coreGlow.renderOrder=10;group.add(glow,coreGlow);
   const dynamicLight=new THREE.PointLight('#d3ffbf',0,37,2);
   dynamicLight.castShadow=false;group.add(dynamicLight);
@@ -112,20 +114,19 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean){
       const near=.35+.65*Math.max(0,1-Math.abs(u-front)*2.2);
       mat.opacity=strength*near*(.08+.52*flare);
     });
-    ptMat.opacity=strength*.85;
+    ptMat.opacity=strength*.76;
     pulseMat.opacity=strength*(.55+.12*Math.sin(time*2.1));
     (glow.material as THREE.SpriteMaterial).opacity=strength*(.43+.07*Math.sin(time*1.8));
     (coreGlow.material as THREE.SpriteMaterial).opacity=strength*.7;
-    dynamicLight.intensity=strength*(high?1.4:.6);
+    dynamicLight.intensity=strength*(high?0.9:0.35);
   };
   const setProgress=(t:number,envelope:number)=>{
     T=t; strength=reducedMotion?0:clamp01(envelope);
     group.visible=strength>.002;
     if(!group.visible)return;
     const u=smoothstep(4.2,4.78,T);
-    const lead=-170-196*u;
-    const p=pos(clamp01((-lead-108)/244),1);
-    p.y=12.6+Math.sin(u*17)*.8;p.z=44+Math.cos(u*19)*.8;
+    // A frente segue o mesmo condutor da cena e termina no primeiro poste urbano.
+    const p=route.sample(u).point;
     glow.position.copy(p);coreGlow.position.copy(p);dynamicLight.position.copy(p);
     placeParticles();shade();
   };
