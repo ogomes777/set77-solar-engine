@@ -15,6 +15,7 @@ import { explodeAt, LAYERS } from '../experience/exploded.ts';
 import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
 import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
 import { drawIso } from './iso25d.ts';
+import { cameraBreath } from '../experience/network-effects.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
 
@@ -118,7 +119,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function applyFilm(f: FilmFrame) {
     if (!stage || !rig || inspecting || liteMode) return;
     rig.sample(f.ts, stage.aspect, pose);
+    if (!opts.reducedMotion) { const breath = cameraBreath(f.ts); pose.eye.x += breath[0]; pose.eye.y += breath[1]; pose.eye.z += breath[2]; }
     stage.setFilmPose(pose.eye, pose.target, pose.lens);
+    stage.setCinematicProgress(f.ts);
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));

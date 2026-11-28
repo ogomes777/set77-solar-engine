@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { buildWorld, BZ, type World } from './world.ts';
 import { buildFlow } from './flow.ts';
+import { createCinematicNetwork } from './cinematic-network.ts';
 import { HOTSPOTS, type PartKey } from './hotspots.ts';
 import { ZONES, type ZoneId } from '../experience/territory-plan.ts';
 import { lightAt, sunDirection } from './daylight.ts';
@@ -110,6 +111,8 @@ export function createStage(opts: StageOptions) {
   // ── fluxo
   const flow = buildFlow(world, glow, reducedMotion);
   scene.add(flow.group);
+  const cinematicNetwork = createCinematicNetwork(quality, reducedMotion);
+  scene.add(cinematicNetwork.root);
 
   // ── ambiente (reflexos do céu nos módulos), regenerado com throttle
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -193,6 +196,7 @@ export function createStage(opts: StageOptions) {
     }
     const moved = mode === 'inspect' ? controls.update() : false;
     if (flow.active) { flow.tick(dt); needsRender = true; }
+    if (cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
     if (heroPose?.detached && mode === 'film' && !reducedMotion) {
       const k = (now - t0) / 1000; const h = world.macro;
       h.lifter.position.y = heroPose.lift + Math.sin(k * 1.7) * 0.025 * Math.min(1, heroPose.lift / 0.5);
@@ -209,7 +213,7 @@ export function createStage(opts: StageOptions) {
       renderer.render(scene, camera); project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
       if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
-    } else if (!tweens.length && !flow.active && !envPending && !(heroPose?.detached && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
+    } else if (!tweens.length && !flow.active && !cinematicNetwork.active && !envPending && !(heroPose?.detached && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
   }
 
   // ── projeção dos hotspots para HTML
@@ -309,6 +313,7 @@ export function createStage(opts: StageOptions) {
       moveCamera(pos, target, animate ? 1700 : 0); invalidate();
     },
     /** Explosão de luz quando a cidade termina de acender (0..1, dirigida pelo scroll). */
+    setCinematicProgress(T: number) { if (cinematicNetwork.setProgress(T)) invalidate(); },
     setCityBurst(k: number) { if (Math.abs(k - cityBurst) > 1e-3) { cityBurst = k; world.life.uGlow.value = glowBase * (1 + 1.8 * k); invalidate(); } },
     /** Lugar explorável sob o ponteiro (filme): clique entra na mesma exploração da indústria. */
     pickZone(clientX: number, clientY: number): ZoneId | null {
@@ -325,10 +330,10 @@ export function createStage(opts: StageOptions) {
     setCityWave(w: number) { if (Math.abs(world.life.uWave.value - w) > 1e-4) { world.life.uWave.value = w; invalidate(); } },
     /** Ponteiro/toque antecipa a luz localmente (raio no plano do solo). null = solta. */
     setCityPointer(clientX: number | null, clientY = 0) {
-      if (clientX === null) { world.life.uPtrK.value = 0; invalidate(); return; }
+      if (clientX === null) { world.life.uPtrK.value = 0; cinematicNetwork.setPointer(null); invalidate(); return; }
       const r = canvas.getBoundingClientRect(); ptrNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
       ptrRay.setFromCamera(ptrNdc, camera);
-      if (ptrRay.ray.intersectPlane(ground, ptrHit)) { world.life.uPtr.value.copy(ptrHit); world.life.uPtrK.value = 1; invalidate(); }
+      if (ptrRay.ray.intersectPlane(ground, ptrHit)) { world.life.uPtr.value.copy(ptrHit); world.life.uPtrK.value = 1; cinematicNetwork.setPointer(ptrHit); invalidate(); }
     },
     setFlowStep(step: FlowStepId | null) {
       flow.setStep(step);
