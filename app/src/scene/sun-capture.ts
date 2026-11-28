@@ -18,20 +18,21 @@ const PV_KEYS = [
   'casa_pv', 'estadio_pv', 'carport_pv', 'posto_pv', 'usina_mesas', 'curral_pv',
 ] as const;
 const BUDGETS_HIGH:Record<string,number> = {
-  casa_pv:10, estadio_pv:28, carport_pv:18, posto_pv:12, usina_mesas:24, curral_pv:14,
+  casa_pv:30, estadio_pv:28, carport_pv:18, posto_pv:12, usina_mesas:92, curral_pv:52,
 };
 const BUDGETS_LOW:Record<string,number> = {
-  casa_pv:5, estadio_pv:11, carport_pv:8, posto_pv:6, usina_mesas:11, curral_pv:7,
+  casa_pv:12, estadio_pv:11, carport_pv:8, posto_pv:6, usina_mesas:32, curral_pv:20,
 };
 const OUTER:Record<string,number> = {
-  industrial:100, casa_pv:80, estadio_pv:170, carport_pv:110,
-  posto_pv:95, usina_mesas:150, curral_pv:120,
+  industrial:100, casa_pv:100, estadio_pv:170, carport_pv:110,
+  posto_pv:95, usina_mesas:320, curral_pv:245,
 };
 
 export function buildSunCapture(world:World,quality:Quality,reducedMotion:boolean,glow:THREE.Texture) {
   const group = new THREE.Group();group.name='solar_sunlight_capture';
   const high=quality==='high';
   const spots:Spot[]=[];
+  const sampleCounts:Record<string,number>={};
   const panelNormal = (slope:'N'|'S')=>
     new THREE.Vector3(0,1,0).applyAxisAngle(new THREE.Vector3(1,0,0),(slope==='N'?-1:1)*world.layout.pitchRad).normalize();
 
@@ -56,6 +57,7 @@ export function buildSunCapture(world:World,quality:Quality,reducedMotion:boolea
     const budgets=(high?BUDGETS_HIGH:BUDGETS_LOW)[key];
     if(!objs.length||!budgets)continue;
     const each=Math.max(1,Math.ceil(budgets/objs.length));
+    const before=spots.length;
     let assigned=0;
     for(const obj of objs){
       const mesh=obj as THREE.Mesh;
@@ -64,7 +66,10 @@ export function buildSunCapture(world:World,quality:Quality,reducedMotion:boolea
       if(!mesh.geometry.boundingBox)continue;
       box.copy(mesh.geometry.boundingBox);
       const count=mesh instanceof THREE.InstancedMesh?mesh.count:1;
-      const take=Math.min(each,budgets-assigned,count);
+      // Um Mesh representa um TELHADO INTEIRO. O limite anterior a "count=1"
+      // criava só um fóton na casa e um no curral, quase invisíveis.
+      // Para InstancedMesh, distribuímos várias amostras entre as mesas reais.
+      const take=Math.min(each,budgets-assigned);
       for(let j=0;j<take;j++){
         const index=Math.min(count-1,Math.floor((j+.5)*count/take));
         if(mesh instanceof THREE.InstancedMesh){mesh.getMatrixAt(index,instance);transform.multiplyMatrices(mesh.matrixWorld,instance);}
@@ -72,16 +77,21 @@ export function buildSunCapture(world:World,quality:Quality,reducedMotion:boolea
         const n=normalY.clone().transformDirection(transform);
         if(n.y<0.15)continue;
         const k=assigned+j;
+        // Sequência de baixa discrepância: cobre a superfície toda, sem pontos
+        // agrupados num único canto ou brilho repetido em diagonal.
+        const u=.06+.88*fract((k+.5)*.618033988749895+hash(key.length*11.3));
+        const v=.08+.84*fract((k+.5)*.754877666246693+hash(key.length*29.7));
         const p=new THREE.Vector3(
-          box.min.x+(box.max.x-box.min.x)*(.15+.7*hash(k*7+key.length)),
+          box.min.x+(box.max.x-box.min.x)*u,
           box.max.y+.025,
-          box.min.z+(box.max.z-box.min.z)*(.14+.72*hash(k*13+51)),
+          box.min.z+(box.max.z-box.min.z)*v,
         ).applyMatrix4(transform);
         p.addScaledVector(n,.09);
         spots.push({p,n,seed:hash(k+key.length*13),outer:OUTER[key]});
       }
       assigned+=take;
     }
+    sampleCounts[key]=spots.length-before;
   }
 
   const n=spots.length;
@@ -126,12 +136,12 @@ export function buildSunCapture(world:World,quality:Quality,reducedMotion:boolea
       to.copy(from).addScaledVector(sun,.20+.12*sp.seed);
       rayPositions.set([from.x,from.y,from.z,to.x,to.y,to.z],ri);
       // Sem brilho estourado: cada raio e contato recebe intensidade gradual de dia e distância.
-      const r=k*(.32+.30*Math.sin(phase*Math.PI));
+      const r=k*(.38+.33*Math.sin(phase*Math.PI));
       rayColors.set([r*.80,r*.97,r*.77,r*.53,r*.69,r*.45],ri);
       const touch=Math.exp(-Math.pow((phase-.88)/.19,2));
       dot.copy(sp.p).addScaledVector(sp.n,.035+.025*Math.sin(clock*1.4+sp.seed*6));
       impactPositions.set([dot.x,dot.y,dot.z],idx);
-      const c=k*(.12+.44*touch);
+      const c=k*(.16+.48*touch);
       impactColors.set([c*.84,c,c*.70],idx);
     }
     (rayGeo.getAttribute('position') as THREE.BufferAttribute).needsUpdate=true;
@@ -139,12 +149,13 @@ export function buildSunCapture(world:World,quality:Quality,reducedMotion:boolea
     (dotsGeo.getAttribute('position') as THREE.BufferAttribute).needsUpdate=true;
     (dotsGeo.getAttribute('color') as THREE.BufferAttribute).needsUpdate=true;
     active=!reducedMotion && visible>.008;
-    group.visible=visible>.008;
+    group.visible=active;
   };
   return {
     group,
     get active(){return active;},
     get count(){return spots.length;},
+    get samplesByZone(){return {...sampleCounts};},
     setSun(direction:THREE.Vector3,intensity:number){
       if(sun.distanceToSquared(direction)<1e-8&&Math.abs(sunPower-intensity)<1e-4)return;
       sun.copy(direction).normalize();sunPower=intensity;
