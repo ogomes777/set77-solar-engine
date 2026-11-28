@@ -10,7 +10,7 @@ export const smoothstep = (a: number, b: number, x: number) => {
 };
 /** Janela visual do travelling junto aos condutores. */
 export const conduitEnvelope = (T: number) =>
-  smoothstep(4.17, 4.39, T) * (1 - smoothstep(4.72, 4.99, T));
+  smoothstep(4.17, 4.39, T) * (1 - smoothstep(5.10, 5.40, T));
 /** Clímax da cidade: nasce no primeiro circuito urbano e se dissipa no voo. */
 export const urbanBurstEnvelope = (T: number) =>
   smoothstep(5.19, 5.43, T) * (1 - smoothstep(5.78, 6.03, T));

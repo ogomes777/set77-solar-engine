@@ -13,17 +13,18 @@ import * as THREE from 'three';
 import { CITY, CITY_STREETS_X, CITY_STREETS_Z } from '../experience/territory-plan.ts';
 import { conduitEnvelope, urbanBurstEnvelope, districtActivation, clamp01 } from '../experience/network-effects.ts';
 import { createEnergyField } from './energy-field.ts';
+import { createWireRoute, type WireWorld } from './wire-route.ts';
 
 type Quality = 'high' | 'low';
 
-export function createCinematicNetwork(quality: Quality, reducedMotion: boolean) {
+export function createCinematicNetwork(quality: Quality, reducedMotion: boolean, world: WireWorld) {
   const root = new THREE.Group();
   root.name = 'cinematic_network_original_set77';
   const tunnel = new THREE.Group();
   tunnel.name = 'energia_viva';
   root.add(tunnel);
 
-  const energyField = createEnergyField(quality, reducedMotion);
+  const energyField = createEnergyField(quality, reducedMotion, createWireRoute(world));
   tunnel.add(energyField.group);
   let T = 0, tunnelK = 0, burstK = 0;
   const rootCity = new THREE.Group(); rootCity.name = 'urban_wave'; root.add(rootCity);
