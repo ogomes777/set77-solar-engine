@@ -1,3 +1,11 @@
+# START HERE V0.4
+
+**Versão navegável atual (V0.4):** `app/` — `cd app && npm install && npm run dev` (http://127.0.0.1:5173). Detalhes em `app/README.md`.
+**Base anterior preservada:** `prototype/` (V0.3) intacta + tag git `baseline-v0.3`.
+**Referências privadas:** `PRIVATE_REFERENCES/` (14 MP4 + 12 imagens) existe só localmente e está no `.gitignore` — nunca versionar nem publicar.
+
+---
+
 # START HERE V0.3
 
 Comece em `docs/START_CLAUDE_HERE.md` e `CLAUDE.md` na raiz.

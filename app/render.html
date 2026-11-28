@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SET77 — render harness (dev)</title>
+<style>html,body{margin:0;height:100%;background:#0a1511}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import { createStage } from './src/scene/stage.ts';
+const q = new URLSearchParams(location.search);
+const stage = createStage({ canvas: document.getElementById('c'), quality: q.get('q') || 'high', reducedMotion: true, hour: +(q.get('hour') || 16.5), onFirstFrame: () => {} });
+if (q.get('cam')) { const [px,py,pz,tx,ty,tz] = q.get('cam').split(',').map(Number); stage.camera.position.set(px,py,pz); stage.controls.target.set(tx,ty,tz); stage.controls.update(); }
+else stage.view(q.get('view') || 'overview', false);
+if (q.get('flow')) { stage.setFlow(true); }
+if (q.get('hot')) stage.focusHotspot(q.get('hot'));
+if (q.get('mods')) stage.setModulesShown(+q.get('mods'));
+setTimeout(() => { stage.renderNow(); window.__stats = stage.stats(); window.__ready = true; }, 400);
+window.stage = stage;
+</script></body></html>

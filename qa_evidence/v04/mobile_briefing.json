@@ -1,0 +1,40 @@
+{
+  "schema": "set77.solar-briefing.v2",
+  "createdAt": "2026-11-28T05:55:06.084Z",
+  "origin": "SET77 SOLAR ENGINE (demo local)",
+  "noServerTransmission": true,
+  "contact": {
+    "name": "Teste QA",
+    "company": "",
+    "email": "qa@example.com",
+    "city": ""
+  },
+  "message": "",
+  "scenario": {
+    "mode": "industrial",
+    "label": "COMERCIAL & INDUSTRIAL",
+    "dimensionBy": "consumption",
+    "monthlyKWh": 25000,
+    "illustrativeCapacityKWp": 220,
+    "illustrativeEstimate": {
+      "capacityKWp": 220,
+      "yearlyKWh": 294379.8,
+      "monthlyKWhAverage": 24531.649999999998,
+      "panelCount": 380,
+      "moduleAreaM2": 981.6357599999999,
+      "assumptions": {
+        "peakSunHours": 4.7,
+        "performanceRatio": 0.78,
+        "moduleWatts": 580
+      },
+      "status": "illustrative-only"
+    }
+  },
+  "engagement": {
+    "inspectedComponents": [
+      "inversores"
+    ],
+    "entry": "service:utility"
+  },
+  "notes": "Não constitui orçamento, proposta comercial, previsão garantida ou projeto técnico. Dados ilustrativos."
+}

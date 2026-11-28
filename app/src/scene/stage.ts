@@ -1,0 +1,276 @@
+/**
+ * Runtime WebGL do explorador. Carregado sob demanda (chunk separado) — nunca bloqueia o LCP.
+ * Renderização sob demanda: o loop só roda durante movimento de câmera, transição de luz ou fluxo animado.
+ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { buildWorld, BZ, type World } from './world.ts';
+import { buildFlow } from './flow.ts';
+import { HOTSPOTS, type PartKey } from './hotspots.ts';
+import { lightAt, sunDirection } from './daylight.ts';
+import { glowTexture } from './textures.ts';
+import type { FlowStepId } from '../core/solar-engine.ts';
+
+export type Quality = 'high' | 'low';
+export type ViewPreset = 'overview' | 'roof' | 'equipment' | 'aerial';
+export interface ProjectedHotspot { id: string; x: number; y: number; visible: boolean }
+export interface StageOptions {
+  canvas: HTMLCanvasElement;
+  quality: Quality;
+  reducedMotion: boolean;
+  hour: number;
+  onProject?: (list: ProjectedHotspot[]) => void;
+  onPick?: (hotspotId: string) => void;
+  onContextLost?: () => void;
+  onFirstFrame?: () => void;
+}
+
+const VIEWS: Record<ViewPreset, { pos: [number, number, number]; target: [number, number, number] }> = {
+  overview: { pos: [-78, 46, 66], target: [-2, 3, BZ + 6] },
+  roof: { pos: [-30, 40, 34], target: [2, 9, BZ] },
+  equipment: { pos: [-46, 9, 18], target: [-27, 2.2, BZ + 7] },
+  aerial: { pos: [-10, 210, 70], target: [0, 0, BZ + 4] },
+};
+const ease = {
+  inOut: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+  out: (t: number) => 1 - Math.pow(1 - t, 3),
+};
+interface Tween { start: number; dur: number; fn: (k: number) => void; ease: (t: number) => number; done?: () => void }
+
+export function createStage(opts: StageOptions) {
+  const { canvas, quality, reducedMotion } = opts;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: false });
+  const dprCap = quality === 'high' ? 1.75 : 1.25;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.environmentIntensity = 0.22; // o Sky de Preetham tem radiância alta; IBL só complementa o sol
+  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.5, 4000);
+  const world: World = buildWorld(quality);
+  scene.add(world.root);
+
+  // ── céu físico + cúpula noturna + estrelas
+  // Preetham só alimenta o ambiente (reflexos). O céu VISÍVEL é uma cúpula art-directed com keyframes por horário.
+  const sky = new Sky();
+  const su = sky.material.uniforms;
+  su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+    uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, glow: { value: 1 } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir; uniform float glow; varying vec3 vP;
+      void main(){ vec3 d = normalize(vP); float h = clamp(d.y * 4.2, 0.0, 1.0);
+        vec3 c = mix(horizon, top, smoothstep(0.0, 1.0, pow(h, 0.65)));
+        float s = max(dot(d, normalize(sunDir)), 0.0);
+        c += sunCol * (pow(s, 6.0) * 0.32 + pow(s, 48.0) * 0.55 + pow(s, 900.0) * 2.5) * glow;
+        if (d.y < 0.0) c = mix(c, horizon * 0.7, clamp(-d.y * 3.0, 0.0, 1.0));
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1500, 48, 24), skyMat); skyDome.renderOrder = -2; skyDome.name = 'sky_dome';
+  scene.add(skyDome);
+  const starGeo = new THREE.BufferGeometry();
+  { const n = quality === 'high' ? 1400 : 700; const p = new Float32Array(n * 3); let s = 9;
+    const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < n; i++) { const u = r() * Math.PI * 2, y = 0.08 + r() * 0.92, c = Math.sqrt(1 - y * y); p.set([Math.cos(u) * c * 1300, y * 1300, Math.sin(u) * c * 1300], i * 3); }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(p, 3)); }
+  const glow = glowTexture();
+  const starMat = new THREE.PointsMaterial({ map: glow, size: 7, sizeAttenuation: true, color: '#dfe8ff', transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+  const stars = new THREE.Points(starGeo, starMat); stars.renderOrder = -1; scene.add(stars);
+
+  // ── luzes
+  const hemi = new THREE.HemisphereLight('#bcd6ec', '#5d5b48', 0.9); scene.add(hemi);
+  const sun = new THREE.DirectionalLight('#fff6ea', 3); sun.castShadow = true;
+  const sm = quality === 'high' ? 2048 : 1024;
+  sun.shadow.mapSize.set(sm, sm); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.05;
+  Object.assign(sun.shadow.camera, { left: -82, right: 82, top: 62, bottom: -62, near: 1, far: 420 });
+  sun.target.position.set(0, 0, 0); scene.add(sun, sun.target);
+  const moon = new THREE.DirectionalLight('#9fb4ff', 0); moon.position.set(60, 140, -80); scene.add(moon);
+  scene.fog = new THREE.Fog('#dfe6ea', 150, 470);
+
+  // ── fluxo
+  const flow = buildFlow(world, glow, reducedMotion);
+  scene.add(flow.group);
+
+  // ── ambiente (reflexos do céu nos módulos), regenerado com throttle
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene(); const envSky = new Sky(); envSky.scale.setScalar(1000); envScene.add(envSky);
+  let envRT: THREE.WebGLRenderTarget | null = null; let lastEnv = -1e9; let envPending = false;
+  function updateEnv(force = false) {
+    const now = performance.now();
+    if (!force && now - lastEnv < 220) { envPending = true; return; }
+    lastEnv = now; envPending = false;
+    for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG'] as const) envSky.material.uniforms[k].value = su[k].value;
+    envSky.material.uniforms.sunPosition.value.copy(su.sunPosition.value);
+    envSky.material.uniforms.showSunDisc.value = 0; envSky.material.uniforms.cloudCoverage.value = 0;
+    const rt = pmrem.fromScene(envScene, 0, 0.1, 2000, { size: quality === 'high' ? 256 : 128 } as never);
+    scene.environment = rt.texture; envRT?.dispose(); envRT = rt;
+  }
+
+  // ── iluminação por horário
+  let hour = opts.hour;
+  const dir = new THREE.Vector3();
+  function applyLighting(h: number) {
+    hour = h;
+    const L = lightAt(h);
+    sunDirection(h, dir);
+    su.sunPosition.value.copy(dir);
+    su.turbidity.value = L.turbidity; su.rayleigh.value = L.rayleigh;
+    skyMat.uniforms.top.value.copy(L.top); skyMat.uniforms.horizon.value.copy(L.horizon);
+    skyMat.uniforms.sunDir.value.copy(dir); skyMat.uniforms.sunCol.value.copy(L.sun); skyMat.uniforms.glow.value = THREE.MathUtils.clamp(1 - dir.y * 2.2, 0.15, 1) * (dir.y > -0.12 ? 1 : 0);
+    hemi.color.copy(L.sky); hemi.groundColor.copy(L.ground); hemi.intensity = L.hemi;
+    const up = dir.y > -0.02;
+    sun.color.copy(L.sun); sun.intensity = up ? L.sunI : 0; sun.castShadow = up && L.sunI > 0.05;
+    sun.position.copy(dir).multiplyScalar(200);
+    (scene.fog as THREE.Fog).color.copy(L.horizon).lerp(L.fog, 0.35);
+    renderer.toneMappingExposure = L.exposure;
+    moon.intensity = 1.1 * L.night;
+    starMat.opacity = Math.max(0, L.night - 0.35) * 1.5;
+    for (const n of world.nightMaterials) n.mat.emissiveIntensity = n.max * L.night;
+    for (const g of world.nightGlows) g.mat.opacity = g.max * L.night;
+    updateEnv();
+    invalidate();
+  }
+
+  // ── câmera e controles (órbita limitada)
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 16; controls.maxDistance = 175;
+  controls.minPolarAngle = 0.22; controls.maxPolarAngle = 1.32;
+  controls.screenSpacePanning = false; controls.panSpeed = 0.6; controls.rotateSpeed = 0.55; controls.zoomSpeed = 0.8;
+  controls.cursor.set(0, 0, BZ + 4); controls.maxTargetRadius = 46;
+  controls.zoomToCursor = false;
+  const v0 = VIEWS[reducedMotion ? 'overview' : 'aerial'];
+  camera.position.set(...v0.pos); controls.target.set(...v0.target); controls.update();
+  controls.addEventListener('change', () => invalidate());
+  controls.addEventListener('start', () => { tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); });
+
+  // ── loop sob demanda
+  let tweens: Tween[] = [];
+  let needsRender = true, running = false, active = true, last = performance.now(), firstFrame = true, frames = 0, fpsT = performance.now(), fps = 0;
+  function invalidate() { needsRender = true; ensureLoop(); }
+  function ensureLoop() { if (!running && active) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
+  function frame() {
+    const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (tweens.length) {
+      tweens = tweens.filter((tw) => { const k = Math.min(1, (now - tw.start) / tw.dur); tw.fn(tw.ease(k)); if (k >= 1) { tw.done?.(); return false; } return true; });
+      needsRender = true;
+    }
+    const moved = controls.update();
+    if (flow.active) { flow.tick(dt); needsRender = true; }
+    if (envPending) updateEnv();
+    if (needsRender || moved) {
+      renderer.render(scene, camera); project(); needsRender = false;
+      frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
+      if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
+    } else if (!tweens.length && !flow.active && !envPending) { renderer.setAnimationLoop(null); running = false; }
+  }
+
+  // ── projeção dos hotspots para HTML
+  const tmp = new THREE.Vector3();
+  function project() {
+    if (!opts.onProject) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    opts.onProject(HOTSPOTS.map((hs) => {
+      tmp.copy(world.anchors[hs.id]).project(camera);
+      const visible = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
+      return { id: hs.id, x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, visible };
+    }));
+  }
+
+  // ── destaque de peças
+  const LIME = new THREE.Color('#d7ec96');
+  function partMaterials(keys: PartKey[]): THREE.MeshStandardMaterial[] {
+    const out = new Set<THREE.MeshStandardMaterial>();
+    for (const k of keys) for (const m of world.parts[k]) for (const mat of ([] as THREE.Material[]).concat(m.material)) {
+      const s = mat as THREE.MeshStandardMaterial; if (s.emissive && s.emissive.equals(LIME)) out.add(s);
+    }
+    return [...out];
+  }
+  const allHighlight = partMaterials(['modules', 'rails', 'tray', 'stringbox', 'inverter', 'qgbt', 'cabin']);
+  function highlight(keys: PartKey[]) {
+    allHighlight.forEach((m) => (m.emissiveIntensity = 0));
+    partMaterials(keys).forEach((m) => (m.emissiveIntensity = keys.includes('modules') && keys.length === 1 ? 0.22 : 0.55));
+    invalidate();
+  }
+
+  function moveCamera(pos: THREE.Vector3, target: THREE.Vector3, dur = 1600, e = ease.inOut) {
+    tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam);
+    if (reducedMotion) { camera.position.copy(pos); controls.target.copy(target); controls.update(); invalidate(); return; }
+    const p0 = camera.position.clone(), t0 = controls.target.clone();
+    const tw: Tween & { cam?: boolean } = { start: performance.now(), dur, ease: e, cam: true, fn: (k) => { camera.position.lerpVectors(p0, pos, k); controls.target.lerpVectors(t0, target, k); } };
+    tweens.push(tw); invalidate();
+  }
+
+  // ── seleção por clique (sem arrastar)
+  const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2(); let down: [number, number] | null = null;
+  const pickables: Array<{ obj: THREE.Object3D; id: string }> = [];
+  for (const hs of HOTSPOTS) for (const k of hs.part) for (const m of world.parts[k]) pickables.push({ obj: m, id: hs.id });
+  canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || !opts.onPick) return;
+    const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(pickables.map((p) => p.obj), false);
+    if (hits[0]) { const hit = pickables.find((p) => p.obj === hits[0].object); if (hit) opts.onPick(hit.id); }
+  });
+
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); renderer.setAnimationLoop(null); running = false; opts.onContextLost?.(); });
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.fov = w / h < 0.9 ? 44 : w / h < 1.3 ? 36 : 30; // retrato: abre o campo para caber o galpão
+    camera.updateProjectionMatrix(); invalidate();
+  }
+  const ro = new ResizeObserver(resize); ro.observe(canvas);
+  resize();
+  applyLighting(hour);
+  updateEnv(true);
+
+  const api = {
+    world,
+    get hour() { return hour; },
+    setHour(h: number, animate = true) {
+      tweens = tweens.filter((t) => !(t as Tween & { hourTw?: boolean }).hourTw);
+      if (!animate || reducedMotion) { applyLighting(h); updateEnv(true); return; }
+      const h0 = hour;
+      const tw: Tween & { hourTw?: boolean } = { start: performance.now(), dur: 1800, ease: ease.inOut, hourTw: true, fn: (k) => applyLighting(h0 + (h - h0) * k), done: () => updateEnv(true) };
+      tweens.push(tw); invalidate();
+    },
+    setModulesShown(n: number) { world.setModulesShown(n); invalidate(); },
+    view(preset: ViewPreset, animate = true) { const v = VIEWS[preset]; moveCamera(new THREE.Vector3(...v.pos), new THREE.Vector3(...v.target), animate ? 1700 : 0); },
+    intro() { if (reducedMotion) return api.view('overview', false); moveCamera(new THREE.Vector3(...VIEWS.overview.pos), new THREE.Vector3(...VIEWS.overview.target), 3600, ease.out); },
+    focusHotspot(id: string | null) {
+      if (!id) { highlight([]); return; }
+      const hs = HOTSPOTS.find((x) => x.id === id); if (!hs) return;
+      highlight(hs.part);
+      const a = world.anchors[id];
+      const off = new THREE.Vector3(...hs.view.offset);
+      if (camera.aspect < 0.9) off.multiplyScalar(1.45);
+      moveCamera(a.clone().add(off), a.clone());
+    },
+    setFlow(on: boolean) { flow.setVisible(on); invalidate(); },
+    setFlowStep(step: FlowStepId | null) {
+      flow.setStep(step);
+      const map: Record<FlowStepId, PartKey[]> = { sol: [], modulo: ['modules'], cc: ['tray', 'stringbox'], inversor: ['inverter'], consumo: ['qgbt', 'cabin'] };
+      highlight(step ? map[step] : []);
+      invalidate();
+    },
+    orbitBy(dAz: number, dPolar: number) { controls.rotateLeft(dAz); controls.rotateUp(dPolar); controls.update(); invalidate(); },
+    zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
+    setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
+    renderNow() { renderer.render(scene, camera); project(); },
+    stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
+    camera, controls, scene, renderer, sun, hemi,
+    dispose() { ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
+  };
+  return api;
+}
+export type Stage = ReturnType<typeof createStage>;

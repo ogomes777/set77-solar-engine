@@ -48,3 +48,25 @@
 - Screenshots de empresas e textos numéricos do material são referências visuais, nunca fontes para métricas de SET77.
 - Nova auditoria: revisar manualmente seis keyframes de cada vídeo, identificar microdetalhes e marcar lacunas antes de proclamar “fidelidade”.
 - O propósito é equivalência de *profundidade de experiência*, não réplica literal.
+
+---
+
+## Atualização V0.4 (28/11/2026) — o que a implementação em `app/` atende
+
+Estados: **A** = atendido em código + screenshot (`qa_evidence/v04/`), **B** = base parcial, **P** = pendente. Princípio extraído, nunca cópia de marca, layout ou mídia.
+
+| Ref | Princípio extraído (reanálise de frames em 28/11) | Implementação V0.4 | Estado |
+|---|---|---|---|
+| V01 | Objeto técnico protagonista, cards sobre a cena, serif editorial | Hero com render próprio + serif itálica; inspetor em vidro sobre a cena 3D | B |
+| V03 | Mesmo objeto alternando dia/noite, janelas acesas, névoa | Mesmo galpão 05:30–20:30, 4 presets, janelas/luminárias emissivas, névoa casada ao horizonte; **sem** claims de economia | A |
+| V04 | Diorama/ilha arquitetônica, câmera orientada, tipografia larga | Terreno em diorama com base de solo, intro aérea → 3/4, título 152 px | B |
+| V05 | Mapa aéreo com hotspots e destaque contextual | 6 hotspots projetados do 3D, foco de câmera, destaque emissivo da peça, clique na peça | A |
+| V06 | Diorama isométrico de galpão + configurador que popula a cobertura | Slider de potência preenche módulos na cobertura (água norte primeiro) e sinaliza excedente; configurador 3 passos | A |
+| V07 | Maquete estilizada com mudança de luz | Coberta pela cena industrial; residencial/carport 3D seguem pendentes | B |
+| V14 | Transições espaciais, profundidade, modo baixa GPU | Tier de qualidade automático, modo leve 2.5D, render sob demanda | B |
+| I01 / I03 | Cards de carport/EV | Catálogo e case 03 (arte 2.5D); cena 3D pendente | B |
+| I05 / I06 | Cobertura fotovoltaica com atributos | Cena industrial 3D + topologia no estudo do case 01 | A |
+| I09 | Grade de cases com CTA | Portfólio de 3 conceitos com diálogo e CTA para 3D/configurador | A |
+| I12 | Explorar usina, ver geração, configurar | Cena industrial + fluxo + configurador; usina 3D pendente | B |
+
+Inalterados nesta etapa (P): V02, V08 (renováveis/eólica, P2-07), V09–V13 (linguagem social/vertical), I02 (ESG), I04 (O&M), I07, I08 (BESS), I10, I11.

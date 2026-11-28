@@ -1,0 +1,26 @@
+{
+  "name": "set77-solar-engine",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "SET77 SOLAR ENGINE — experiência demonstrativa autoral (SET77 Labs). Dados ilustrativos.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4174",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.3.0",
+    "@fontsource/instrument-serif": "5.3.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/three": "0.187.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.8"
+  }
+}

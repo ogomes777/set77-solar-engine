@@ -1,16 +1,18 @@
 # FILA EXECUTÁVEL | PRIORIDADES P0-P3 | ATUALIZAR STATUS COM EVIDÊNCIA
 
+> Estados atualizados em 28/11/2026 (V0.4, `app/`). Evidências: `qa_evidence/v04/`, `logs/LOGBOOK.md`.
+
 ## P0 — primeiro alvo: impressionar e poder demonstrar
 | Ticket | Entrega | Dependência | Aceite mensurável | Estado inicial |
 |---|---|---|---|---|
-| P0-01 | Baseline código, smoke test desktop/mobile, screenshot e logs | atual | testes passam, sem erro JS, navegação/CTA funcionam | Parcial: testes unitários V0.1; UI pendente |
-| P0-02 | Hero cinematográfico SET77 e transição acessível | design assets legais | LCP não depende de 3D; reduced-motion; layout responsivo | Planejado |
-| P0-03 | Cena de telhado industrial/isométrica em WebGL real | P0-01, asset 3D | orbitar, resetar, hotspot, poster fallback, FPS medido | Planejado |
-| P0-04 | Projeto demonstrativo navegável / hotspots | P0-03 | 4 hotspots com explicação e controle por teclado | Planejado |
-| P0-05 | Configurador 3 etapas com estado consistente | motor puro | cenário, faixa, resumo, premissas, export JSON | Parcial: slider/export funcionais |
-| P0-06 | Iluminação dia/noite mesma cena | P0-03 | 06:00/12:00/18:00, sem alterar geração estimada | Parcial em Canvas 2.5D |
-| P0-07 | Sistema de serviços e cases conceito | catálogo aprovado | filtros, cards, detalhes com aviso de fictício, mobile | Entregue em V0.3 no protótipo, requer browser QA |
-| P0-08 | QA de narrativa e acessibilidade | P0-02 a P0-07 | desktop, mobile, teclado, motion, console, offline | Planejado |
+| P0-01 | Baseline código, smoke test desktop/mobile, screenshot e logs | atual | testes passam, sem erro JS, navegação/CTA funcionam | **Entregue V0.4** — auditoria V0.3 em `qa_evidence/v04_audit_baseline/`; QA V0.4 em `qa_evidence/v04/` |
+| P0-02 | Hero cinematográfico SET77 e transição acessível | design assets legais | LCP não depende de 3D; reduced-motion; layout responsivo | **Entregue V0.4** — renders próprios, ciclo dia/noite, LCP = imagem (ver logbook) |
+| P0-03 | Cena de telhado industrial/isométrica em WebGL real | P0-01, asset 3D | orbitar, resetar, hotspot, poster fallback, FPS medido | **Entregue V0.4 (procedural)** — FPS só medido em SwiftShader; GPU real pendente |
+| P0-04 | Projeto demonstrativo navegável / hotspots | P0-03 | 4 hotspots com explicação e controle por teclado | **Entregue V0.4** — 6 hotspots + chips de teclado + clique na peça |
+| P0-05 | Configurador 3 etapas com estado consistente | motor puro | cenário, faixa, resumo, premissas, export JSON | **Entregue V0.4** — potência ou consumo, estado único com cena e briefing |
+| P0-06 | Iluminação dia/noite mesma cena | P0-03 | 06:00/12:00/18:00, sem alterar geração estimada | **Entregue V0.4** — 05:30–20:30, 4 presets, transição animada |
+| P0-07 | Sistema de serviços e cases conceito | catálogo aprovado | filtros, cards, detalhes com aviso de fictício, mobile | **Entregue V0.4** — QA browser desktop/mobile; cases 02/03 ainda com arte 2.5D |
+| P0-08 | QA de narrativa e acessibilidade | P0-02 a P0-07 | desktop, mobile, teclado, motion, console, offline | **Parcial** — automatizado (Playwright/Chromium); leitor de tela, Safari/iOS e GPU real pendentes |
 
 ## P1 — profundidade de produto após primeira demo
 | Ticket | Entrega | Critério |
