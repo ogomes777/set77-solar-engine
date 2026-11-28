@@ -1,0 +1,70 @@
+{
+  "status": "PROPOSED_NOT_IMPLEMENTED",
+  "zones": [
+    {
+      "id": "industrial",
+      "models": [
+        "galpao",
+        "pvs_roof",
+        "pv_module_macro",
+        "inverters",
+        "switchgear"
+      ],
+      "actions": "exploded+flow+inspect",
+      "linkedFrom": null
+    },
+    {
+      "id": "road",
+      "models": [
+        "road",
+        "poles",
+        "ac_feeder",
+        "terrain_lod"
+      ],
+      "actions": "travel_by_scroll",
+      "linkedFrom": "industrial"
+    },
+    {
+      "id": "city",
+      "models": [
+        "city_blocks",
+        "substation",
+        "residential",
+        "stadium",
+        "carport"
+      ],
+      "actions": "activate_city+explore",
+      "linkedFrom": "road"
+    },
+    {
+      "id": "agro",
+      "models": [
+        "ground_pv",
+        "paths",
+        "agricultural_terrain",
+        "inverters"
+      ],
+      "actions": "explore",
+      "linkedFrom": "road"
+    },
+    {
+      "id": "barn",
+      "models": [
+        "solar_barn",
+        "fences",
+        "feeders",
+        "cattle"
+      ],
+      "actions": "explore",
+      "linkedFrom": "agro"
+    },
+    {
+      "id": "epilogue",
+      "models": [
+        "optional_aerial_world"
+      ],
+      "actions": "configure+briefing",
+      "linkedFrom": "barn"
+    }
+  ]
+}

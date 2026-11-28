@@ -1,0 +1,60 @@
+{
+  "status": "PROPOSED_TECHNICAL_REFERENCE",
+  "variant": "monofacial_crystalline_silicon_backsheet",
+  "assembly_layers": [
+    {
+      "key": "front_glass",
+      "title": "Vidro frontal",
+      "purpose": "proteção e transmissão luminosa",
+      "assembly_member": true
+    },
+    {
+      "key": "encapsulant_upper",
+      "title": "Encapsulante superior (EVA/POE)",
+      "purpose": "isolamento/laminação",
+      "assembly_member": true
+    },
+    {
+      "key": "cells",
+      "title": "Células de silício e interconexões",
+      "purpose": "efeito fotovoltaico e condução",
+      "assembly_member": true
+    },
+    {
+      "key": "encapsulant_lower",
+      "title": "Encapsulante inferior",
+      "purpose": "isolamento/laminação",
+      "assembly_member": true
+    },
+    {
+      "key": "backsheet",
+      "title": "Filme traseiro",
+      "purpose": "proteção traseira",
+      "assembly_member": true
+    },
+    {
+      "key": "frame",
+      "title": "Moldura de alumínio",
+      "purpose": "rigidez/manuseio",
+      "assembly_member": true
+    },
+    {
+      "key": "junction_box",
+      "title": "Caixa de junção/diodos",
+      "purpose": "terminação e proteção bypass",
+      "assembly_member": true
+    },
+    {
+      "key": "cables",
+      "title": "Cabos e conectores CC",
+      "purpose": "saída de corrente",
+      "assembly_member": true
+    },
+    {
+      "key": "mount_rails",
+      "title": "Trilhos, grampos, suportes",
+      "purpose": "montagem no telhado",
+      "assembly_member": false
+    }
+  ]
+}

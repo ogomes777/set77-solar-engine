@@ -1,0 +1,61 @@
+{
+  "status": "REPORTED_NOT_FIXED",
+  "bugs": [
+    {
+      "id": "BUG-01",
+      "priority": "P0",
+      "needs_before_after_video": true,
+      "needs_mobile": true,
+      "needs_reverse_scroll": true
+    },
+    {
+      "id": "BUG-02",
+      "priority": "P0",
+      "needs_before_after_video": true,
+      "needs_mobile": true,
+      "needs_reverse_scroll": true
+    },
+    {
+      "id": "BUG-03",
+      "priority": "P0",
+      "needs_before_after_video": true,
+      "needs_mobile": true,
+      "needs_reverse_scroll": true
+    },
+    {
+      "id": "BUG-04",
+      "priority": "P0",
+      "needs_before_after_video": true,
+      "needs_mobile": true,
+      "needs_reverse_scroll": true
+    },
+    {
+      "id": "BUG-05",
+      "priority": "P0",
+      "needs_before_after_video": true,
+      "needs_mobile": true,
+      "needs_reverse_scroll": true
+    },
+    {
+      "id": "BUG-06",
+      "priority": "P0",
+      "needs_before_after_video": true,
+      "needs_mobile": true,
+      "needs_reverse_scroll": true
+    },
+    {
+      "id": "BUG-07",
+      "priority": "P0",
+      "needs_before_after_video": true,
+      "needs_mobile": true,
+      "needs_reverse_scroll": true
+    },
+    {
+      "id": "BUG-08",
+      "priority": "P0",
+      "needs_before_after_video": true,
+      "needs_mobile": true,
+      "needs_reverse_scroll": true
+    }
+  ]
+}

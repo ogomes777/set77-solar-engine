@@ -1,0 +1,25 @@
+{
+  "project": "SET77 SOLAR ENGINE",
+  "package_version": "V0.6",
+  "package_date": "2026-11-28",
+  "repo": "ogomes777/set77-solar-engine",
+  "branch_at_audit": "claude/gracious-brahmagupta-lylah0",
+  "code_observed": "main.ts claims V0.5; app README claims V0.4",
+  "implementation_status": "SPEC_ONLY_HANDOFF; no code changes",
+  "reference_site": "https://giallostudio.it/en/the-experience",
+  "reference_site_verified": [
+    "static HTML text and interaction instructions via public webpage",
+    "third-party article on WebGL city"
+  ],
+  "reference_site_not_verified": [
+    "live DevTools internal JS",
+    "exact motion keyframes and source assets"
+  ],
+  "app_files_never_overwrite": [
+    "app/",
+    "CLAUDE.md",
+    "package.json"
+  ],
+  "qa_status": "NOT_RUN_ON_NEW_PACKAGE; instructions only",
+  "private_media": "PRIVATE_REFERENCES do not publish"
+}

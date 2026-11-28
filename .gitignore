@@ -15,3 +15,6 @@ references/visual_audit/*.jpg
 references/visual_audit/*.jpeg
 references/visual_audit/*.png
 **/qa/.renders/
+
+# capturas de QA V0.6 (locais)
+qa-solar-frames/

@@ -1,0 +1,167 @@
+{
+  "status": "PROPOSED_NOT_IMPLEMENTED",
+  "timeline_units": "normalized_story_beats_0_to_16",
+  "reference_provenance": "user_2026-11-28",
+  "beats": [
+    {
+      "index": 0,
+      "id": "industrial_entry",
+      "zone": "industrial",
+      "anchor": "galpao_hero",
+      "narrative": "drone close, industrial 3/4",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 1,
+      "id": "rooftop",
+      "zone": "industrial",
+      "anchor": "roof_anchor",
+      "narrative": "fazer travelling sem atravessar modulos",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 2,
+      "id": "module_explode",
+      "zone": "industrial",
+      "anchor": "macro_module",
+      "narrative": "sair, abrir em layers, anotar e reconstituir",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 3,
+      "id": "module_rejoin",
+      "zone": "industrial",
+      "anchor": "macro_module",
+      "narrative": "mesma matriz do modulo",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 4,
+      "id": "dc_tray",
+      "zone": "industrial",
+      "anchor": "dc_cable",
+      "narrative": "seguir condutor DC visible automatico",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 5,
+      "id": "inverter_conversion",
+      "zone": "industrial",
+      "anchor": "inverter_anchor",
+      "narrative": "protecao/inversor CC para CA",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 6,
+      "id": "grid_exit",
+      "zone": "industrial",
+      "anchor": "meter_anchor",
+      "narrative": "conexao com rede, nunca DC em postes",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 7,
+      "id": "road_feeder",
+      "zone": "road",
+      "anchor": "feeder_route",
+      "narrative": "viajar junto da infraestrutura AC",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 8,
+      "id": "city_arrival",
+      "zone": "city",
+      "anchor": "entry_feeder",
+      "narrative": "cidade desaturada, hold",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 9,
+      "id": "city_wave",
+      "zone": "city",
+      "anchor": "city_center",
+      "narrative": "bairros tornam-se vivos por grafo",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 10,
+      "id": "stadium_house",
+      "zone": "city",
+      "anchor": "stadium_house",
+      "narrative": "inspeções de estadio e casa",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 11,
+      "id": "road_to_agro",
+      "zone": "road",
+      "anchor": "rural_feeder",
+      "narrative": "voltar à linha e cruzar territorio",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 12,
+      "id": "ground_solar",
+      "zone": "agro",
+      "anchor": "ground_array",
+      "narrative": "usina em solo reconhecivel",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 13,
+      "id": "solar_barn",
+      "zone": "barn",
+      "anchor": "barn_roof",
+      "narrative": "curral solar e animais",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 14,
+      "id": "farm_inspect",
+      "zone": "barn",
+      "anchor": "barn_entry",
+      "narrative": "explorar fazenda e agro com contrato universal",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    },
+    {
+      "index": 15,
+      "id": "finale",
+      "zone": "epilogue",
+      "anchor": "reveal_all",
+      "narrative": "configurar e briefing, sem cortar filme",
+      "checkpoint": true,
+      "portrait_required": true,
+      "test_forward_reverse": true
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "status": "CONCEPT_ONLY",
+  "definition": "rede AC interligada, pulso apenas pedagogico",
+  "nodes": [
+    {
+      "id": "pv",
+      "kind": "pv_array"
+    },
+    {
+      "id": "dcb",
+      "kind": "dc_disconnect"
+    },
+    {
+      "id": "inv",
+      "kind": "inverter"
+    },
+    {
+      "id": "acq",
+      "kind": "ac_panel"
+    },
+    {
+      "id": "meter",
+      "kind": "meter"
+    },
+    {
+      "id": "trf",
+      "kind": "transformer"
+    },
+    {
+      "id": "feeder_industrial",
+      "kind": "feeder"
+    },
+    {
+      "id": "pole_01",
+      "kind": "feeder"
+    },
+    {
+      "id": "pole_02",
+      "kind": "feeder"
+    },
+    {
+      "id": "pole_03",
+      "kind": "feeder"
+    },
+    {
+      "id": "city_entry",
+      "kind": "feeder"
+    },
+    {
+      "id": "city_substation",
+      "kind": "transformer"
+    },
+    {
+      "id": "bairro_01",
+      "kind": "branch"
+    },
+    {
+      "id": "bairro_02",
+      "kind": "branch"
+    },
+    {
+      "id": "stadium",
+      "kind": "load"
+    },
+    {
+      "id": "houses",
+      "kind": "load"
+    },
+    {
+      "id": "agro_entry",
+      "kind": "feeder"
+    }
+  ],
+  "edges": [
+    {
+      "from": "pv",
+      "to": "dcb",
+      "type": "dc"
+    },
+    {
+      "from": "dcb",
+      "to": "inv",
+      "type": "dc"
+    },
+    {
+      "from": "inv",
+      "to": "acq",
+      "type": "ac_lv"
+    },
+    {
+      "from": "acq",
+      "to": "meter",
+      "type": "ac_lv"
+    },
+    {
+      "from": "meter",
+      "to": "trf",
+      "type": "ac_lv"
+    },
+    {
+      "from": "trf",
+      "to": "feeder_industrial",
+      "type": "ac_mv"
+    },
+    {
+      "from": "feeder_industrial",
+      "to": "pole_01",
+      "type": "ac_mv"
+    },
+    {
+      "from": "pole_01",
+      "to": "pole_02",
+      "type": "ac_mv"
+    },
+    {
+      "from": "pole_02",
+      "to": "pole_03",
+      "type": "ac_mv"
+    },
+    {
+      "from": "pole_03",
+      "to": "city_entry",
+      "type": "ac_mv"
+    },
+    {
+      "from": "city_entry",
+      "to": "city_substation",
+      "type": "ac_mv"
+    },
+    {
+      "from": "city_substation",
+      "to": "bairro_01",
+      "type": "ac_lv"
+    },
+    {
+      "from": "city_substation",
+      "to": "bairro_02",
+      "type": "ac_lv"
+    },
+    {
+      "from": "bairro_01",
+      "to": "houses",
+      "type": "ac_lv"
+    },
+    {
+      "from": "bairro_02",
+      "to": "stadium",
+      "type": "ac_lv"
+    },
+    {
+      "from": "city_entry",
+      "to": "agro_entry",
+      "type": "conceptual"
+    }
+  ],
+  "notes": [
+    "Esquema elétrico didático, não é diagrama unifilar",
+    "O segmento city_entry→agro_entry é ligação narrativa de rede, não cabos dimensionados.",
+    "Postes podem ter AC de distribuição; não declarar MV/LV real sem topologia confirmada."
+  ]
+}
