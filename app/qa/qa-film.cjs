@@ -112,8 +112,8 @@ const dist = (a, b) => (a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2
     c.capSynced = await p.textContent('[data-cap-value]');
     await p.waitForTimeout(800); c.sceneModulesConfig = await p.evaluate(() => window.__set77?.stats()?.modules);
     await p.screenshot({ path: `${OUT}/${name}_14_decidir_config.png` });
-    await p.locator('.mode-card', { hasText: 'Usina' }).click(); c.worldLinkUsina = await p.textContent('[data-world-link]').catch(() => null);
-    await p.locator('.mode-card', { hasText: 'Comercial' }).click();
+    await p.click('[data-goto-step="1"]'); await p.locator('.mode-card', { hasText: 'Usina' }).click(); c.worldLinkUsina = await p.textContent('[data-world-link]');
+    await p.locator('.mode-card', { hasText: 'Comercial' }).click(); await p.click('[data-goto-step="3"]');
     await p.evaluate(() => document.getElementById('briefing').scrollIntoView({ block: 'center' })); await p.waitForTimeout(600);
     await p.screenshot({ path: `${OUT}/${name}_15_decidir_briefing.png` });
     c.briefingScenario = (await p.textContent('[data-briefing-scenario]')).slice(0, 150);

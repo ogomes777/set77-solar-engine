@@ -234,7 +234,7 @@ export function buildTerritory(k: TerritoryKit): Territory {
       const nLot = Math.floor((b.x1 - b.x0) / 10.5); const lw = (b.x1 - b.x0) / nLot;
       for (const zr of [b.z0 + 8, b.z1 - 8]) for (let i = 0; i < nLot; i++) {
         const x = b.x0 + lw * (i + 0.5);
-        if (Math.abs(x - HOUSE.x) < 4 && Math.abs(zr - HOUSE.z) < 4) continue; // casa explorável é própria
+        if (Math.abs(x - HOUSE.x) < 12 && Math.abs(zr - HOUSE.z) < 4) continue; // casa explorável é própria, com quintal dos dois lados (câmera do explorar)
         houses.push({ x, z: zr, c: wall[Math.floor(rand() * wall.length)], pv: rand() < 0.62, rot: 0 });
       }
     }

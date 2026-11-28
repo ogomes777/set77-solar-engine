@@ -41,7 +41,7 @@ export const HOTSPOTS: HotspotDef[] = [
     safety: DIDATICO, view: { offset: [6, 7, -9] } },
   { id: 'casa_inversor', zone: 'casa', index: '02', name: 'Inversor', tag: 'CC → CA', part: ['casa_inversor'], flow: 'inversor',
     body: 'Instalado na parede sombreada, com proteções CC e CA próximas. Converte a corrente contínua dos módulos em alternada, sincronizada com a rede.',
-    safety: 'Inversores conectados à rede desligam quando ela cai (anti-ilhamento): sem bateria, a casa não fica energizada pelo sol durante uma falta.', view: { offset: [5, 1.5, 4] } },
+    safety: 'Inversores conectados à rede desligam quando ela cai (anti-ilhamento): sem bateria, a casa não fica energizada pelo sol durante uma falta.', view: { offset: [7, 2.2, 3.5] } },
   { id: 'casa_medidor', zone: 'casa', index: '03', name: 'Medidor bidirecional', tag: 'MEDIÇÃO', part: ['casa_medidor'], flow: 'consumo',
     body: 'Registra separadamente a energia consumida da rede e a injetada nela. O que a casa não usa no momento segue para a rede e é consumido pelos vizinhos.',
     safety: 'Compensação de créditos segue regras da distribuidora e da regulação vigente — não simuladas aqui.', view: { offset: [-3, 1.5, -6] } },
