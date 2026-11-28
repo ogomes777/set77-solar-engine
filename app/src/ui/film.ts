@@ -114,7 +114,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   }
 
   // ───────── câmera/luz/fluxo/módulos do filme
-  let lastFlow: string | null | undefined, lastFlowVis: boolean | undefined, lastShown = -1;
+  let lastFlowVis: boolean | undefined, lastShown = -1;
   function shownFromState(): number { return modulesShownFor(estimateSolar(industrialKWp).panelCount, layout).shown; }
   function applyFilm(f: FilmFrame) {
     if (!stage || !rig || inspecting || liteMode) return;
@@ -127,7 +127,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
     const fl = flowAt(f.ts);
     if (fl.visible !== lastFlowVis) { lastFlowVis = fl.visible; stage.setFlow(fl.visible); }
-    if (fl.step !== lastFlow) { lastFlow = fl.step; stage.setFlowStep(fl.step); }
+    // O diretor mantém os cabos acesos com pesos contínuos (CC → inversor → CA).
+    // A troca instantânea de setFlowStep causava o 'pisca' na fachada dos prints.
+    stage.setNarrativeFlow(f.ts);
     const shown = modulesFollowStateAt(f.ts) && store.get().mode === 'industrial' ? shownFromState() : layout.modules.length;
     if (shown !== lastShown) { lastShown = shown; stage.setModulesShown(shown); }
   }
@@ -247,7 +249,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function exitLite() {
     if (!webglAvailable() || params.has('nowebgl')) return;
     liteMode = false; lite.hidden = true; liteToggle.setAttribute('aria-pressed', 'false');
-    if (stage) { world.dataset.state = 'live'; stage.setActive(true); status.textContent = statusReady(); if (!inspecting) { lastShown = -1; lastFlow = undefined; lastFlowVis = undefined; applyFilm(director.frame); } }
+    if (stage) { world.dataset.state = 'live'; stage.setActive(true); status.textContent = statusReady(); if (!inspecting) { lastShown = -1; lastFlowVis = undefined; applyFilm(director.frame); } }
     else void ensureLoaded();
   }
   liteToggle.addEventListener('click', () => (liteMode ? exitLite() : enterLite('modo leve 2.5D')));
@@ -283,7 +285,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const finish = () => {
       inspecting = false; userHour = null; panel.hidden = true; html.dataset.mode = 'film'; lite.hidden = true;
       hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
-      lastShown = -1; lastFlow = undefined; lastFlowVis = undefined;
+      lastShown = -1; lastFlowVis = undefined;
       director.resume(); applyFilm(director.frame);
       (lastEnter ?? $('[data-enter-zone]'))?.focus({ preventScroll: true });
     };
