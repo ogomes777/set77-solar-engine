@@ -275,6 +275,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (liteMode) drawLite();
     paintHour(userHour ?? hourAt(director.frame.ts)); paintCapacity();
     setFlow(true); // fluxo visível sem clique; o botão só desliga/religa
+    stage?.setFlowStep(null); // áreas exploráveis começam com todos os circuitos legíveis, não herdam filtro do filme
     status.textContent = liteMode ? 'modo leve 2.5D' : statusReady();
     if (focusId) select(focusId);
     viewport.focus({ preventScroll: true });
