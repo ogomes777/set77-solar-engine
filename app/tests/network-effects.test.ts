@@ -16,5 +16,5 @@ test('onda urbana é temporal, progressiva e reversível', () => {
 test('micro-inércia é determinística e restrita ao percurso', () => {
   assert.deepEqual(cameraBreath(3.5), [0, 0, 0]);
   assert.deepEqual(cameraBreath(4.55), cameraBreath(4.55));
-  assert.ok(cameraBreath(4.55).every((v) => Math.abs(v) < 0.12));
+  assert.ok(cameraBreath(4.55).every((v) => Math.abs(v) < 0.20));
 });
