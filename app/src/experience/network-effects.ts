@@ -20,6 +20,7 @@ export const districtActivation = (T: number, order: number) =>
 /** Micro-inércia de câmera, vinculada ao progresso, sem aleatoriedade por frame. */
 export function cameraBreath(T: number): [number, number, number] {
   const a = conduitEnvelope(T) * 0.11;
+  if (a === 0) return [0, 0, 0];
   return [
     a * (Math.sin(T * 61) * 0.6 + Math.sin(T * 103) * 0.4),
     a * (Math.sin(T * 47) * 0.7 + Math.sin(T * 79) * 0.3),
