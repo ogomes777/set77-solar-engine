@@ -7,12 +7,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { World } from './world.ts';
+import { routeOpacityAt } from '../experience/flow-narrative.ts';
 import type { FlowStepId } from '../core/solar-engine.ts';
 
 export interface FlowViz {
   group: THREE.Group;
   setVisible(v: boolean): void;
   setStep(step: FlowStepId | null): void;
+  /** Foco de filme reversível, calculado continuamente pelo scroll, sem piscar a cada cue. */
+  setNarrativeProgress(T: number): void;
   /** Sem sol não há geração FV: some CC e saída dos inversores; a rede passa a suprir a carga (sentido invertido). */
   setProduction(producing: boolean): void;
   producing: boolean;
@@ -85,8 +88,15 @@ export function buildFlow(world: World, glow: THREE.Texture, reducedMotion: bool
     setStep(step) {
       for (const r of routes) {
         const on = !step || r.steps.includes(step);
-        r.lineMat.opacity = !step ? 0.5 : on ? 0.85 : 0.08;
-        r.ptsMat.opacity = on ? 1 : 0.08;
+        r.lineMat.opacity = !step ? 0.5 : on ? 0.85 : 0.14;
+        r.ptsMat.opacity = on ? 1 : 0.18;
+      }
+    },
+    setNarrativeProgress(T) {
+      for (const r of routes) {
+        const { line, points } = routeOpacityAt(T, r.steps);
+        r.lineMat.opacity = line;
+        r.ptsMat.opacity = points;
       }
     },
     tick(dt) {
