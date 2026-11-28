@@ -335,6 +335,7 @@ export function createStage(opts: StageOptions) {
       ptrRay.setFromCamera(ptrNdc, camera);
       if (ptrRay.ray.intersectPlane(ground, ptrHit)) { world.life.uPtr.value.copy(ptrHit); world.life.uPtrK.value = 1; cinematicNetwork.setPointer(ptrHit); invalidate(); }
     },
+    setNarrativeFlow(T: number) { flow.setNarrativeProgress(T); invalidate(); },
     setFlowStep(step: FlowStepId | null) {
       flow.setStep(step);
       const map: Record<FlowStepId, PartKey[]> = { sol: [], modulo: ['modules'], cc: ['tray', 'stringbox'], inversor: ['inverter'], consumo: ['qgbt', 'cabin'] };
@@ -375,7 +376,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** Modo filme: o diretor dirige a câmera; controles desligados. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; if (m === 'inspect') tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; if (m === 'film') highlight([]); if (m === 'inspect') tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number) {
       if (mode !== 'film' || returning) return;
       camera.position.copy(eye); controls.target.copy(target); camera.lookAt(target);
