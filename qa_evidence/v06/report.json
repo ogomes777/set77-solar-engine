@@ -1,0 +1,403 @@
+{
+  "desktop": {
+    "fcp": 160,
+    "lcp": 160,
+    "lcpEl": "SPAN ",
+    "cls": 0.008,
+    "initialKB": 207,
+    "threeStartMs": 159,
+    "overflowX": false,
+    "threeAfterLcp": false,
+    "worldState": "live",
+    "stats": {
+      "flowMaxDeviation": 0,
+      "flowVisible": true,
+      "flowProducing": true,
+      "heroDeviation": 0,
+      "cityWave": 1,
+      "cityPtr": 0,
+      "zone": "industrial",
+      "calls": 134,
+      "triangles": 295300,
+      "fps": 1,
+      "pixelRatio": 1,
+      "quality": "low",
+      "modules": 336,
+      "textures": 33,
+      "geometries": 436
+    },
+    "checks": {
+      "v06": {
+        "02_superficie": {
+          "flowVisible": false,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0,
+          "calls": 1,
+          "triangles": 12
+        },
+        "03_celula": {
+          "flowVisible": false,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 1.0543,
+          "cityWave": 0,
+          "calls": 205,
+          "triangles": 336597
+        },
+        "04_caminho_cc": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0,
+          "calls": 258,
+          "triangles": 348693
+        },
+        "05_caminho_inversor": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0,
+          "calls": 330,
+          "triangles": 355150
+        },
+        "06_rede": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0,
+          "calls": 500,
+          "triangles": 663058
+        },
+        "07_cidade_casa": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0.417,
+          "calls": 1,
+          "triangles": 12
+        },
+        "08_estadio": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0.811,
+          "calls": 1,
+          "triangles": 12
+        },
+        "09_carport": {
+          "flowVisible": true,
+          "flowProducing": false,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0.983,
+          "calls": 106,
+          "triangles": 314024
+        },
+        "10_usina": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 1,
+          "calls": 135,
+          "triangles": 323912
+        },
+        "11_curral": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 1,
+          "calls": 1,
+          "triangles": 12
+        }
+      },
+      "reversibleDelta": 0.051633322573706064,
+      "cityAtRest": 0,
+      "cityPointer": 1,
+      "cityLit": 1,
+      "cityReversed": 0,
+      "inspectMode": "inspect",
+      "flowAutoInInspect": true,
+      "hotspotsVisible": 6,
+      "inspectorTitle": "Inversores",
+      "inspectorClosedByEsc": true,
+      "nightFlow": {
+        "visible": true,
+        "producing": false
+      },
+      "flowToggleOff": true,
+      "hourOut": "19:36",
+      "capModules": "190 de 336 módulos na cena",
+      "sceneModules": 190,
+      "liteInInspect": "lite",
+      "backToFilm": "film",
+      "returnDelta": 0.04801041553663135,
+      "zones": {
+        "casa": {
+          "zone": "casa",
+          "mode": "inspect",
+          "chips": 5,
+          "flow": true,
+          "wave": 1,
+          "industrialToolsHidden": true,
+          "inspector": "Inversor",
+          "back": "inspect",
+          "returnDelta": 30.57688028560141
+        },
+        "estadio": {
+          "zone": "estadio",
+          "mode": "inspect",
+          "chips": 3,
+          "flow": true,
+          "wave": 1,
+          "industrialToolsHidden": true,
+          "inspector": "Cobertura fotovoltaica",
+          "back": "inspect",
+          "returnDelta": 196.64719710690005
+        },
+        "usina": {
+          "zone": "usina",
+          "mode": "inspect",
+          "chips": 4,
+          "flow": true,
+          "wave": 1,
+          "industrialToolsHidden": true,
+          "inspector": "Eletrocentro",
+          "back": "film",
+          "returnDelta": 0.2695440594782557
+        },
+        "curral": {
+          "zone": "curral",
+          "mode": "inspect",
+          "chips": 4,
+          "flow": true,
+          "wave": 1,
+          "industrialToolsHidden": true,
+          "inspector": "Cobertura do curral",
+          "back": "film",
+          "returnDelta": 217.80146905840647
+        }
+      },
+      "summary": "CenárioCOMERCIAL & INDUSTRIALPotência ilustrativa220 kWp CCGeração anual (regra didática)294.380 kWh/anoMédia mensal equivalente24.532 kWh/mêsMódulos hipotéticos380 × 580 WpÁrea de módulos982 m² · sem afastamentosBase25.000 kWh/mês informad",
+      "worldLink": "A cobertura ao fundo comporta 336 módulos; este cenário exigiria ~380.",
+      "capSynced": "220 kWp",
+      "sceneModulesConfig": 336,
+      "worldLinkUsina": "Este tipo de instalação está na cena: usina em solo. A cena é ilustrativa e não muda de tamanho com a potência.",
+      "briefingScenario": "COMERCIAL & INDUSTRIAL · 280 kWp ilustrativos~374.665 kWh/ano pela regra didática · 483 módulos hipotéticos. Valores demonstrativos, não constituem pr",
+      "briefing": {
+        "schema": "set77.solar-briefing.v2",
+        "mode": "industrial",
+        "kWp": 280,
+        "monthlyKWh": null,
+        "inspected": [
+          "inversores",
+          "casa_inversor",
+          "estadio_pv",
+          "usina_skid",
+          "curral_pv"
+        ],
+        "noServer": true
+      },
+      "brokenAnchors": [],
+      "smallTargets": [],
+      "overflowXEnd": false,
+      "externalRequests": []
+    },
+    "errors": [],
+    "failedRequests": []
+  },
+  "mobile": {
+    "fcp": 124,
+    "lcp": 124,
+    "lcpEl": "SPAN ",
+    "cls": 0,
+    "initialKB": 183,
+    "threeStartMs": 146,
+    "overflowX": false,
+    "threeAfterLcp": true,
+    "worldState": "live",
+    "stats": {
+      "flowMaxDeviation": 0,
+      "flowVisible": true,
+      "flowProducing": true,
+      "heroDeviation": 0,
+      "cityWave": 1,
+      "cityPtr": 0,
+      "zone": "industrial",
+      "calls": 133,
+      "triangles": 295298,
+      "fps": 1,
+      "pixelRatio": 1,
+      "quality": "low",
+      "modules": 336,
+      "textures": 33,
+      "geometries": 434
+    },
+    "checks": {
+      "v06": {
+        "03_celula": {
+          "flowVisible": false,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 1.05,
+          "cityWave": 0,
+          "calls": 1,
+          "triangles": 12
+        },
+        "05_caminho_inversor": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0,
+          "calls": 315,
+          "triangles": 355043
+        },
+        "06_rede": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0,
+          "calls": 460,
+          "triangles": 656746
+        },
+        "07_cidade_casa": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0.417,
+          "calls": 1,
+          "triangles": 12
+        },
+        "08_estadio": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 0.812,
+          "calls": 1,
+          "triangles": 12
+        },
+        "10_usina": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 1,
+          "calls": 1,
+          "triangles": 12
+        },
+        "11_curral": {
+          "flowVisible": true,
+          "flowProducing": true,
+          "flowMaxDeviation": 0,
+          "heroDeviation": 0,
+          "cityWave": 1,
+          "calls": 1,
+          "triangles": 12
+        }
+      },
+      "reversibleDelta": 0.0726223106214588,
+      "cityAtRest": 0,
+      "cityLit": 1,
+      "cityReversed": 0,
+      "inspectMode": "inspect",
+      "flowAutoInInspect": true,
+      "hotspotsVisible": 6,
+      "inspectorTitle": "Inversores",
+      "inspectorClosedByEsc": true,
+      "nightFlow": {
+        "visible": true,
+        "producing": false
+      },
+      "flowToggleOff": true,
+      "hourOut": "19:36",
+      "capModules": "190 de 336 módulos na cena",
+      "sceneModules": 190,
+      "liteInInspect": "lite",
+      "backToFilm": "film",
+      "returnDelta": 0.056824290580702194,
+      "zones": {
+        "casa": {
+          "zone": "casa",
+          "mode": "inspect",
+          "chips": 5,
+          "flow": true,
+          "wave": 1,
+          "industrialToolsHidden": true,
+          "inspector": "Inversor",
+          "back": "film",
+          "returnDelta": 314.7038422739703
+        },
+        "curral": {
+          "zone": "curral",
+          "mode": "inspect",
+          "chips": 4,
+          "flow": true,
+          "wave": 1,
+          "industrialToolsHidden": true,
+          "inspector": "Cobertura do curral",
+          "back": "inspect",
+          "returnDelta": 0.5929123038021602
+        }
+      },
+      "summary": "CenárioCOMERCIAL & INDUSTRIALPotência ilustrativa220 kWp CCGeração anual (regra didática)294.380 kWh/anoMédia mensal equivalente24.532 kWh/mêsMódulos hipotéticos380 × 580 WpÁrea de módulos982 m² · sem afastamentosBase25.000 kWh/mês informad",
+      "worldLink": "A cobertura ao fundo comporta 336 módulos; este cenário exigiria ~380.",
+      "capSynced": "220 kWp",
+      "sceneModulesConfig": 336,
+      "worldLinkUsina": "Este tipo de instalação está na cena: usina em solo. A cena é ilustrativa e não muda de tamanho com a potência.",
+      "briefingScenario": "COMERCIAL & INDUSTRIAL · 280 kWp ilustrativos~374.665 kWh/ano pela regra didática · 483 módulos hipotéticos. Valores demonstrativos, não constituem pr",
+      "briefing": {
+        "schema": "set77.solar-briefing.v2",
+        "mode": "industrial",
+        "kWp": 280,
+        "monthlyKWh": null,
+        "inspected": [
+          "inversores",
+          "casa_inversor",
+          "curral_pv"
+        ],
+        "noServer": true
+      },
+      "chaptersOpen": true,
+      "chaptersClosedByEsc": true,
+      "brokenAnchors": [],
+      "smallTargets": [],
+      "overflowXEnd": false,
+      "externalRequests": []
+    },
+    "errors": [],
+    "failedRequests": []
+  },
+  "m360": {
+    "overflowX": false,
+    "errs": []
+  },
+  "reducedMotion": {
+    "runningAnimations": 0,
+    "tsSnappedToHold": 2.54,
+    "errs": [],
+    "cityHold": {
+      "ts": 5.35,
+      "wave": 0.41700960219478655
+    }
+  },
+  "noWebGL": {
+    "state": "lite",
+    "posterSrc": "./renders/act-3-1600.webp",
+    "posterCampo": "./renders/act-6-1600.webp",
+    "inspector": "Módulos na cobertura",
+    "liteCanvasVisible": true,
+    "errs": []
+  }
+}

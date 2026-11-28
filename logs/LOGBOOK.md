@@ -241,3 +241,44 @@ Q1 Première **parcial** (still forte com WebGL off; ainda estilizado, não foto
 ### Arquivos
 Novos: `app/src/experience/territory-plan.ts`, `app/src/scene/territory.ts`, `app/tests/territory.test.ts`, `app/src/experience/exploded.ts`, `app/tests/exploded.test.ts`, `docs/v06/qa/BUG_STATUS_V06.md`.
 Alterados: `world.ts`, `stage.ts`, `flow.ts`, `hotspots.ts`, `camera-rig.ts`, `shots.ts`, `film.ts`, `sections.ts`, `main.ts`, `index.html`, `main.css`, `render.html`, `qa/qa-film.cjs`, `qa/render-acts.cjs`, `public/renders/act-*.webp` (posters regenerados da mesma cena).
+
+### Testes e medições (executados nesta sessão, build de produção)
+- `npm test` → **38/38** (shot table, módulo explodido, território: trajetória crua nunca atravessa prédios nem telhado; relógio 0–24; zonas com hotspots; sem números de resultado inventados). `npm run build` (tsc estrito) OK.
+- Bundles: JS crítico 22,1 KB gzip; 3D lazy 188 KB gzip (stage 123 + three.core 65); CSS 7,4 KB gzip.
+- QA `app/qa/qa-film.cjs` — `qa_evidence/v06/report.json`:
+
+| Check | Desktop 1440×900 | Mobile 390×844 |
+|---|---|---|
+| FCP / LCP (lab; LCP = texto) | 160 / 160 ms | 124 / 124 ms |
+| CLS | 0,008 | 0 |
+| Transferência inicial (sem 3D) | 207 KB | 183 KB |
+| Chunk 3D inicia após o LCP | quase (159 ms vs LCP 160 ms) | sim |
+| Erros console / falhas / externas / âncoras quebradas / alvos < 44 px / overflow-x | 0 / 0 / 0 / 0 / 0 / não | 0 / 0 / 0 / 0 / 0 / não (360×800 também) |
+| Fluxo: desvio dos pulsos ao condutor / herói fora da explosão | 0 / 0 | 0 / 0 |
+| Fluxo automático no filme e ao entrar em Explorar | sim / sim | sim / sim |
+| Noite (19:36): geração FV / rede | não / sim | não / sim |
+| Cidade: repouso na chegada → acesa → volta ao rolar para trás; ponteiro antecipa | 0 → 1 → 0; sim | 0 → 1 → 0; (toque) |
+| Reversibilidade da câmera (mesmo T ida/volta) | Δ 0,05 m | Δ 0,07 m |
+| Zonas exploradas (hotspots da zona, ferramentas industriais ocultas) | casa 5 · estádio 3 · usina 4 · curral 4 | casa 5 · curral 4 |
+| Configurador 25.000 kWh/mês → 220 kWp sincroniza cena; “Ver na cena” por cenário | ok | ok |
+| Briefing JSON v2 local (`noServerTransmission: true`, zonas inspecionadas) | ok | ok |
+Movimento reduzido: 0 animações; `ts` assume o plano do ato (2,54; cidade 5,35 com onda 0,42). Sem WebGL: posters do ato (ex.: `act-6` no campo), Explorar em 2.5D (casa → ilustração residencial).
+Retorno do modo explorar (teste dedicado): indústria 0,04 m · casa 0,15 · estádio 0,41 · carport 0,07 · posto 0,41 · usina 0,21 · curral 0,54 m.
+
+### Defeitos encontrados e corrigidos neste ciclo
+- BUG-01 (câmera dentro do telhado), BUG-02/03/04 (fluxo fora dos condutores), BUG-07 (fluxo até o 2º poste), BUG-08 (fluxo só com clique) — ver BUG_STATUS_V06.
+- Fluxo FV saindo dos módulos à noite (herdado da V0.5).
+- Legenda do módulo explodido sobre o título → margem livre à esquerda com seta.
+- Câmera do hotspot “Inversor” da casa entrando na casa vizinha → quintal lateral na casa explorável.
+- QA: corrida no helper de scroll (media antes do scroll ser processado) e passo do configurador — corrigidos no script.
+
+### Limitações honestas
+- Tudo é procedural e estilizado (sem GLB licenciado, sem fotogrametria); cidade e propriedades genéricas; sem pedestres/veículos em movimento.
+- FPS e memória em GPU real e celular físico **não medidos** (SwiftShader ≈ 0,3–1 qps com o território inteiro; ~660k triângulos e ~500 draw calls no plano da rede/cidade em qualidade econômica).
+- Estádio e curral sem ilustração 2.5D própria no modo sem WebGL (usam o poster do ato).
+- Leitor de tela não testado.
+
+### Próximo passo (máx. 3)
+[P1] Medir em GPU real (desktop + celular médio) e criar LOD por zona (ocultar cidade/campo fora do plano; reduzir instâncias no tier baixo).
+[P1] Substituir peças-chave por GLB licenciado/autoral com LOD (inversor, eletrocentro, gado) mantendo a hierarquia técnica.
+[P2] Veículos/pedestres sutis na cidade e áudio opcional (sem autoplay).

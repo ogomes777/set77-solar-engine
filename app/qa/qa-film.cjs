@@ -11,7 +11,8 @@ async function scrollToT(p, T) {
     scrollTo(0, top + (T - i) * s.offsetHeight);
   }, T);
   // aguarda o amortecimento convergir (ts → T)
-  await p.waitForFunction(() => { const f = window.__set77?.frame?.(); return !f || Math.abs(f.ts - f.T) < 0.002; }, null, { timeout: 30000 }).catch(() => {});
+  // espera o diretor ler o novo scroll (T ≈ alvo) E o amortecimento convergir (ts → T) — evita medir antes do scroll ser processado
+  await p.waitForFunction((T) => { const f = window.__set77?.frame?.(); return !f || (Math.abs(f.T - T) < 0.02 && Math.abs(f.ts - f.T) < 0.002); }, T, { timeout: 120000 }).catch(() => {});
   await p.waitForTimeout(350);
 }
 const camPos = (p) => p.evaluate(() => window.__set77?.camera?.());
