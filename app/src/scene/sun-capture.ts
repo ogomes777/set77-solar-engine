@@ -109,6 +109,8 @@ export function buildSunCapture(world:World,quality:Quality,reducedMotion:boolea
   const sun=new THREE.Vector3(0,1,0);
   const eye=new THREE.Vector3();
   let sunPower=0,clock=0,active=false;
+  // Buffers e vetores persistentes: evita milhares de alocações JS durante um travelling.
+  const from=new THREE.Vector3(),to=new THREE.Vector3(),dot=new THREE.Vector3();
   const update=()=>{
     let visible=0;
     for(let i=0;i<spots.length;i++){
@@ -120,14 +122,14 @@ export function buildSunCapture(world:World,quality:Quality,reducedMotion:boolea
       // Traços discretos se aproximam da célula na direção da luz do sol.
       const phase=fract(sp.seed+clock*.31);
       const distance=.16+(1-phase)*(2.15+sp.seed*1.45);
-      const from=sp.p.clone().addScaledVector(sun,distance);
-      const to=from.clone().addScaledVector(sun,.20+.12*sp.seed);
+      from.copy(sp.p).addScaledVector(sun,distance);
+      to.copy(from).addScaledVector(sun,.20+.12*sp.seed);
       rayPositions.set([from.x,from.y,from.z,to.x,to.y,to.z],ri);
       // Sem brilho estourado: cada raio e contato recebe intensidade gradual de dia e distância.
       const r=k*(.32+.30*Math.sin(phase*Math.PI));
       rayColors.set([r*.80,r*.97,r*.77,r*.53,r*.69,r*.45],ri);
       const touch=Math.exp(-Math.pow((phase-.88)/.19,2));
-      const dot=sp.p.clone().addScaledVector(sp.n,.035+.025*Math.sin(clock*1.4+sp.seed*6));
+      dot.copy(sp.p).addScaledVector(sp.n,.035+.025*Math.sin(clock*1.4+sp.seed*6));
       impactPositions.set([dot.x,dot.y,dot.z],idx);
       const c=k*(.12+.44*touch);
       impactColors.set([c*.84,c,c*.70],idx);
@@ -144,10 +146,11 @@ export function buildSunCapture(world:World,quality:Quality,reducedMotion:boolea
     get active(){return active;},
     get count(){return spots.length;},
     setSun(direction:THREE.Vector3,intensity:number){
+      if(sun.distanceToSquared(direction)<1e-8&&Math.abs(sunPower-intensity)<1e-4)return;
       sun.copy(direction).normalize();sunPower=intensity;
       update();
     },
-    setCamera(position:THREE.Vector3){eye.copy(position);update();},
+    setCamera(position:THREE.Vector3){if(eye.distanceToSquared(position)<1e-6)return;eye.copy(position);update();},
     tick(dt:number){if(!active)return;clock+=Math.min(.05,Math.max(0,dt));update();},
   };
 }
