@@ -21,7 +21,7 @@ function fixture(zone: SolarZone) {
     center=new THREE.Vector3(-1010,70,-290);
     root.add(table);parts[zone]=[table];
   }else{
-    const dimensions=zone==='casa_pv'?[6.8,.05,3.7]:[58.8,.05,9];
+    const dimensions:[number,number,number]=zone==='casa_pv'?[6.8,.05,3.7]:[58.8,.05,9];
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(...dimensions),mat);
     center=zone==='casa_pv'
       ?new THREE.Vector3(-446,6.5,64)
