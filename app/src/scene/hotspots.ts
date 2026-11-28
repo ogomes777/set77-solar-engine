@@ -74,6 +74,17 @@ export const HOTSPOTS: HotspotDef[] = [
     body: 'Fixado em um pilar, recebe as strings da cobertura e entrega CA ao quadro que alimenta os carregadores.',
     safety: DIDATICO, view: { offset: [6, 2.5, 6] } },
 
+  // ── posto
+  { id: 'posto_pv', zone: 'posto', index: '01', name: 'Cobertura das bombas', tag: 'GERAÇÃO · CC', part: ['posto_pv'], flow: 'cc',
+    body: 'A cobertura que já existe sobre as bombas recebe módulos. Geração no próprio ponto de consumo: loja, refrigeração, iluminação e bombas.',
+    safety: DIDATICO, view: { offset: [14, 10, 16] } },
+  { id: 'posto_recarga', zone: 'posto', index: '02', name: 'Recarga de veículos', tag: 'CARGA · CA', part: ['posto_recarga'], flow: 'consumo',
+    body: 'Pontos de recarga ao lado das bombas. Durante o dia, parte da recarga coincide com a geração da cobertura; o restante vem da rede.',
+    safety: 'Recarga rápida exige estudo de demanda e da conexão com a distribuidora.', view: { offset: [7, 3, 7] } },
+  { id: 'posto_inversor', zone: 'posto', index: '03', name: 'Inversor e quadro', tag: 'CC → CA', part: ['posto_inversor'], flow: 'inversor',
+    body: 'Na parede lateral da loja: converte a energia da cobertura e a entrega ao quadro que alimenta loja e carregadores.',
+    safety: DIDATICO, view: { offset: [6, 2.5, 5] } },
+
   // ── usina em solo
   { id: 'usina_mesas', zone: 'usina', index: '01', name: 'Mesas fixas', tag: 'GERAÇÃO · CC', part: ['usina_mesas'], flow: 'cc',
     body: 'Mesas com duas fileiras de módulos em retrato, inclinadas e voltadas ao norte, em linhas afastadas para que uma não sombreie a outra no inverno.',
@@ -84,6 +95,10 @@ export const HOTSPOTS: HotspotDef[] = [
   { id: 'usina_conexao', zone: 'usina', index: '03', name: 'Cabine de conexão', tag: 'MEDIÇÃO · PROTEÇÃO', part: ['usina_conexao'], flow: 'consumo',
     body: 'Ponto de entrega à distribuidora, com medição e proteção. Dali a energia segue pela linha rural até a subestação da cidade.',
     safety: 'Acesso à rede exige estudo e autorização da distribuidora — não representados aqui.', view: { offset: [16, 8, 14] } },
+
+  { id: 'usina_bateria', zone: 'usina', index: '04', name: 'Armazenamento em baterias', tag: 'BESS · CA', part: ['usina_bateria'], flow: 'consumo',
+    body: 'Contêiner de baterias junto à conexão: guarda parte da energia do dia e a devolve quando a geração cai, no fim da tarde ou à noite. Sem armazenamento, não há geração fotovoltaica à noite.',
+    safety: 'Capacidade, autonomia e regras de operação não são especificadas nesta representação.', view: { offset: [12, 6, 12] } },
 
   // ── curral solar
   { id: 'curral_pv', zone: 'curral', index: '01', name: 'Cobertura do curral', tag: 'GERAÇÃO · CC', part: ['curral_pv'], flow: 'cc',

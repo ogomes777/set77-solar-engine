@@ -22,6 +22,7 @@ export interface World {
   parts: Record<string, THREE.Object3D[]>;
   /** onda de energia da cidade (uniforms compartilhados pelos materiais urbanos) */
   life: LifeUniforms;
+  zoneRoots: Partial<Record<import('../experience/territory-plan.ts').ZoneId, THREE.Object3D>>;
   nightMaterials: Array<{ mat: THREE.MeshStandardMaterial; max: number }>;
   nightGlows: Array<{ mat: THREE.MeshBasicMaterial; max: number }>;
   anchors: Record<string, THREE.Vector3>;
@@ -573,7 +574,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const bounds = new THREE.Box3(new THREE.Vector3(-SITE.w / 2, -SITE.depth, -SITE.d / 2), new THREE.Vector3(SITE.w / 2, 14, SITE.d / 2));
 
   return {
-    root, layout, modules, rails, parts: { ...parts, ...territory.parts }, life: territory.life, nightMaterials, nightGlows, anchors: { ...anchors, ...territory.anchors }, bounds, macro, conductors, polePts,
+    root, layout, modules, rails, parts: { ...parts, ...territory.parts }, life: territory.life, zoneRoots: { ...territory.zoneRoots, industrial: bldg }, nightMaterials, nightGlows, anchors: { ...anchors, ...territory.anchors }, bounds, macro, conductors, polePts,
     setModulesShown(n: number) {
       modules.count = Math.max(0, Math.min(layout.modules.length, Math.round(n)));
       macro.group.visible = modules.count > macroIdx;

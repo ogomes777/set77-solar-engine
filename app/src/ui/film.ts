@@ -13,7 +13,7 @@ import { ACTS, flowAt, hourAt, modulesFollowStateAt, ramp, veilAt } from '../exp
 import { createFilmDirector, type FilmFrame } from '../experience/film-director.ts';
 import { explodeAt, LAYERS } from '../experience/exploded.ts';
 import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
-import { ZONES, cityWaveAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
+import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
 import { drawIso } from './iso25d.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
@@ -120,7 +120,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setFilmPose(pose.eye, pose.target, pose.lens);
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
-    stage.setCityWave(cityWaveAt(f.ts));
+    stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
     const fl = flowAt(f.ts);
     if (fl.visible !== lastFlowVis) { lastFlowVis = fl.visible; stage.setFlow(fl.visible); }
     if (fl.step !== lastFlow) { lastFlow = fl.step; stage.setFlowStep(fl.step); }
@@ -299,6 +299,17 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (e.pointerType !== 'mouse') ptrT = window.setTimeout(() => stage?.setCityPointer(null), 1600);
   };
   addEventListener('pointermove', cityPtr, { passive: true }); addEventListener('pointerdown', cityPtr, { passive: true });
+  // clique direto num lugar do filme (casa, estádio, carport, posto, usina, curral, galpão) → mesma exploração completa
+  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect]');
+  let hoverT = 0;
+  addEventListener('pointermove', (e) => {
+    if (!stage || inspecting || liteMode || e.pointerType !== 'mouse' || performance.now() - hoverT < 120) return; hoverT = performance.now();
+    const z = interactive(e.target) ? null : stage.pickZone(e.clientX, e.clientY); html.dataset.hoverZone = z ?? '';
+  }, { passive: true });
+  addEventListener('click', (e) => {
+    if (!stage || inspecting || liteMode || interactive(e.target) || (e as PointerEvent).pointerType === 'touch') return; // no toque, os botões do texto (evita entrar sem querer ao rolar)
+    const z = stage.pickZone(e.clientX, e.clientY); if (z) { lastEnter = null; void enterInspect(undefined, z); }
+  });
   document.documentElement.addEventListener('pointerleave', () => stage?.setCityPointer(null));
   $('[data-exit-inspect]').addEventListener('click', exitInspect);
   document.addEventListener('keydown', (e) => {

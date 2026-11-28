@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { FlowStepId } from '../core/solar-engine.ts';
 import {
-  ROAD, SUBSTATION, CITY, CITY_STREETS_X, CITY_STREETS_Z, STREET_W, STADIUM, CARPORT, HOUSE, PLANT, BARN, PADDOCK, FARMHOUSE, AGRO,
-  ruralLineXs, cityOrder, inRect, type Rect,
+  ROAD, SUBSTATION, CITY, CITY_STREETS_X, CITY_STREETS_Z, STREET_W, STADIUM, CARPORT, HOUSE, POSTO, PLANT, BARN, PADDOCK, FARMHOUSE, AGRO,
+  ruralLineXs, cityOrder, inRect, type Rect, type ZoneId,
 } from '../experience/territory-plan.ts';
 import * as T from './textures.ts';
 
@@ -30,6 +30,8 @@ export interface Territory {
   anchors: Record<string, THREE.Vector3>;
   parts: Record<string, THREE.Object3D[]>;
   life: LifeUniforms;
+  /** objetos clicáveis no filme para entrar na exploração de cada lugar */
+  zoneRoots: Partial<Record<ZoneId, THREE.Object3D>>;
 }
 
 const LIME = new THREE.Color('#d7ec96');
@@ -101,6 +103,7 @@ export function buildTerritory(k: TerritoryKit): Territory {
   const conductors: Conductor[] = []; const anchors: Record<string, THREE.Vector3> = {}; const parts: Record<string, THREE.Object3D[]> = {};
   const part = (key: string, ...objs: THREE.Object3D[]) => { (parts[key] ||= []).push(...objs); };
   const life: LifeUniforms = { uWave: { value: 0 }, uPtr: { value: V(0, 0, 1e6) }, uPtrK: { value: 0 }, uGlow: { value: 1 } };
+  const zoneRoots: Territory['zoneRoots'] = {};
 
   // texturas compartilhadas
   const modMap = T.moduleTexture(); modMap.wrapS = modMap.wrapT = THREE.RepeatWrapping;
@@ -300,7 +303,7 @@ export function buildTerritory(k: TerritoryKit): Territory {
   }
 
   // ───────────────────────── CASA EXPLORÁVEL ─────────────────────────
-  { const g = new THREE.Group(); g.name = 'house_hero'; g.position.set(HOUSE.x, 0, HOUSE.z); root.add(g);
+  { const g = new THREE.Group(); g.name = 'house_hero'; g.position.set(HOUSE.x, 0, HOUSE.z); root.add(g); zoneRoots.casa = g;
     const o = cityOrder(HOUSE.x, HOUSE.z);
     const W = HOUSE.w, D = HOUSE.d, H = HOUSE.wallH, R = HOUSE.roofH;
     const wallM = patchLife(std({ color: '#efe6d6', roughness: 0.9 }), life, { windows: true, winMinY: 0.9 });
@@ -341,7 +344,7 @@ export function buildTerritory(k: TerritoryKit): Territory {
   }
 
   // ───────────────────────── ESTÁDIO (cobertura elíptica com módulos) ─────────────────────────
-  { const S = STADIUM; const g = new THREE.Group(); g.name = 'stadium'; root.add(g);
+  { const S = STADIUM; const g = new THREE.Group(); g.name = 'stadium'; root.add(g); zoneRoots.estadio = g;
     const o = cityOrder(S.x, S.z + S.outB);
     const ell = (a: number, b: number, t: number, y: number) => V(S.x + Math.cos(t) * a, y, S.z + Math.sin(t) * b);
     const seg = hi ? 160 : 96;
@@ -419,7 +422,7 @@ export function buildTerritory(k: TerritoryKit): Territory {
   }
 
   // ───────────────────────── CARPORT COM RECARGA ─────────────────────────
-  { const C = CARPORT; const g = new THREE.Group(); g.name = 'carport'; root.add(g);
+  { const C = CARPORT; const g = new THREE.Group(); g.name = 'carport'; root.add(g); zoneRoots.carport = g;
     const o = cityOrder(C.x, C.z);
     const rows = C.rows, pitch = C.d / rows, len = C.w - 2;
     const canopyMat = patchLife(pvMat(), life); const slots: Array<[number, number, number]> = []; const colMat = patchLife(std({ color: '#c8ccce', metalness: 0.7, roughness: 0.35 }), life);
@@ -451,6 +454,37 @@ export function buildTerritory(k: TerritoryKit): Territory {
     anchors.carport_pv = V(C.x, 4.5, C.z); anchors.carport_recarga = V(C.x + len / 2 + 1.2, 1.9, C.z); anchors.carport_inversor = V(C.x + len / 2 - 1.7, 2.2, z0);
   }
 
+
+  // ───────────────────────── POSTO COM COBERTURA FV E RECARGA (entrada da cidade) ─────────────────────────
+  { const P = POSTO; const g = new THREE.Group(); g.name = 'posto'; root.add(g); zoneRoots.posto = g;
+    const o = cityOrder(P.x, P.z);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(P.canopyW + 16, 0.12, ROAD.z0 - P.storeZ + 6), concreteMat); pad.position.set(P.x, 0.06, (ROAD.z0 + P.storeZ - 6) / 2); g.add(shadow(pad, false, true));
+    const colM = patchLife(std({ color: '#e8eae8', roughness: 0.5, metalness: 0.3 }), life);
+    const canopy = new THREE.Mesh(withOrder(new THREE.BoxGeometry(P.canopyW, 0.9, P.canopyD), o), patchLife(std({ color: '#f0f1ee', roughness: 0.5 }), life, { lamp: 0.6 }));
+    canopy.position.set(P.x, 5.6, P.z); g.add(shadow(canopy));
+    const pv = new THREE.Mesh(withOrder(pvBox(P.canopyW - 1, 0.05, P.canopyD - 1, Math.round((P.canopyW - 1) / 1.134), Math.round((P.canopyD - 1) / 2.278)), o), patchLife(pvMat(), life));
+    pv.position.set(P.x, 6.1, P.z); pv.rotation.x = -0.05; g.add(shadow(pv)); part('posto_pv', pv);
+    for (const dx of [-5, 5]) for (const dz of [-3, 3]) { const c = new THREE.Mesh(withOrder(new THREE.BoxGeometry(0.45, 5.2, 0.45), o), colM); c.position.set(P.x + dx, 2.6, P.z + dz); g.add(shadow(c)); }
+    const dispM = patchLife(std({ color: '#d7dad6', roughness: 0.45 }), life);
+    for (const dx of [-5, 5]) for (const dz of [-3, 3]) { const d = new THREE.Mesh(withOrder(new THREE.BoxGeometry(1.2, 1.9, 0.6), o), dispM); d.position.set(P.x + dx + 1.4, 0.95, P.z + dz); g.add(shadow(d)); }
+    const chgM = hl({ color: '#eef0ed', roughness: 0.4 }); const ledM = std({ color: '#203024', emissive: new THREE.Color('#9fe08a'), emissiveIntensity: 1.2 });
+    for (const dz of [-3, 3]) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.0, 0.8), chgM); ch.position.set(P.x + P.canopyW / 2 + 2.5, 1.0, P.z + dz); g.add(shadow(ch)); part('posto_recarga', ch);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.1, 0.5), ledM); led.position.set(P.x + P.canopyW / 2 + 2.5, 1.85, P.z + dz); g.add(led); }
+    const store = new THREE.Mesh(withOrder(new THREE.BoxGeometry(16, 4, 8), o), patchLife(std({ color: '#e6e3dc', roughness: 0.85 }), life, { windows: true, winMinY: 0.6 }));
+    store.position.set(P.x, 2.0, P.storeZ); g.add(shadow(store));
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(12, 2.4), std({ color: '#1d2a2e', roughness: 0.08, metalness: 0.8, emissive: new THREE.Color('#ffd9a8'), emissiveIntensity: 0.25 }));
+    glass.position.set(P.x, 1.6, P.storeZ + 4.02); g.add(glass);
+    const band = new THREE.Mesh(withOrder(new THREE.BoxGeometry(16.2, 0.7, 8.2), o), patchLife(std({ color: '#3f6f5a', roughness: 0.5 }), life)); band.position.set(P.x, 4.1, P.storeZ); g.add(band);
+    const inv = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 0.6), hl({ color: '#e1e4e1', roughness: 0.4 })); inv.position.set(P.x + 8.15, 1.8, P.storeZ + 1.5); g.add(shadow(inv)); part('posto_inversor', inv);
+    const cars = new THREE.InstancedMesh(k.carGeo, k.carMats, 3);
+    [[P.x - 3.6, P.z - 3], [P.x + 6.4, P.z + 3], [P.x + P.canopyW / 2 + 4.6, P.z - 3]].forEach(([x, z], i) => { m4.makeRotationY(Math.PI / 2).setPosition(x, 0.12, z); cars.setMatrixAt(i, m4); cars.setColorAt(i, new THREE.Color(k.carPalette[(i * 3) % k.carPalette.length])); });
+    g.add(shadow(cars));
+    const cx = P.x + 5, cz = P.z - 3;
+    conductors.push({ id: 'dc_posto', kind: 'dc', steps: ['cc'], pts: [V(P.x - 4, 6.0, cz), V(cx, 6.0, cz), V(cx + 0.24, 5.1, cz), V(cx + 0.24, 0.3, cz), V(P.x + 8.15, 0.3, P.storeZ + 1.5), V(P.x + 8.15, 1.5, P.storeZ + 1.5)] });
+    conductors.push({ id: 'ac_inv_posto', kind: 'ac', steps: ['inversor'], pts: [V(P.x + 8.15, 1.4, P.storeZ + 1.9), V(P.x + 8.4, 0.25, P.storeZ + 1.9), V(P.x + P.canopyW / 2 + 2.5, 0.25, P.storeZ + 1.9), V(P.x + P.canopyW / 2 + 2.5, 0.25, P.z + 3), V(P.x + P.canopyW / 2 + 2.5, 0.9, P.z + 3)] });
+    anchors.posto_pv = V(P.x - 2, 7.2, P.z); anchors.posto_recarga = V(P.x + P.canopyW / 2 + 2.5, 2.4, P.z); anchors.posto_inversor = V(P.x + 8.5, 2.3, P.storeZ + 1.5);
+  }
+
   // ───────────────────────── LINHA RURAL (subestação → avenida → campo) ─────────────────────────
   const ruralPts = ruralLineXs().map((x) => V(x, k.terrainHeight(x, ROAD.poleZ), ROAD.poleZ));
   const ruralCenter = overhead(ruralPts, 10.45, 1.2, k.poleGeo, k.poleMat, [-1.1, 0, 1.1], true);
@@ -469,7 +503,7 @@ export function buildTerritory(k: TerritoryKit): Territory {
   }
 
   // ───────────────────────── USINA EM SOLO (mesas fixas voltadas ao norte) ─────────────────────────
-  { const P = PLANT; const g = new THREE.Group(); g.name = 'ground_plant'; root.add(g);
+  { const P = PLANT; const g = new THREE.Group(); g.name = 'ground_plant'; root.add(g); zoneRoots.usina = g;
     const tilt = (P.tiltDeg * Math.PI) / 180; const gap = 1.6; const tables: Array<[number, number]> = [];
     const serviceZ = -125;
     for (let z = P.z0 + 3; z < P.z1 - 2; z += P.rowPitch) { if (Math.abs(z - serviceZ) < 5) continue; for (let x = P.x0 + P.tableLen / 2 + 2; x <= P.x1 - P.tableLen / 2; x += P.tableLen + gap) tables.push([x, z]); }
@@ -492,6 +526,12 @@ export function buildTerritory(k: TerritoryKit): Territory {
     for (const s of skids) { const box = new THREE.Mesh(new THREE.BoxGeometry(6.1, 2.6, 2.44), skidMat); box.position.copy(s); g.add(shadow(box)); part('usina_skid', box);
       const tr = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 1.8), hl({ color: '#8f9893', roughness: 0.6 })); tr.position.set(s.x + 4.6, 1.0, s.z); g.add(shadow(tr)); part('usina_skid', tr); }
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 3.4), hl({ color: '#d8d4c9', roughness: 0.85 })); cabin.position.set(P.x1 + 6, 1.5, P.z1 + 14); g.add(shadow(cabin)); part('usina_conexao', cabin);
+    // armazenamento em baterias (BESS) junto à cabine de conexão: carrega de dia, devolve quando a geração cai
+    const bess = new THREE.Mesh(new THREE.BoxGeometry(6.1, 2.6, 2.44), hl({ color: '#f1f2ef', roughness: 0.45, metalness: 0.2 })); bess.position.set(P.x1 + 16, 1.3, P.z1 + 14); g.add(shadow(bess)); part('usina_bateria', bess);
+    for (const dz of [-1.23, 1.23]) { const vent = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.6, 0.04), std({ color: '#5b6264', roughness: 0.6 })); vent.position.set(P.x1 + 16, 2.0, P.z1 + 14 + dz); g.add(vent); }
+    const hvac = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 1.0), std({ color: '#c3c7c5', roughness: 0.5 })); hvac.position.set(P.x1 + 14, 2.85, P.z1 + 14); g.add(shadow(hvac));
+    conductors.push({ id: 'ac_bess', kind: 'ac', steps: ['consumo'], pts: [V(P.x1 + 8.5, 0.6, P.z1 + 14), V(P.x1 + 10, 0.2, P.z1 + 14), V(P.x1 + 12.95, 0.2, P.z1 + 14), V(P.x1 + 12.95, 1.0, P.z1 + 14)] });
+    anchors.usina_bateria = V(P.x1 + 16, 3.4, P.z1 + 14);
     // cerca perimetral (mourões + tela translúcida)
     const per: Array<[number, number, number, number]> = [[P.x0 - 3, P.z0 - 3, P.x1 + 3, P.z0 - 3], [P.x1 + 3, P.z0 - 3, P.x1 + 3, P.z1 + 3], [P.x1 + 3, P.z1 + 3, P.x0 - 3, P.z1 + 3], [P.x0 - 3, P.z1 + 3, P.x0 - 3, P.z0 - 3]];
     const fpost: Array<[number, number]> = []; const mesh: THREE.BufferGeometry[] = [];
@@ -514,7 +554,7 @@ export function buildTerritory(k: TerritoryKit): Territory {
   }
 
   // ───────────────────────── CURRAL SOLAR (cobertura do curral com FV na água norte) ─────────────────────────
-  { const B = BARN; const g = new THREE.Group(); g.name = 'solar_barn'; root.add(g);
+  { const B = BARN; const g = new THREE.Group(); g.name = 'solar_barn'; root.add(g); zoneRoots.curral = g;
     const floor = new THREE.Mesh(new THREE.BoxGeometry(B.len + 2, 0.18, B.w + 2), concreteMat); floor.position.set(B.x, 0.09, B.z); g.add(shadow(floor, false, true));
     const colGeo = new THREE.BoxGeometry(0.22, 1, 0.22).translate(0, 0.5, 0); const colsList: Array<[number, number, number]> = [];
     for (let x = B.x - B.len / 2; x <= B.x + B.len / 2 + 0.01; x += 6) { colsList.push([x, B.z - B.w / 2, B.eave], [x, B.z + B.w / 2, B.eave], [x, B.z, B.ridge]); }
@@ -586,5 +626,5 @@ export function buildTerritory(k: TerritoryKit): Territory {
     anchors.curral_pv = V(B.x - 8, B.ridge + 0.8, B.z - 4.5); anchors.curral_gado = V(B.x - 12, 2.2, B.z + 2); anchors.curral_agua = V(B.x + 18, 1.4, B.z - 3);
     anchors.curral_ventilacao = V(B.x - 5, B.eave - 1, B.z - B.w / 2 + 2); anchors.curral_inversor = V(ex + 0.6, 2.4, B.z - 0.5);
   }
-  return { conductors, anchors, parts, life };
+  return { conductors, anchors, parts, life, zoneRoots };
 }

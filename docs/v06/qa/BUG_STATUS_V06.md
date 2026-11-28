@@ -32,6 +32,10 @@ Legenda: **corrigido** = causa identificada, correção no código, prova automa
 - **Cidade dessaturada que acende**: shader por instância (`aOrder` = distância de rede a partir da subestação). Em repouso (cinza) na chegada; acende por onda dirigida pelo scroll (`cityWaveAt`, reversível); ponteiro/toque antecipa a luz localmente (não move a cidade). Copy: geração **soma** à rede, não abastece sozinha.
 - **Casa** explorável: FV, inversor (anti-ilhamento explicado), medidor bidirecional, ramal, cargas. **Estádio**: arquibancada elíptica, campo, cobertura com fileiras de módulos, sala de inversores, refletores. **Carport**: três fileiras cobertas, vagas, carregadores, inversor.
 - **Campo**: usina em solo (mesas 2P voltadas ao norte, eletrocentros, cabine de conexão, cerca), lavouras; **curral solar** (FV na água norte, gado zebuíno sob a sombra, cocho, bebedouros, ventilação, inversor, ramal à linha rural).
+- **Posto** com cobertura FV sobre as bombas, recarga e inversor na loja; **bateria (BESS)** junto à cabine de conexão da usina — explicada como armazenamento, sem prometer autonomia.
+- **História por scroll** (gramática da referência, sem copiar código/assets): viagem colada nos fios → zoom brusco na cidade em preto e branco → a onda acende a partir da subestação → **explosão de luz** quando a cidade fecha (pico T≈5,86) → a noite passa no voo → **amanhece no campo**. Física preservada: ao anoitecer somem CC e saída dos inversores; a cidade acesa à noite é abastecida pela rede.
+- **Clique direto** (mouse) em casa, estádio, carport, posto, usina, curral ou galpão durante o filme abre a mesma exploração; no toque, os botões do texto (evita entrar sem querer ao rolar).
+- **Módulo explodido**: flutua e pulsa enquanto está fora do encaixe (2,5 cm, só no filme, desligado em movimento reduzido); legendas com seta até a camada.
 - **Câmera**: trajetória crua testada contra `cityClearance` (nunca dentro de prédios) além do telhado; sol e frustum de sombra acompanham o ponto de interesse; céu centrado na câmera.
 
 ## Limitações honestas (G3–G6)

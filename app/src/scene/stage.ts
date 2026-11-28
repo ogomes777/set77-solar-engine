@@ -142,7 +142,7 @@ export function createStage(opts: StageOptions) {
     const up = dir.y > -0.02;
     sun.color.copy(L.sun); sun.intensity = up ? L.sunI : 0; sun.castShadow = up && L.sunI > 0.05;
     placeSun(controls ? controls.target : sunAnchor, camera.position.distanceTo(controls ? controls.target : sunAnchor));
-    world.life.uGlow.value = THREE.MathUtils.clamp(1 - dir.y * 3.2, 0.3, 1) * 1.1 + L.night * 1.4;
+    glowBase = THREE.MathUtils.clamp(1 - dir.y * 3.2, 0.3, 1) * 1.1 + L.night * 1.4; world.life.uGlow.value = glowBase * (1 + 1.8 * cityBurst);
     (scene.fog as THREE.Fog).color.copy(L.horizon).lerp(L.fog, 0.35);
     renderer.toneMappingExposure = L.exposure * 1.55; // AgX é mais conservador que ACES
     moon.intensity = 1.1 * L.night;
@@ -169,6 +169,7 @@ export function createStage(opts: StageOptions) {
   let returning = false;
   let lastExplode = -1;
   let zone: ZoneId = 'industrial';
+  let glowBase = 1, cityBurst = 0; let heroPose: ReturnType<typeof explodeAt> | null = null; const t0 = performance.now();
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const ptrHit = new THREE.Vector3(); const ptrNdc = new THREE.Vector2(); const ptrRay = new THREE.Raycaster();
   controls.addEventListener('change', () => invalidate());
   controls.addEventListener('start', () => { tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); });
@@ -192,6 +193,12 @@ export function createStage(opts: StageOptions) {
     }
     const moved = mode === 'inspect' ? controls.update() : false;
     if (flow.active) { flow.tick(dt); needsRender = true; }
+    if (heroPose?.detached && mode === 'film' && !reducedMotion) {
+      const k = (now - t0) / 1000; const h = world.macro;
+      h.lifter.position.y = heroPose.lift + Math.sin(k * 1.7) * 0.025 * Math.min(1, heroPose.lift / 0.5);
+      if (heroPose.focus) for (const m of h.layerMats[heroPose.focus] ?? []) m.emissiveIntensity = 0.16 * heroPose.explode * (0.7 + 0.3 * Math.sin(k * 3.1));
+      needsRender = true;
+    }
     if (envPending) updateEnv();
     if (needsRender || moved) {
       if (mode === 'film') camera.lookAt(controls.target);
@@ -202,7 +209,7 @@ export function createStage(opts: StageOptions) {
       renderer.render(scene, camera); project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
       if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
-    } else if (!tweens.length && !flow.active && !envPending) { renderer.setAnimationLoop(null); running = false; }
+    } else if (!tweens.length && !flow.active && !envPending && !(heroPose?.detached && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
   }
 
   // ── projeção dos hotspots para HTML
@@ -301,6 +308,19 @@ export function createStage(opts: StageOptions) {
       if (camera.aspect < 0.9) pos.sub(target).multiplyScalar(1.35).add(target);
       moveCamera(pos, target, animate ? 1700 : 0); invalidate();
     },
+    /** Explosão de luz quando a cidade termina de acender (0..1, dirigida pelo scroll). */
+    setCityBurst(k: number) { if (Math.abs(k - cityBurst) > 1e-3) { cityBurst = k; world.life.uGlow.value = glowBase * (1 + 1.8 * k); invalidate(); } },
+    /** Lugar explorável sob o ponteiro (filme): clique entra na mesma exploração da indústria. */
+    pickZone(clientX: number, clientY: number): ZoneId | null {
+      const r = canvas.getBoundingClientRect(); ptrNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      ptrRay.setFromCamera(ptrNdc, camera);
+      let best: { z: ZoneId; d: number } | null = null;
+      for (const [z, obj] of Object.entries(world.zoneRoots) as Array<[ZoneId, THREE.Object3D]>) {
+        if (!obj) continue; const hit = ptrRay.intersectObject(obj, true)[0];
+        if (hit && (!best || hit.distance < best.d)) best = { z, d: hit.distance };
+      }
+      return best?.z ?? null;
+    },
     /** Onda de energia da cidade (0 = em repouso/dessaturada, 1 = toda acesa). */
     setCityWave(w: number) { if (Math.abs(world.life.uWave.value - w) > 1e-4) { world.life.uWave.value = w; invalidate(); } },
     /** Ponteiro/toque antecipa a luz localmente (raio no plano do solo). null = solta. */
@@ -319,7 +339,7 @@ export function createStage(opts: StageOptions) {
     /** Módulo-herói: pose pura do ato "A célula" (reversível por construção). */
     setExplode(p: number) {
       if (Math.abs(p - lastExplode) < 1e-6) return; lastExplode = p;
-      const pose = explodeAt(p); const h = world.macro;
+      const pose = explodeAt(p); const h = world.macro; heroPose = pose;
       h.lifter.position.y = pose.lift;
       for (const [k, obj] of Object.entries(h.layers)) if (k !== 'frame') obj.position.y = (obj.userData.baseY as number) + pose.offsets[k as LayerKey];
       for (const b of h.bars) b.mesh.position.copy(b.base).addScaledVector(b.dir, pose.frameSpread);

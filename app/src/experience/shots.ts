@@ -52,11 +52,14 @@ export const SHOTS: ReadonlyArray<ShotKey> = Object.freeze([
   { T: 4.05, eye: [-41, 5, 12], target: [-28, 2, 1], lens: 32, portrait: { eye: [-45, 7, 17], target: [-28, 2.2, 1], lens: 26 } },
   // 04 · A REDE — a saída CA passa pela medição e segue pela linha aérea, ao lado da via, até a subestação da cidade
   { T: 4.24, eye: [-72, 15, 64], target: [-50, 5, 25], lens: 32, portrait: { eye: [-80, 20, 82], target: [-50, 5, 25], lens: 24 } },
-  { T: 4.46, eye: [-122, 24, 68], target: [-262, 9, 36], lens: 30, portrait: { eye: [-118, 30, 84], target: [-262, 8, 36], lens: 24 } },
-  { T: 4.68, eye: [-252, 30, 72], target: [-420, 9, 32], lens: 30, portrait: { eye: [-246, 38, 90], target: [-420, 8, 32], lens: 24 } },
+  // viagem colada nos fios: olho a ~7 m da linha, logo acima dos condutores, lente aberta para sensação de velocidade
+  { T: 4.46, eye: [-118, 12.6, 44], target: [-250, 10.2, 37], lens: 26, portrait: { eye: [-116, 13.2, 46], target: [-250, 10, 37], lens: 20 } },
+  { T: 4.68, eye: [-286, 12.4, 44.5], target: [-410, 9.5, 37], lens: 26, portrait: { eye: [-284, 13, 46.5], target: [-410, 9.5, 37], lens: 20 } },
   { T: 4.88, eye: [-330, 72, 192], target: [-562, 8, -12], lens: 32, portrait: { eye: [-300, 104, 262], target: [-560, 5, -12], lens: 26 } },
   // 05 · A CIDADE — a onda de energia parte da subestação; casa, estádio e carport em planos próprios (câmera sobre ruas ou acima das torres)
-  { T: 5.12, eye: [-362, 82, 152], target: [-560, 6, -30], lens: 32, portrait: { eye: [-340, 112, 214], target: [-560, 5, -30], lens: 26 } },
+  // zoom brusco na cidade ainda em preto e branco: o primeiro poste depois da subestação dispara a onda
+  { T: 5.12, eye: [-340, 36, 120], target: [-418, 6, 54], lens: 58, portrait: { eye: [-334, 46, 142], target: [-418, 6, 54], lens: 42 } },
+  { T: 5.24, eye: [-404, 21, 60], target: [-440, 4, 58], lens: 40, portrait: { eye: [-402, 25, 64], target: [-440, 4, 58], lens: 30 } },
   { T: 5.35, eye: [-431, 13, 40], target: [-446.5, 3, 63], lens: 35, portrait: { eye: [-430, 17, 36.5], target: [-446.5, 3.2, 63], lens: 24 } },
   { T: 5.45, eye: [-468, 86, 52], target: [-600, 10, -60], lens: 32, portrait: { eye: [-464, 98, 56], target: [-600, 8, -60], lens: 26 } },
   { T: 5.6, eye: [-519, 88, -22], target: [-649, 7, -118], lens: 30, portrait: { eye: [-519, 118, -12], target: [-649, 5, -118], lens: 24 } },
@@ -75,7 +78,9 @@ export const SHOTS: ReadonlyArray<ShotKey> = Object.freeze([
 
 /** Luz cenográfica ao longo do filme (horário VISUAL; nunca altera estimativas). */
 export const LIGHT_CUES: ReadonlyArray<{ T: number; hour: number }> = Object.freeze([
-  { T: 0, hour: 16.4 }, { T: 2, hour: 16.7 }, { T: 4, hour: 16.9 }, { T: 5, hour: 17.2 }, { T: 6, hour: 17.35 }, { T: 7, hour: 17.45 }, { T: 8, hour: 17.6 },
+  // tarde no galpão → pôr do sol na cidade (ela acende à noite, abastecida pela rede) → a noite passa no voo → amanhece no campo
+  { T: 0, hour: 16.4 }, { T: 2, hour: 16.7 }, { T: 4, hour: 16.9 }, { T: 5, hour: 17.3 }, { T: 5.55, hour: 17.9 }, { T: 5.9, hour: 18.9 },
+  { T: 6.12, hour: 29.6 }, { T: 6.4, hour: 31.0 }, { T: 7, hour: 32.2 }, { T: 8, hour: 32.8 },
 ]);
 
 /** Fluxo didático por trecho do ato 03 (CC → inversor → CA). */
@@ -117,10 +122,12 @@ export function lensAt(T: number, aspect: number): number {
   const keys = keysFor(aspect); const { i, f } = segmentAt(T, keys);
   return keys[i].lens + (keys[i + 1].lens - keys[i].lens) * f;
 }
+/** Hora visual (0–24). As chaves podem passar de 24 (a noite atravessa a meia-noite); o resultado é reduzido ao relógio. */
 export function hourAt(T: number): number {
   const c = LIGHT_CUES; const t = clamp(T, c[0].T, c[c.length - 1].T);
   let i = 0; while (i < c.length - 2 && t > c[i + 1].T) i++;
-  return c[i].hour + (c[i + 1].hour - c[i].hour) * smooth((t - c[i].T) / (c[i + 1].T - c[i].T));
+  const h = c[i].hour + (c[i + 1].hour - c[i].hour) * smooth((t - c[i].T) / (c[i + 1].T - c[i].T));
+  return ((h % 24) + 24) % 24;
 }
 export function flowAt(T: number): { visible: boolean; step: FlowStepId | null } {
   const cue = FLOW_CUES.find((c) => T >= c.T0 && T < c.T1);

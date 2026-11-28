@@ -24,8 +24,11 @@ test('segmentAt é contínuo e monotônico em u', () => {
   assert.equal(segmentAt(-5).u, 0); assert.equal(segmentAt(99).u, 1);
   assert.ok(Math.abs(lensAt(2.69, 16 / 9) - 38) < 1e-9);
 });
-test('luz é cenográfica e diurna durante o filme (sem insinuar geração noturna)', () => {
-  for (let T = 0; T <= 8; T += 0.1) { const h = hourAt(T); assert.ok(h >= 16 && h <= 18); }
+test('luz cenográfica: tarde no galpão, noite na cidade, manhã no campo (relógio 0–24, contínuo)', () => {
+  for (let T = 0; T <= 5.0; T += 0.05) { const h = hourAt(T); assert.ok(h >= 16 && h <= 17.5, `T=${T} h=${h}`); } // geração FV visível: sol alto o bastante
+  assert.ok(hourAt(5.9) > 18.5, 'cidade acende já de noite'); assert.ok(hourAt(6.0) >= 19 || hourAt(6.0) < 5.5, 'noite atravessada no voo');
+  for (let T = 6.2; T <= 8; T += 0.05) { const h = hourAt(T); assert.ok(h >= 5.5 && h <= 9.5, `campo de manhã T=${T} h=${h}`); }
+  for (let T = 0; T <= 8; T += 0.01) { const h = hourAt(T); assert.ok(h >= 0 && h < 24); }
   assert.equal(hourAt(0), LIGHT_CUES[0].hour);
 });
 test('fluxo do ato 03 segue a ordem física módulo → CC → inversor → consumo', () => {

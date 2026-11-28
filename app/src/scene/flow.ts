@@ -69,7 +69,7 @@ export function buildFlow(world: World, glow: THREE.Texture, reducedMotion: bool
     const pts = new THREE.Points(geo, ptsMat); pts.renderOrder = 4; pts.frustumCulled = false;
     group.add(pts);
     const mps = c.kind === 'dc' ? 2.4 : big ? 26 : mid ? 11 : 3.6; // m/s visuais (não é velocidade física da energia)
-    routes.push({ id: c.id, steps: c.steps, line, lineMat, pts, ptsMat, path, offsets, speed: mps / path.length, src: c.pts, gen: c.kind === 'dc' || c.id.startsWith('ac_inv'), rev: ['ac_grid', 'ac_sub', 'ac_rural'].includes(c.id) || c.id.endsWith('_drop'), dir: 1 });
+    routes.push({ id: c.id, steps: c.steps, line, lineMat, pts, ptsMat, path, offsets, speed: mps / path.length, src: c.pts, gen: c.kind === 'dc' || c.id.startsWith('ac_inv'), rev: ['ac_grid', 'ac_sub', 'ac_rural', 'ac_bess'].includes(c.id) || c.id.endsWith('_drop'), dir: 1 });
   }
   const tmp = new THREE.Vector3();
   const api: FlowViz = {

@@ -24,6 +24,9 @@ export const CARPORT = Object.freeze({ x: -545, z: -90, w: 40, d: 38, rows: 3 })
 /** Casa explorável (a mesma linguagem das demais casas, com equipamentos visíveis). */
 export const HOUSE = Object.freeze({ x: -446.25, z: 64, w: 9, d: 11, wallH: 3.1, roofH: 2.2 });
 
+/** Posto de combustível com cobertura fotovoltaica e recarga, na entrada da cidade (lado norte da avenida). */
+export const POSTO = Object.freeze({ x: -396, z: 22, canopyW: 20, canopyD: 13, storeZ: 4 });
+
 /** Campo a oeste da cidade, depois da linha rural. */
 export const AGRO: Rect = Object.freeze({ x0: -1140, x1: -785, z0: -230, z1: 200 });
 export const PLANT = Object.freeze({ x0: -1082, x1: -880, z0: -205, z1: -46, rowPitch: 7.2, tableLen: 27.2, tableDepth: 4.56, tiltDeg: 20 });
@@ -50,7 +53,7 @@ export function flatMask(x: number, z: number): number {
 }
 /** Zonas onde a mata distante não pode nascer. */
 export function treeBlocked(x: number, z: number): boolean {
-  return inRect(x, z, CITY, 12) || inRect(x, z, AGRO, 6) || Math.hypot(x - SUBSTATION.x, z - SUBSTATION.z) < 30;
+  return inRect(x, z, CITY, 12) || inRect(x, z, AGRO, 6) || Math.hypot(x - SUBSTATION.x, z - SUBSTATION.z) < 30 || inRect(x, z, { x0: POSTO.x - 22, x1: POSTO.x + 22, z0: POSTO.storeZ - 14, z1: 40 });
 }
 
 /** Ordem de acendimento (0..1) de um ponto da cidade: distância de rede a partir da subestação (Manhattan, como as ruas). */
@@ -63,13 +66,14 @@ export function cityOrder(x: number, z: number): number {
 export function cityLife(order: number, wave: number): number { return Math.min(1, Math.max(0, (wave * 1.2 - order) / 0.16)); }
 
 /** Zonas exploráveis (contrato único de inspeção). */
-export type ZoneId = 'industrial' | 'casa' | 'estadio' | 'carport' | 'usina' | 'curral';
+export type ZoneId = 'industrial' | 'casa' | 'estadio' | 'carport' | 'posto' | 'usina' | 'curral';
 export interface ZoneDef { id: ZoneId; label: string; center: [number, number, number]; view: { pos: [number, number, number]; target: [number, number, number] }; minDist: number; maxDist: number; radius: number }
 export const ZONES: Readonly<Record<ZoneId, ZoneDef>> = Object.freeze({
   industrial: { id: 'industrial', label: 'Instalação industrial', center: [0, 0, -4], view: { pos: [-78, 46, 66], target: [-2, 3, -2] }, minDist: 16, maxDist: 175, radius: 46 },
   casa: { id: 'casa', label: 'Residência', center: [HOUSE.x, 2.5, HOUSE.z], view: { pos: [HOUSE.x + 16, 13, HOUSE.z + 20], target: [HOUSE.x, 2.6, HOUSE.z] }, minDist: 7, maxDist: 70, radius: 18 },
   estadio: { id: 'estadio', label: 'Estádio', center: [STADIUM.x, 8, STADIUM.z], view: { pos: [STADIUM.x + 120, 95, STADIUM.z + 120], target: [STADIUM.x, 6, STADIUM.z] }, minDist: 40, maxDist: 320, radius: 70 },
   carport: { id: 'carport', label: 'Carport e recarga', center: [CARPORT.x, 2, CARPORT.z], view: { pos: [CARPORT.x + 34, 22, CARPORT.z + 38], target: [CARPORT.x, 2.2, CARPORT.z] }, minDist: 10, maxDist: 120, radius: 30 },
+  posto: { id: 'posto', label: 'Posto com recarga', center: [POSTO.x, 3, POSTO.z - 4], view: { pos: [POSTO.x + 26, 16, POSTO.z + 30], target: [POSTO.x, 3, POSTO.z - 4] }, minDist: 8, maxDist: 110, radius: 30 },
   usina: { id: 'usina', label: 'Usina em solo', center: [(PLANT.x0 + PLANT.x1) / 2, 1, (PLANT.z0 + PLANT.z1) / 2], view: { pos: [-1010, 70, -290], target: [-980, 1, -125] }, minDist: 25, maxDist: 360, radius: 110 },
   curral: { id: 'curral', label: 'Curral solar', center: [BARN.x, 3, BARN.z], view: { pos: [BARN.x + 52, 30, BARN.z - 58], target: [BARN.x, 2.5, BARN.z] }, minDist: 12, maxDist: 180, radius: 55 },
 });
@@ -100,3 +104,5 @@ export function cityClearance(x: number, z: number): number {
 }
 /** Onda de energia da cidade ao longo do filme: em repouso na chegada, acende durante “A cidade”, permanece acesa depois. */
 export function cityWaveAt(T: number): number { const t = Math.min(1, Math.max(0, (T - 4.95) / 0.9)); return t * t * (3 - 2 * t); }
+/** Explosão de luz quando a cidade fecha a conexão (pico em T≈5,86, já à noite); 0 fora da janela. */
+export function cityBurstAt(T: number): number { const t = (T - 5.74) / 0.26; return t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t) ** 2; }

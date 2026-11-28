@@ -223,7 +223,8 @@ Q1 Première **parcial** (still forte com WebGL off; ainda estilizado, não foto
 | P1 bugs BUG-01/02/03/04/08 + fluxo automático | **feito** — ver `docs/v06/qa/BUG_STATUS_V06.md` |
 | P2 módulo explodido (mesmo módulo, 7 camadas, reversível, volta à matriz) | **feito (protótipo procedural)** |
 | P3 rede viva: linha → subestação → cidade dessaturada que acende (ponteiro/toque), contribuição à rede | **feito (procedural)** |
-| P4 mundos: estádio, casas, usina em solo, carport, fazenda/curral solar — reconhecíveis e exploráveis em 3D | **feito (procedural, sem GLB licenciado)** |
+| P4 mundos: estádio, casas, posto, usina em solo (+ bateria), carport, fazenda/curral solar — reconhecíveis e exploráveis em 3D | **feito (procedural, sem GLB licenciado)** |
+| Brief original do usuário (história Giallo-like: fios na estrada, zoom na cidade P&B, explosão de luz, noite→dia, clique direto nos lugares, módulo flutuante com setas) | **feito** — ver BUG_STATUS_V06 §G3–G6 |
 | Configurador como epílogo / estação de decisão | **feito** |
 | Copy mínima, sem rótulos numerados, cards, HUD ou emoji | **feito** (índice de aplicações, portfólio em cards e numerais removidos) |
 | Pedestres/veículos em movimento, GPU real, leitor de tela | **não feito** — ver limitações |
