@@ -99,7 +99,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     }
     if (callout && !callout.hidden) {
       const pt = stage && !liteMode && !inspecting && ex.focus ? stage.heroLabel(ex.focus) : null;
-      if (pt && pt.visible) { callout.style.transform = `translate3d(${pt.x.toFixed(0)}px, ${pt.y.toFixed(0)}px, 0)`; callout.dataset.anchored = 'true'; } else callout.dataset.anchored = 'false';
+      // caixa à esquerda da camada, seta até a borda; limitada à margem (nunca sobre o texto do ato, que fica à direita)
+      if (pt && pt.visible && pt.x > 150) { callout.style.maxWidth = `${Math.min(240, pt.x - 56)}px`; callout.style.transform = `translate3d(${pt.x.toFixed(0)}px, ${pt.y.toFixed(0)}px, 0) translateX(calc(-100% - 40px))`; callout.dataset.anchored = 'true'; } else callout.dataset.anchored = 'false';
     }
     if (step !== lastPathStep) { lastPathStep = step; pathSteps.forEach((li) => (li.dataset.active = String(li.dataset.pathStep === step))); }
     if (f.act !== lastAct) {

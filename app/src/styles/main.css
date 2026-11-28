@@ -373,7 +373,7 @@ html[data-mode='inspect'] [data-industrial-only][hidden] { display: none; }
 .inspect-top .kicker b { color: var(--text); font-weight: 650; letter-spacing: .14em; }
 
 /* legenda do módulo explodido: seta fina até a camada */
-.layer-callout::before { content: ''; position: absolute; left: -30px; top: 50%; width: 26px; height: 1px; background: var(--lime); }
-.layer-callout::after { content: ''; position: absolute; left: -34px; top: calc(50% - 3px); width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(215, 236, 150, .18); }
-.layer-callout { margin: -24px 0 0 34px; }
+.layer-callout::before { content: ''; position: absolute; right: -36px; top: 50%; width: 32px; height: 1px; background: var(--lime); }
+.layer-callout::after { content: ''; position: absolute; right: -40px; top: calc(50% - 3px); width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(215, 236, 150, .18); }
+.layer-callout { margin: -24px 0 0 0; }
 html[data-hover-zone]:not([data-hover-zone='']) body { cursor: pointer; }

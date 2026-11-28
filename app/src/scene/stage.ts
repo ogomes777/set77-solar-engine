@@ -352,8 +352,8 @@ export function createStage(opts: StageOptions) {
     },
     /** Posição de tela da borda de uma camada do módulo-herói (para a legenda contextual). */
     heroLabel(key: LayerKey): { x: number; y: number; visible: boolean } {
-      const h = world.macro; const obj = key === 'frame' ? h.bars[1].mesh : h.layers[key];
-      tmp.set(key === 'frame' ? 0.03 : h.width / 2 + 0.06, 0, 0); obj.localToWorld(tmp); tmp.project(camera);
+      const h = world.macro; const obj = key === 'frame' ? h.bars[0].mesh : h.layers[key];
+      tmp.set(key === 'frame' ? -0.03 : -(h.width / 2 + 0.06), 0, 0); obj.localToWorld(tmp); tmp.project(camera); // borda esquerda: legenda no espaço livre, longe do texto
       return { x: (tmp.x * 0.5 + 0.5) * canvas.clientWidth, y: (-tmp.y * 0.5 + 0.5) * canvas.clientHeight, visible: tmp.z < 1 && Math.abs(tmp.x) < 0.98 && Math.abs(tmp.y) < 0.98 };
     },
     /** QA: desvio (m) do módulo-herói em relação à matriz original da instância — deve ser 0 fora da explosão. */
