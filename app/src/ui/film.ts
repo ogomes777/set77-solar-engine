@@ -82,7 +82,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
   }
   function paintDom(f: FilmFrame) {
-    const h = heroFrameAt(opts.reducedMotion ? f.T : f.ts, opts.reducedMotion);
+    const h = heroFrameAt(f.T, opts.reducedMotion);
     const props = {
       '--hero-first': h.first, '--hero-second': h.second,
       '--hero-note': h.note, '--hero-outline': h.outline,
@@ -132,7 +132,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts); pose.eye.x += breath[0]; pose.eye.y += breath[1]; pose.eye.z += breath[2]; }
     stage.setFilmPose(pose.eye, pose.target, pose.lens);
     stage.setCinematicProgress(f.ts);
-    stage.setHeroBackdrop(heroFrameAt(f.ts,opts.reducedMotion).backdrop);
+    stage.setHeroBackdrop(heroFrameAt(f.T,opts.reducedMotion).backdrop);
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
