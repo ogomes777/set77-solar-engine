@@ -14,13 +14,13 @@ test('abertura arquitetônica sem energia ou brilho precoce',()=>{
  assert.equal(heroFrameAt(0).organic,0);
  assert.equal(heroFrameAt(0).backdrop,0);
 });
-test('raízes carregam energia antes da onda luminosa',()=>{
+test('letreiro mineral permanece limpo antes do pulso solar suave',()=>{
  const roots=heroFrameAt(.84),charge=heroFrameAt(.885),peak=heroFrameAt(.924),fade=heroFrameAt(.96);
- assert.ok(roots.organic>0);
+ assert.equal(roots.organic,0);
  assert.equal(roots.burst,0);
  assert.ok(charge.charge>.5);
  assert.ok(peak.burst>.8);
- assert.ok(peak.organic>.5);
+ assert.equal(peak.organic,0);
  assert.equal(peak.hollow,0,'palavra cheia durante o impacto');
  assert.ok(fade.burst<peak.burst);
  assert.ok(fade.sink>0);
