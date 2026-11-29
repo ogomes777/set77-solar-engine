@@ -468,3 +468,21 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
 @media(max-width:640px) {
   .act-0 .cue-hero { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 }
+
+/* ── V1.4: headline no espaço negativo do céu (nunca sobre o galpão); escala editorial com respiro.
+   Galpão → copy → letreiro arquitetônico: cada um no seu lugar e no seu tempo. */
+.act-0 .cue-hero { align-self: start; margin: clamp(10px, 4svh, 48px) 0 0; max-width: min(46vw, 760px); }
+.act-0 .cue-hero::before { inset: -18% -14% -22% -22%; background: radial-gradient(closest-side, rgba(16, 28, 44, .32), transparent 78%); filter: blur(10px); }
+.act-0 .hero-headline { font-size: clamp(2.6rem, 5.5vw, 7rem); font-weight: 300; line-height: .95; letter-spacing: -.052em; max-width: none; }
+.act-0 .hero-line { text-shadow: 0 2px 30px rgba(12, 22, 34, .22); }
+.act-0 .hero-line em { color: rgb(220 233 178 / calc(1 - var(--hero-outline))); -webkit-text-stroke: calc(var(--hero-outline) * 1px) rgba(220, 233, 178, .9); }
+.act-0 .hero-line { -webkit-text-stroke: calc(var(--hero-outline) * 1px) rgba(243, 241, 233, .88); color: rgb(243 241 233 / calc(1 - var(--hero-outline))); }
+.act-0 .hero-strap { font-size: clamp(1.15rem, 1.6vw, 1.9rem); margin-top: clamp(16px, 2.6vh, 30px); color: rgba(243, 241, 233, .9); letter-spacing: -.01em; }
+@media (max-width: 640px) {
+  .act-0 .cue-hero { max-width: calc(100vw - 2 * var(--gutter)); margin: 2svh 0 0; }
+  .act-0 .hero-headline { font-size: clamp(2.2rem, 10.4vw, 3.3rem); letter-spacing: -.05em; }
+  .act-0 .hero-strap { font-size: clamp(1.1rem, 4.8vw, 1.4rem); margin-top: 14px; }
+}
+/* véu de leitura só existe junto do texto (T=0 limpo, sem mancha no céu) */
+.act-0 .cue-hero::before { opacity: calc(var(--hero-first) * var(--hero-exit)); }
+.act-0 .hero-strap { margin-top: clamp(12px, 1.8vh, 22px); text-shadow: 0 1px 2px rgba(10, 18, 28, .35), 0 2px 22px rgba(10, 18, 28, .45); color: rgba(246, 244, 236, .96); }

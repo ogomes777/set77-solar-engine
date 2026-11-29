@@ -51,7 +51,6 @@ export function createStage(opts: StageOptions) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -328,9 +327,10 @@ export function createStage(opts: StageOptions) {
     },
     /** Explosão de luz quando a cidade termina de acender (0..1, dirigida pelo scroll). */
     setCinematicProgress(T: number) { if (cinematicNetwork.setProgress(T)) invalidate(); },
-    setHeroBackdrop(alpha: number, growth: number, sink: number, outline: number) {
-      heroBackdrop.setProgress({ alpha, growth, sink, outline }, mode); invalidate();
-    },
+    /** Letreiro “SOLAR ENERGY”: linha de base e escala no mundo (oclusão real pelo galpão; ver hero-backtype.ts). */
+    setHeroLettering(f: { visible: boolean; base: number; scale: number }) { heroBackdrop.setFrame(f); invalidate(); },
+    letteringInfo() { return heroBackdrop.info(); },
+    setLetteringColor(hex: string) { heroBackdrop.setColor(hex); invalidate(); },
     /** Luz solar levemente mais quente e dirigida no hero, sem alterar a energia física. */
     setHeroSunAccent(amount: number) {
       const k = THREE.MathUtils.clamp(amount, 0, 1);
