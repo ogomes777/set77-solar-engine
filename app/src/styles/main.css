@@ -377,3 +377,112 @@ html[data-mode='inspect'] [data-industrial-only][hidden] { display: none; }
 .layer-callout::after { content: ''; position: absolute; right: -40px; top: calc(50% - 3px); width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(215, 236, 150, .18); }
 .layer-callout { margin: -24px 0 0 0; }
 html[data-hover-zone]:not([data-hover-zone='']) body { cursor: pointer; }
+
+
+/* ── SET77 SOLAR EDITORIAL HERO 1.2
+   O Solar Energy nasce ATRÁS do galpão pelo depth buffer Three.js.
+   Copy PT revelada, depois outline, por progresso nativo scroll/touch. */
+.hero-backtype-fallback {
+  position: absolute;
+  z-index: 2;
+  top: 18%;
+  left: 50%;
+  width: 100%;
+  transform: translate3d(-50%,0,0);
+  font-family: var(--font);
+  font-size: clamp(63px, 11.6vw, 214px);
+  line-height: .9;
+  font-weight: 600;
+  letter-spacing: -.077em;
+  white-space: nowrap;
+  text-align: center;
+  color: rgba(239, 249, 223, .43);
+  mix-blend-mode: soft-light;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity .5s ease, visibility 0s .5s;
+}
+.world[data-state='live'] .hero-backtype-fallback,
+html[data-film-act]:not([data-film-act='0']) .hero-backtype-fallback,
+html[data-mode='inspect'] .hero-backtype-fallback {
+  opacity: 0;
+  visibility: hidden;
+}
+.act-0 .cue-hero {
+  --hero-first: 1; --hero-second: 1; --hero-note: 1;
+  --hero-outline: 0; --hero-exit: 1;
+  align-self: end;
+  justify-self: start;
+  max-width: min(98vw, 1380px);
+  margin-bottom: clamp(32px, 7svh, 96px);
+  opacity: var(--hero-exit);
+  transform: none;
+  pointer-events: none;
+  isolation: isolate;
+}
+.act-0 .cue-hero::before {
+  inset: -10% -10% -20% -14%;
+  background: radial-gradient(closest-side, rgba(8, 17, 13, .43), transparent 76%);
+  filter: blur(7px);
+}
+.act-0 .hero-headline {
+  font-family: var(--font);
+  font-size: clamp(3.4rem, 8.4vw, 10.25rem);
+  font-weight: 300;
+  line-height: .91;
+  letter-spacing: -.063em;
+  max-width: 13.4ch;
+  text-wrap: balance;
+}
+.act-0 .hero-line {
+  width: max-content;
+  max-width: 100%;
+  -webkit-text-stroke: calc(var(--hero-outline) * 1.2px) rgba(244, 255, 230, .85);
+  color: rgb(242 242 235 / calc(1 - var(--hero-outline)));
+  text-shadow: 0 3px 21px rgba(5, 12, 9, .18);
+  will-change: opacity, transform;
+}
+.act-0 .hero-line-first {
+  opacity: var(--hero-first);
+  transform: translate3d(0,calc((1 - var(--hero-first)) * 40px),0);
+}
+.act-0 .hero-line-second {
+  opacity: var(--hero-second);
+  transform: translate3d(0,calc((1 - var(--hero-second)) * 48px),0);
+}
+.act-0 .hero-line em {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -.035em;
+  color: rgb(215 236 150 / calc(1 - var(--hero-outline)));
+  -webkit-text-stroke: calc(var(--hero-outline) * 1.1px) rgba(215, 236, 150, .93);
+}
+.act-0 .hero-strap {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1.7rem, 2.65vw, 3.2rem);
+  font-weight: 400;
+  letter-spacing: -.017em;
+  line-height: 1.12;
+  color: rgba(247, 251, 235, .91);
+  margin: clamp(18px, 3.3vh, 42px) 0 0;
+  opacity: var(--hero-note);
+  transform: translate3d(0,calc((1 - var(--hero-note)) * 25px),0);
+  text-shadow: 0 2px 24px rgba(4, 12, 9, .2);
+}
+html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
+@media(max-width:900px) {
+  .act-0 .cue-hero { margin-bottom: clamp(22px,6svh,66px); }
+  .act-0 .hero-headline { font-size: clamp(3.1rem, 9vw, 6.8rem); }
+  .hero-backtype-fallback { top: 23%; font-size: clamp(69px, 13vw, 125px); }
+}
+@media(max-width:640px) {
+  .act-0 .cue-hero { max-width: calc(100vw - 2 * var(--gutter)); margin-bottom: 9svh; }
+  .act-0 .hero-headline { font-size: clamp(2.15rem, 9.1vw, 3.55rem); letter-spacing: -.054em; max-width: 100%; }
+  .act-0 .hero-strap { font-size: clamp(1.45rem, 6vw, 2.2rem); margin-top: 18px; }
+  .hero-backtype-fallback { top: 26%; font-size: 18.5vw; left: 52%; opacity: .78; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .act-0 .cue-hero { --hero-first:1 !important; --hero-second:1 !important; --hero-note:1 !important; --hero-outline:0 !important; --hero-exit:1 !important; }
+  .act-0 .hero-line, .act-0 .hero-strap { transform: none; will-change: auto; }
+}

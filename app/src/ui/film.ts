@@ -16,6 +16,7 @@ import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
 import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
+import { heroFrameAt } from '../experience/hero-editorial.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
 
@@ -61,7 +62,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   // ───────── legendas, véu, capítulos (DOM leve, só o que muda)
   const cues = ACTS.map((a) => $(`[data-act="${a.index}"] .cue`));
   const stages = ACTS.map((a) => $(`[data-act="${a.index}"] .act-stage`));
-  const foot = $('.act-0 .footnote');
+  const heroCopy = $('[data-hero-copy]');
   const pathSteps = $$('[data-path-step]');
   const layerItems = $$('[data-layer]');
   const callout = $('[data-layer-callout]');
@@ -76,16 +77,25 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function visFor(i: number, T: number): number {
     if (i >= 7) return 1;
     const local = T - i;
-    if (i === 0) return 1 - ramp(local, 0.62, 0.92);
+    if (i === 0) return 1 - ramp(local, 0.83, 0.985);
     if (local < -0.05 || local > 1.05) return 0;
     return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
   }
   function paintDom(f: FilmFrame) {
+    const h = heroFrameAt(f.T, opts.reducedMotion);
+    const props = {
+      '--hero-first': h.first, '--hero-second': h.second,
+      '--hero-note': h.note, '--hero-outline': h.outline,
+      '--hero-exit': h.exit, '--hero-backtype': h.backdrop,
+    };
+    for (const [key, value] of Object.entries(props)) {
+      heroCopy.style.setProperty(key, value.toFixed(3));
+    }
     for (let i = 0; i < 7; i++) {
       if (Math.abs(i - f.T) > 2.2 && lastVis[i] === 0) continue;
       const v = Math.round(visFor(i, opts.reducedMotion ? f.T : f.ts) * 100) / 100;
       if (v !== lastVis[i]) {
-        lastVis[i] = v; cues[i]?.style.setProperty('--vis', String(v)); if (i === 0) foot?.style.setProperty('--vis', String(v));
+        lastVis[i] = v; cues[i]?.style.setProperty('--vis', String(v));
         const stageEl = stages[i]; if (stageEl) stageEl.dataset.off = String(v <= 0.01);
       }
     }
@@ -122,6 +132,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts); pose.eye.x += breath[0]; pose.eye.y += breath[1]; pose.eye.z += breath[2]; }
     stage.setFilmPose(pose.eye, pose.target, pose.lens);
     stage.setCinematicProgress(f.ts);
+    stage.setHeroBackdrop(heroFrameAt(f.T,opts.reducedMotion).backdrop);
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));

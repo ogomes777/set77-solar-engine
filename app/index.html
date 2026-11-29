@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1410">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="SET77 SOLAR ENGINE™ — filme interativo: do módulo no telhado de um galpão à rede, à cidade e ao campo, com exploração 3D de casa, estádio, carport, usina em solo e curral solar e configurador ilustrativo. Conceito autoral SET77 Labs.">
-  <title>SET77 SOLAR ENGINE™ — A energia tem uma arquitetura</title>
+  <title>SET77 Solar Engine — A energia tem uma arquitetura</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="./renders/act-0-1600.webp" type="image/webp" fetchpriority="high" media="(min-aspect-ratio: 9/10)">
   <link rel="preload" as="image" href="./renders/act-0-portrait.webp" type="image/webp" fetchpriority="high" media="(max-aspect-ratio: 9/10)">
@@ -22,6 +22,8 @@
     </picture>
     <canvas class="world-canvas" data-canvas></canvas>
     <canvas class="world-lite" data-lite-canvas hidden></canvas>
+    <!-- Poster/sem WebGL: composição editorial; WebGL usa backtype 3D com oclusão real pelo galpão. -->
+    <div class="hero-backtype-fallback" data-hero-fallback aria-hidden="true">SOLAR ENERGY</div>
     <div class="world-veil" data-veil></div>
   </div>
   <div class="hotspots" data-hotspots aria-label="Componentes na cena"></div>
@@ -43,13 +45,13 @@
     <!-- 00 · O LUGAR -->
     <section class="act act-0" data-act="0" id="lugar" aria-labelledby="t-lugar">
       <div class="act-stage">
-        <div class="cue cue-hero">
-          <p class="kicker">SET77 Solar Engine™ <span>experiência demonstrativa</span></p>
-          <h1 id="t-lugar" class="display"><span class="ln">A energia tem</span> <span class="ln">uma <em>arquitetura.</em></span></h1>
-          <p class="lead">Do telhado de um galpão à cidade e ao campo: atravesse, inspecione e configure uma rede viva.</p>
-          <a href="#superficie" class="btn btn-primary" data-load-scene>Explorar</a>
+        <div class="cue cue-hero" data-hero-copy>
+          <h1 id="t-lugar" class="display hero-headline" aria-label="A energia tem uma arquitetura.">
+            <span class="ln hero-line hero-line-first">A energia tem</span>
+            <span class="ln hero-line hero-line-second">uma <em>arquitetura.</em></span>
+          </h1>
+          <p class="hero-strap" data-i18n="hero.support">Do telhado ao território.</p>
         </div>
-        <p class="footnote">Cena 3D autoral · lugares genéricos · dados ilustrativos</p>
       </div>
     </section>
 
