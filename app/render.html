@@ -24,9 +24,10 @@ if (q.get('T') !== null) {
   const T = +q.get('T'); const rig = createCameraRig(); const pose = { eye: new THREE.Vector3(), target: new THREE.Vector3(), lens: 35 };
   stage.setMode('film'); stage.setExplode(Math.min(1, Math.max(0, T - 2))); stage.setHourFast(q.get('hour') ? +q.get('hour') : hourAt(T));
   if (T < 1.05) stage.setHeroLettering(letteringPose(heroFrameAt(T)));
+  if (q.get('lc')) stage.setLetteringColor('#' + q.get('lc'));
   const f = flowAt(T); stage.setFlow(f.visible); stage.setFlowStep(f.step); stage.setCityWave(q.get('wave') ? +q.get('wave') : cityWaveAt(T));
   window.__film = () => { rig.sample(T, innerWidth / innerHeight, pose); stage.setFilmPose(pose.eye, pose.target, pose.lens); };
 }
-setTimeout(() => { window.__film?.(); if (q.get('fov')) { stage.camera.fov = +q.get('fov'); stage.camera.updateProjectionMatrix(); } stage.renderNow(); window.__stats = stage.stats(); window.__ready = true; }, 400);
+setTimeout(() => { window.__film?.(); if (q.get('fov')) { stage.camera.fov = +q.get('fov'); stage.camera.updateProjectionMatrix(); } stage.renderNow(); window.__stats = { ...stage.stats(), letter: stage.letteringInfo() }; window.__ready = true; }, 400);
 window.stage = stage;
 </script></body></html>

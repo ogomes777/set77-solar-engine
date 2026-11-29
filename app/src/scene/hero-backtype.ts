@@ -15,22 +15,22 @@ import { LETTERING as L } from '../experience/hero-lettering-plan.ts';
 
 export interface BacktypeFrame { visible: boolean; base: number; scale: number; hollow?: number }
 
-/** Desenha o texto com métricas reais da fonte; devolve canvas justo ao texto e a razão altura/largura. */
+/** Desenha as linhas (centralizadas, empilhadas) com métricas reais da fonte; canvas justo ao bloco e razão altura/largura. */
 function drawLettering(outline = false): { canvas: HTMLCanvasElement; aspect: number } {
-  const px = 420; // corpo alto o bastante para ~1 texel por pixel de tela no maior enquadramento + mipmaps
+  const px = 520; // ~1 texel por pixel de tela no maior enquadramento + mipmaps
   const font = `${L.fontWeight} ${px}px ${L.fontFamily}, Manrope, sans-serif`;
-  const probe = document.createElement('canvas').getContext('2d')!;
-  probe.font = font; (probe as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${L.tracking * px}px`;
-  const m = probe.measureText(L.text);
+  const setup = (g: CanvasRenderingContext2D) => { g.font = font; (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${L.tracking * px}px`; g.fontKerning = 'normal'; };
+  const probe = document.createElement('canvas').getContext('2d')!; setup(probe);
+  const ms = L.lines.map((t) => probe.measureText(t));
+  const cap = Math.ceil(Math.max(...ms.map((m) => m.actualBoundingBoxAscent)));
+  const lead = Math.round(cap * L.leading); // distância entre linhas de base
   const pad = Math.round(px * (0.06 + L.stroke));
-  const asc = Math.ceil(m.actualBoundingBoxAscent), desc = Math.ceil(Math.max(0, m.actualBoundingBoxDescent));
-  const w = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) + pad * 2, h = asc + desc + pad * 2;
+  const widths = ms.map((m) => m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+  const w = Math.ceil(Math.max(...widths)) + pad * 2, h = cap + lead * (L.lines.length - 1) + pad * 2;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d')!;
-  g.font = font; (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${L.tracking * px}px`;
-  g.fontKerning = 'normal'; g.textBaseline = 'alphabetic'; g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff';
-  if (outline) { g.lineJoin = 'miter'; g.lineWidth = px * L.stroke; g.strokeText(L.text, pad + m.actualBoundingBoxLeft, pad + asc); }
-  else g.fillText(L.text, pad + m.actualBoundingBoxLeft, pad + asc);
+  const g = c.getContext('2d')!; setup(g);
+  g.textBaseline = 'alphabetic'; g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineJoin = 'miter'; g.lineWidth = px * L.stroke;
+  L.lines.forEach((t, i) => { const x = (w - widths[i]) / 2 + ms[i].actualBoundingBoxLeft, y = pad + cap + lead * i; if (outline) g.strokeText(t, x, y); else g.fillText(t, x, y); });
   return { canvas: c, aspect: h / w };
 }
 
@@ -39,8 +39,8 @@ export function createHeroBacktype() {
   group.name = 'set77_solar_architectural_lettering';
   group.position.set(L.centerX, L.baseHidden, L.z); // plano XY, de frente para o sul: paralelo à fachada longa
   group.visible = false;
-  // latão escovado: PBR metálico iluminado pelo mesmo sol e ambiente da cena (não é cor chapada)
-  const metal = () => new THREE.MeshStandardMaterial({ color: new THREE.Color(L.color), metalness: L.metalness, roughness: L.roughness, envMapIntensity: 2.2, emissive: new THREE.Color(L.glow), emissiveIntensity: 1, transparent: false, alphaTest: 0.5, alphaToCoverage: true, depthTest: true, depthWrite: true, side: THREE.FrontSide, fog: true });
+  // cor luminosa limpa (sem tone mapping): verde solar, céu ou luz do sol — sem gradiente, sem metal fosco
+  const metal = () => new THREE.MeshBasicMaterial({ color: new THREE.Color(L.color), toneMapped: false, transparent: false, alphaTest: 0.5, alphaToCoverage: true, depthTest: true, depthWrite: true, side: THREE.FrontSide, fog: true });
   const mat = metal();
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   mesh.name = 'solar_energy_lettering';
@@ -69,7 +69,7 @@ export function createHeroBacktype() {
   }
   // nunca desenhar com fonte de fallback: aguarda a Manrope Variable real
   const spec = `${L.fontWeight} 64px ${L.fontFamily}`;
-  if (typeof document !== 'undefined' && document.fonts?.load) document.fonts.load(spec, L.text).then(build, build); else build();
+  if (typeof document !== 'undefined' && document.fonts?.load) document.fonts.load(spec, L.lines.join(' ')).then(build, build); else build();
 
   function apply() {
     group.visible = ready && mode === 'film' && last.visible;
@@ -87,6 +87,8 @@ export function createHeroBacktype() {
     get ready() { return ready; },
     setFrame(f: BacktypeFrame) { last = f; apply(); },
     setMode(m: 'film' | 'inspect') { mode = m; apply(); },
+    /** QA/direção de arte: troca a cor sem reconstruir */
+    setColor(hex: string) { mat.color.set(hex); outMat.color.set(hex); },
     /** QA: posição e escala correntes (mundo) */
     info() { return { visible: group.visible, hollow: +(last.hollow ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
     dispose() { disposed = true; mesh.geometry.dispose(); mat.dispose(); outMat.dispose(); tex?.dispose(); outTex?.dispose(); },

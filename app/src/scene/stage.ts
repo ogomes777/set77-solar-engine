@@ -330,6 +330,7 @@ export function createStage(opts: StageOptions) {
     /** Letreiro “SOLAR ENERGY”: linha de base e escala no mundo (oclusão real pelo galpão; ver hero-backtype.ts). */
     setHeroLettering(f: { visible: boolean; base: number; scale: number }) { heroBackdrop.setFrame(f); invalidate(); },
     letteringInfo() { return heroBackdrop.info(); },
+    setLetteringColor(hex: string) { heroBackdrop.setColor(hex); invalidate(); },
     /** Luz solar levemente mais quente e dirigida no hero, sem alterar a energia física. */
     setHeroSunAccent(amount: number) {
       const k = THREE.MathUtils.clamp(amount, 0, 1);

@@ -57,7 +57,7 @@ test('largura proporcional ao galpão e plano paralelo ao eixo longo (base herda
   assert.ok(!/#c6e99b|#ebf8d1|gradient/i.test(L.color) && L.fontWeight >= 500 && L.fontWeight <= 800, 'cor única, sem gradiente verde-amarelado');
 });
 test('subida e recolhimento monotônicos, escala discreta, determinístico e reversível', () => {
-  let prev = -1; for (let T = .74; T <= .86; T += .002) { const b = letteringPose(heroFrameAt(T)).base; assert.ok(b >= prev - 1e-9); prev = b; }
+  let prev = -Infinity; for (let T = .74; T <= .86; T += .002) { const b = letteringPose(heroFrameAt(T)).base; assert.ok(b >= prev - 1e-9); prev = b; }
   prev = 1e9; for (let T = .895; T <= .968; T += .002) { const b = letteringPose(heroFrameAt(T)).base; assert.ok(b <= prev + 1e-9); prev = b; }
   for (const T of [0, .14, .43, .61, .77, .94, 1]) { assert.deepEqual(heroFrameAt(T), heroFrameAt(T)); for (const v of Object.values(heroFrameAt(T))) assert.ok(v >= 0 && v <= 1); }
   const s = letteringPose(heroFrameAt(.95)).scale; assert.ok(s >= L.scaleFrom && s <= L.scaleTo && L.scaleTo / L.scaleFrom < 1.1);

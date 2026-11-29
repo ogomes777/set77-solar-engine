@@ -14,19 +14,24 @@
 export const WAREHOUSE = Object.freeze({ x0: -27, x1: 27, z0: -21, z1: 5, eave: 9, ridge: 10.3, ridgeZ: -8, office: { x0: 27, x1: 37, z0: -15, z1: -1, h: 8 } });
 export const LETTERING = Object.freeze({
   text: 'SOLAR ENERGY',
+  /** pedido do usuário (29/11): “bem maior” — duas linhas empilhadas dobram a altura sem passar da largura do galpão */
+  lines: ['SOLAR', 'ENERGY'] as readonly string[],
+  /** distância entre linhas de base em múltiplos da altura de caixa-alta */
+  leading: 1.16,
   z: -23,
   /** centro e largura no mundo: dentro do corpo do galpão (x −27…27) mesmo com o ganho de escala — a quina NE
    *  (x > 27, onde o escritório não alcança z = −23) deixaria a ponta direita visível antes da hora. */
   centerX: -2,
-  width: 53,
+  width: 50,
   /** linha de base: oculta (atrás do telhado) → pico → oculta. Altura de caixa-alta deriva da fonte (~6 m). */
-  baseHidden: 0.4,
-  basePeak: 8.0,
+  baseHidden: -24,
+  basePeak: 7.4,
   /** ganho de escala discreto durante a passagem */
   scaleFrom: 0.985,
   scaleTo: 1.015,
   /** pedido do usuário (29/11): sem branco, “muito prêmio” — latão/champanhe metálico (reflete céu e sol, sem gradiente pintado) */
-  color: '#D6A24A',
+  /** pedido do usuário (29/11): sem dourado; verde (alternativas avaliadas: céu, sol) */
+  color: '#B8E07C',
   metalness: 0.9,
   roughness: 0.28,
   /** luz própria discreta: mantém o champanhe rico na face voltada para o sul (contraluz da tarde) */
@@ -35,7 +40,7 @@ export const LETTERING = Object.freeze({
   fontWeight: 800,
   fontFamily: '"Manrope Variable"',
   /** razão altura/largura do texto renderizado (caixa-alta + respiro), medida no navegador — usada nos testes de oclusão */
-  aspect: 0.1321,
+  aspect: 0.4075,
   /** tracking editorial levemente negativo (em) */
   tracking: -0.022,
   /** espessura do contorno da fase vazada (fração do corpo da fonte) */

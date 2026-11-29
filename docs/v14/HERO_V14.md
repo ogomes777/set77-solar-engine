@@ -21,8 +21,9 @@ Base: `873d0d0` (V1.3, tag local `baseline-v1.3`). Branch: `claude/solar-v14-her
   sobe até o pico (0,835), vira **contorno vazado** (0,855–0,90, pedido do usuário), cresce 3% e afunda atrás do volume até
   ficar oculto (0,968); some antes do ato 01.
 - **Tipografia e cor (pedidos do usuário em 29/11 durante a execução)**: Manrope Variable **800** real (desenhada só após
-  `document.fonts.load`), tracking −0,022 em; **dourado-champanhe metálico** (PBR: metal 0,9, rugosidade 0,28, luz própria
-  discreta) iluminado pelo mesmo sol/ambiente da cena — sem gradiente pintado. Observação honesta: o pacote V1.4 recomendava
+  `document.fonts.load`), tracking −0,022 em, **duas linhas empilhadas** (SOLAR / ENERGY, bloco 50 × 20,4 m) para ficar “bem maior”
+  sem passar da largura do galpão; **verde solar luminoso** sólido (`#B8E07C`, sem gradiente). Dourado metálico foi testado e
+  reprovado pelo usuário; alternativas renderizadas: céu `#9FD3F0` e sol `#FFC870` (`stage.setLetteringColor`). Observação honesta: o pacote V1.4 recomendava
   peso 500–650 e marfim; o usuário pediu explicitamente fonte “mais grossa ainda” e “sem ser branco, muito prêmio”.
 - **Headline PT** movida para o espaço negativo do céu (nunca sobre o galpão), escala 5,5vw, véu só junto do texto.
 
