@@ -16,7 +16,7 @@ import { LETTERING as L, SOLAR_LIGHT_SPECTRUM } from '../experience/hero-letteri
 import { createLetterBurstMaterial } from './hero-letter-burst.ts';
 import { SOLAR_BURST_COLORS as SOLAR } from '../experience/solar-burst-colors.ts';
 
-export interface BacktypeFrame { visible: boolean; base: number; scale: number; hollow?: number; organic?: number; charge?: number; burst?: number; shock?: number }
+export interface BacktypeFrame { visible: boolean; base: number; scale: number; hollow?: number; organic?: number; charge?: number; burst?: number; shock?: number; gold?: number }
 
 /** Desenha as linhas (centralizadas, empilhadas) com métricas reais da fonte; canvas justo ao bloco e razão altura/largura. */
 function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
@@ -49,6 +49,17 @@ export function createHeroBacktype() {
   // Branco neutro no material: a textura sRGB carrega o degradê real da luz solar.
   const metal = () => new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff'), toneMapped: false, transparent: false, alphaTest: 0.5, alphaToCoverage: true, depthTest: true, depthWrite: true, side: THREE.FrontSide, fog: true });
   const mat = metal();
+  // Um único draw call tipográfico: Three decodifica a textura sRGB e
+  // mistura o branco com o espectro amarelo pelo scroll (sem recriar Canvas).
+  const solarBlend = { value: 0 };
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSolarBlend = solarBlend;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float uSolarBlend;\nvoid main() {')
+      .replace('#include <map_fragment>',
+        '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, clamp(uSolarBlend, 0.0, 1.0));');
+  };
+  mat.customProgramCacheKey = () => 'set77-solar-white-to-yellow-v22';
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   mesh.name = 'solar_energy_lettering';
   // Halo em torno da tipografia (não nas placas): um plano físico, atrás dos glifos.
@@ -92,14 +103,15 @@ export function createHeroBacktype() {
     const charge = Math.max(0, Math.min(1, last.charge ?? 0));
     const burst = Math.max(0, Math.min(1, last.burst ?? 0));
     const shock = Math.max(0, Math.min(1, last.shock ?? 0));
+    solarBlend.value = Math.max(0, Math.min(1, last.gold ?? 0));
     burstMesh.visible = charge > .012 || burst > .012;
     burstMat.uniforms.uCharge.value = charge;
     burstMat.uniforms.uBurst.value = burst;
     burstMat.uniforms.uShock.value = shock;
     // Mínimo reflexo solar nas letras; preservar o marfim como cor dominante.
     mat.color.copy(mineralColor)
-      .lerp(warmGoldColor, Math.min(.18, charge * .04 + burst * .13))
-      .lerp(sunHotspotColor, Math.min(.12, burst * .11));
+      .lerp(warmGoldColor, Math.min(.10, charge * .025 + burst * .075))
+      .lerp(sunHotspotColor, Math.min(.08, burst * .07));
   }
   return {
     group,
@@ -109,7 +121,7 @@ export function createHeroBacktype() {
     /** QA/direção de arte: troca a cor sem reconstruir */
     setColor(hex: string) { mineralColor.set(hex); mat.color.copy(mineralColor); },
     /** QA: posição e escala correntes (mundo) */
-    info() { return { visible: group.visible, hollow: 0, organic: 0, charge: +(last.charge ?? 0).toFixed(3), burst: +(last.burst ?? 0).toFixed(3), shock: +(last.shock ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
+    info() { return { visible: group.visible, hollow: 0, organic: 0, gold: +solarBlend.value.toFixed(3), charge: +(last.charge ?? 0).toFixed(3), burst: +(last.burst ?? 0).toFixed(3), shock: +(last.shock ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
     dispose() { disposed = true; mesh.geometry.dispose(); mat.dispose(); burstMat.dispose(); tex?.dispose(); },
   };
 }

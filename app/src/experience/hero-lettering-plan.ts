@@ -11,15 +11,15 @@
  * as que ficam atrás (quebra-vento em z ≈ −48) são cobertas pelas letras opacas.
  * Medido em qa/hero-geometry.ts (projeção pelas câmeras do filme, T 0,74–0,97, 16:10 e 390×844).
  */
-/** Editorial light spectrum shared by the WebGL letter texture and QA tests.
- * An optical gradient, NOT a metallic yellow overlay.
- */ 
+/** Espectro de luz solar: branco óptico → amarelo luminoso → ouro-amarelo.
+ * Gradiente na própria textura das letras, sem metal bege ou neon.
+ */
 export const SOLAR_LIGHT_SPECTRUM = [
-  { position: 0, color: '#FFF9ED' },
-  { position: 0.24, color: '#FFF0CC' },
-  { position: 0.54, color: '#EFC87F' },
-  { position: 0.78, color: '#CC9856' },
-  { position: 1, color: '#F1D6A3' },
+  { position: 0, color: '#FFFFFF' },
+  { position: 0.16, color: '#FFFDF5' },
+  { position: 0.42, color: '#FFF39A' },
+  { position: 0.67, color: '#FFE25B' },
+  { position: 1, color: '#F5C342' },
 ] as const;
 
 export const WAREHOUSE = Object.freeze({ x0: -27, x1: 27, z0: -21, z1: 5, eave: 9, ridge: 10.3, ridgeZ: -8, office: { x0: 27, x1: 37, z0: -15, z1: -1, h: 8 } });
