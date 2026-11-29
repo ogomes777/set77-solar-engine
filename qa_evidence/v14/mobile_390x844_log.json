@@ -1,0 +1,280 @@
+{
+ "errs": [
+  "warning [.WebGL-0x3d5c003bfa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x3d5c003bfa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x3d5c003bfa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x3d5c003bfa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "fonts": {
+  "manrope600": true,
+  "serif": true
+ },
+ "log": [
+  {
+   "tag": "ida",
+   "T": 0,
+   "hero": {
+    "exit": "1.000",
+    "first": "0.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": false,
+    "hollow": 0,
+    "ready": true,
+    "base": -24,
+    "scale": 1,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 0.2,
+   "hero": {
+    "exit": "1.000",
+    "first": "0.791",
+    "back": ""
+   },
+   "lettering": {
+    "visible": false,
+    "hollow": 0,
+    "ready": true,
+    "base": -24,
+    "scale": 1,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 0.42,
+   "hero": {
+    "exit": "1.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": false,
+    "hollow": 0,
+    "ready": true,
+    "base": -24,
+    "scale": 1,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 0.59,
+   "hero": {
+    "exit": "1.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": false,
+    "hollow": 0,
+    "ready": true,
+    "base": -24,
+    "scale": 1,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 0.7,
+   "hero": {
+    "exit": "0.153",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": false,
+    "hollow": 0,
+    "ready": true,
+    "base": -24,
+    "scale": 1,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 0.8,
+   "hero": {
+    "exit": "0.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": true,
+    "hollow": 0,
+    "ready": true,
+    "base": -2.246,
+    "scale": 0.9884,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 0.86,
+   "hero": {
+    "exit": "0.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": true,
+    "hollow": 0.033,
+    "ready": true,
+    "base": 7.4,
+    "scale": 1.0012,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 0.9,
+   "hero": {
+    "exit": "0.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": true,
+    "hollow": 1,
+    "ready": true,
+    "base": 6.919,
+    "scale": 1.0099,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 0.95,
+   "hero": {
+    "exit": "0.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": true,
+    "hollow": 1,
+    "ready": true,
+    "base": -19.13,
+    "scale": 1.015,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 0.97,
+   "hero": {
+    "exit": "0.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": true,
+    "hollow": 1,
+    "ready": true,
+    "base": -24,
+    "scale": 1.015,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "ida",
+   "T": 1.05,
+   "hero": {
+    "exit": "0.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": false,
+    "hollow": 1,
+    "ready": true,
+    "base": -24,
+    "scale": 1.015,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "volta",
+   "T": 0.95,
+   "hero": {
+    "exit": "0.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": true,
+    "hollow": 1,
+    "ready": true,
+    "base": -19.13,
+    "scale": 1.015,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "volta",
+   "T": 0.55,
+   "hero": {
+    "exit": "1.000",
+    "first": "1.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": false,
+    "hollow": 0,
+    "ready": true,
+    "base": -19.13,
+    "scale": 1.015,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  },
+  {
+   "tag": "volta",
+   "T": 0,
+   "hero": {
+    "exit": "1.000",
+    "first": "0.000",
+    "back": ""
+   },
+   "lettering": {
+    "visible": false,
+    "hollow": 0,
+    "ready": true,
+    "base": -19.13,
+    "scale": 1.015,
+    "z": -23,
+    "width": 50,
+    "height": 23.051
+   }
+  }
+ ]
+}
