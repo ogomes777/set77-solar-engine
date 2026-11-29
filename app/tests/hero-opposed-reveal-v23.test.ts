@@ -64,7 +64,7 @@ test('saturação premium usa material único com uniforme quente e degradê de 
     "vMapUv.x",
     "solarHeat.value = Math.max(0, Math.min(1, last.heat ?? 0))",
   ])assert.ok(shader.includes(token),token);
-  assert.ok(shader.includes('group.add(mesh, burstMesh)'));
+  assert.ok(shader.includes('group.add(...depthLayers, mesh, burstMesh, solarFlare)'));
   assert.ok(shader.includes('depthTest: true, depthWrite: true'));
   assert.ok(!shader.includes('createOrganicLetteringMaterial'));
 });
