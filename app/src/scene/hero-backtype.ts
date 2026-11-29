@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { LETTERING as L } from '../experience/hero-lettering-plan.ts';
 import { buildOrganicLetteringTexture, createOrganicLetteringMaterial } from './hero-organic-texture.ts';
 import { createLetterBurstMaterial } from './hero-letter-burst.ts';
+import { SOLAR_BURST_COLORS as SOLAR } from '../experience/solar-burst-colors.ts';
 
 export interface BacktypeFrame { visible: boolean; base: number; scale: number; hollow?: number; organic?: number; charge?: number; burst?: number; shock?: number }
 
@@ -60,8 +61,9 @@ export function createHeroBacktype() {
   burstMesh.position.z = 0.035;
   burstMesh.visible = false;
   group.add(mesh, organicMesh, burstMesh);
-  let mineralColor = new THREE.Color(L.color);
-  const flashColor = new THREE.Color('#fffbe7');
+  const mineralColor = new THREE.Color(L.color);
+  const warmGoldColor = new THREE.Color(SOLAR.gold);
+  const sunHotspotColor = new THREE.Color(SOLAR.hotspot);
   let organicTex: THREE.CanvasTexture | null = null;
   let tex: THREE.CanvasTexture | null = null; let ready = false; let disposed = false;
   let last: BacktypeFrame = { visible: false, base: L.baseHidden, scale: 1 }; let mode: 'film' | 'inspect' = 'film';
@@ -109,7 +111,11 @@ export function createHeroBacktype() {
     burstMat.uniforms.uBurst.value = burst;
     burstMat.uniforms.uShock.value = shock;
     // As letras também participam do clímax, em vez de uma onda solta no céu.
-    mat.color.copy(mineralColor).lerp(flashColor, Math.min(0.9, charge * 0.15 + burst * 0.72));
+    // O texto inteiro retém a cor mineral antes do clímax; no ápice ganha
+    // reflexo dourado e um núcleo branco-quente, preservando as raízes verdes.
+    mat.color.copy(mineralColor)
+      .lerp(warmGoldColor, Math.min(.66, charge * .17 + burst * .52))
+      .lerp(sunHotspotColor, Math.min(.48, burst * .46));
   }
   return {
     group,
