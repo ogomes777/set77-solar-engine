@@ -37,9 +37,9 @@ test('espectro solar em marfim e dourado sem verde/ciano',()=>{
 test('interface dourado e grafite com contraste adequado',()=>{
  assert.match(css,/--ink:\s*#15120e/i);
  assert.match(css,/--text:\s*#f8f1e5/i);
- assert.match(css,/--lime:\s*#e8c889/i);
- assert.match(css,/--ac:\s*#cfa05b/i);
- assert.ok(contrast('#E8C889','#15120E')>=7);
+ assert.match(css,/--lime:\s*#ffd447/i);
+ assert.match(css,/--ac:\s*#eebc3b/i);
+ assert.ok(contrast('#FFD447','#15120E')>=7);
  assert.ok(contrast('#F8F1E5','#15120E')>=7);
 });
 
@@ -61,7 +61,7 @@ test('hero possui degradê com fade para outline e acessibilidade',()=>{
  assert.match(css,/\.act-0 \.hero-line em/);
  assert.match(css,/background-clip:\s*text/);
  assert.match(css,/--solar-glow:/);
- assert.match(css,/rgb\(255 249 237 \/ calc\(1 - var\(--hero-outline\)\)\)/);
+ assert.match(css,/rgb\(255 255 255 \/ calc\(1 - var\(--hero-outline\)\)\)/);
  assert.match(css,/prefers-contrast: more/);
  assert.match(css,/prefers-reduced-motion: reduce/);
 });
@@ -82,6 +82,6 @@ test('abertura limpa e sequência da arquitetura são preservadas',()=>{
 
 test('favicon acompanha a paleta dourada',()=>{
  const favicon=read('../public/favicon.svg');
- assert.ok(favicon.includes('#e8c889'));
+ assert.ok(favicon.includes('#ffd447'));
  assert.ok(!favicon.includes('#c9eb88'));
 });
