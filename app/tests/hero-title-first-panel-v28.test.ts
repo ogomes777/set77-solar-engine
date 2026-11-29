@@ -39,10 +39,14 @@ test('único módulo sobe junto ao letreiro, paira e some com ele antes do capí
   }
   assert.ok(film.includes('stage.setHeroPreviewLift(heroPanelFloatAt('));
   assert.ok(stage.includes('const h = world.macro;'));
-  assert.ok(stage.includes('h.lifter.position.set(-11.2 * v'));
-  assert.ok(stage.includes('h.lifter.scale.setScalar(1 + 2.1 * v'));
-  assert.ok(stage.includes('h.lifter.rotation.set('));
+  assert.ok(stage.includes('h.lifter.position.set(motion.x'));
+  assert.ok(stage.includes('h.lifter.scale.setScalar(motion.scale'));
+  assert.ok(stage.includes('h.lifter.rotation.set(motion.pitch, motion.yaw, motion.roll'));
   assert.ok(stage.includes('for (const [k, obj] of Object.entries(h.layers))'));
+  assert.ok(stage.includes('heroPanelMotionAt(v, (now - t0) / 1000)'));
+  assert.ok(stage.includes('cells.clearcoatRoughness ='));
+  assert.ok(stage.includes('cells.envMapIntensity ='));
+
   assert.ok(!stage.includes('cloneHeroModule'));
 });
 
