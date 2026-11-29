@@ -16,7 +16,7 @@ import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
 import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
-import { heroFrameAt, letteringPose } from '../experience/hero-editorial.ts';
+import { heroFrameAt, heroPanelFloatAt, letteringPose } from '../experience/hero-editorial.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
 
@@ -88,7 +88,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       '--hero-first': h.first, '--hero-second': h.second,
       '--hero-note': h.note, '--hero-outline': h.outline,
       '--hero-exit': h.exit,
-      '--hero-mobile-hide': opts.reducedMotion ? 0 : ramp(f.T, .68, .81),
+      '--hero-mobile-hide': opts.reducedMotion ? 0 : ramp(f.T, .58, .72),
     };
     for (const [key, value] of Object.entries(props)) {
       heroCopy.style.setProperty(key, value.toFixed(3));
@@ -137,6 +137,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const hero = heroFrameAt(f.T, opts.reducedMotion);
     stage.setHeroLettering(letteringPose(hero));
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
+    stage.setHeroPreviewLift(heroPanelFloatAt(f.T, opts.reducedMotion));
     stage.setHourFast(hourAt(f.ts));
     stage.setHeroSunAccent(f.act === 0 && !opts.reducedMotion ? hero.warmth : 0);
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
