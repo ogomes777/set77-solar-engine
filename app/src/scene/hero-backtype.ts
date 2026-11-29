@@ -62,8 +62,8 @@ export function createHeroBacktype() {
   // mistura o branco com o espectro amarelo pelo scroll (sem recriar Canvas).
   const solarBlend = { value: 0 };
   const solarHeat = { value: 0 };
-  const solarLemon = { value: new THREE.Color('#FFEC48') };
-  const solarGold = { value: new THREE.Color('#FFD21F') };
+  const solarLemon = { value: new THREE.Color('#FFF2A7') };
+  const solarGold = { value: new THREE.Color('#FFD53F') };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSolarBlend = solarBlend;
     shader.uniforms.uSolarHeat = solarHeat;
@@ -83,7 +83,7 @@ export function createHeroBacktype() {
         // O calor cresce ANTES do flash, mantendo o gradiente real da tipografia.
         'float preBurstHeat = clamp(uSolarHeat, 0.0, 1.0);',
         'vec3 hotSpectrum = mix(uSolarLemon, uSolarGold, smoothstep(0.12, 0.92, vMapUv.x));',
-        'diffuseColor.rgb = mix(diffuseColor.rgb, hotSpectrum, preBurstHeat * 0.60);',
+        'diffuseColor.rgb = mix(diffuseColor.rgb, hotSpectrum, preBurstHeat * 0.28);',
       ].join('\n'));
   };
   mat.customProgramCacheKey = () => 'set77-solar-golden-climax-v23';
