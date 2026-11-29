@@ -63,6 +63,57 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const cues = ACTS.map((a) => $(`[data-act="${a.index}"] .cue`));
   const stages = ACTS.map((a) => $(`[data-act="${a.index}"] .act-stage`));
   const heroCopy = $('[data-hero-copy]');
+  // Região transparente segue a projeção do módulo 3D; o restante da página mantém o scroll.
+  const panelHit=document.createElement('div');
+  panelHit.className='hero-panel-hit'; panelHit.hidden=true; panelHit.dataset.heroPanelHit='';
+  panelHit.setAttribute('role','button');panelHit.tabIndex=0;
+  panelHit.setAttribute('aria-label','Placa solar interativa: arraste para inclinar; solte para flutuar.');
+  document.body.append(panelHit);
+  let dragId:number|null=null,dragStartX=0,dragStartY=0;
+  const updatePanelHit=(p:{x:number;y:number;width:number;height:number;visible:boolean})=>{
+    const show=p.visible&&!inspecting&&!liteMode&&!opts.reducedMotion;
+    panelHit.hidden=!show;
+    if(!show){stage?.setHeroPanelPointer(0,0,false);return;}
+    panelHit.style.left=p.x.toFixed(1)+'px';panelHit.style.top=p.y.toFixed(1)+'px';
+    panelHit.style.width=p.width.toFixed(1)+'px';panelHit.style.height=p.height.toFixed(1)+'px';
+  };
+  const movePanel=(e:PointerEvent)=>{
+    if(!stage||panelHit.hidden)return;
+    const r=panelHit.getBoundingClientRect();
+    const dragging=dragId===e.pointerId;
+    const x=dragging?(e.clientX-dragStartX)/Math.max(90,r.width*.6):((e.clientX-r.left)/r.width-.5)*2;
+    const y=dragging?(e.clientY-dragStartY)/Math.max(90,r.height*.6):((e.clientY-r.top)/r.height-.5)*2;
+    stage.setHeroPanelPointer(x,y,true);
+  };
+  panelHit.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')movePanel(e);});
+  panelHit.addEventListener('pointermove',e=>{
+    if(dragId===e.pointerId||e.pointerType==='mouse')movePanel(e);
+    if(dragId===e.pointerId&&e.cancelable)e.preventDefault();
+  });
+  panelHit.addEventListener('pointerdown',e=>{
+    if(!stage||panelHit.hidden||!e.isPrimary)return;
+    dragId=e.pointerId;dragStartX=e.clientX;dragStartY=e.clientY;
+    panelHit.setPointerCapture(e.pointerId);movePanel(e);e.preventDefault();e.stopPropagation();
+  });
+  const releasePanel=(e:PointerEvent)=>{
+    if(dragId!==e.pointerId)return;
+    dragId=null;
+    if(panelHit.hasPointerCapture(e.pointerId))panelHit.releasePointerCapture(e.pointerId);
+    stage?.setHeroPanelPointer(0,0,false);e.stopPropagation();
+  };
+  panelHit.addEventListener('pointerup',releasePanel);
+  panelHit.addEventListener('pointercancel',releasePanel);
+  panelHit.addEventListener('lostpointercapture',()=>{dragId=null;stage?.setHeroPanelPointer(0,0,false);});
+  panelHit.addEventListener('pointerleave',()=>{if(dragId===null)stage?.setHeroPanelPointer(0,0,false);});
+  panelHit.addEventListener('click',e=>e.stopPropagation());
+  panelHit.addEventListener('keydown',e=>{
+    if(!stage||panelHit.hidden)return;
+    const x=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+    const y=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;
+    if(!x&&!y)return;
+    stage.setHeroPanelPointer(x,y,true);e.preventDefault();
+  });
+  panelHit.addEventListener('keyup',()=>stage?.setHeroPanelPointer(0,0,false));
   const pathSteps = $$('[data-path-step]');
   const layerItems = $$('[data-layer]');
   const callout = $('[data-layer-callout]');
@@ -330,7 +381,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   };
   addEventListener('pointermove', cityPtr, { passive: true }); addEventListener('pointerdown', cityPtr, { passive: true });
   // clique direto num lugar do filme (casa, estádio, carport, posto, usina, curral, galpão) → mesma exploração completa
-  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect]');
+  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit]');
   let hoverT = 0;
   addEventListener('pointermove', (e) => {
     if (!stage || inspecting || liteMode || e.pointerType !== 'mouse' || performance.now() - hoverT < 120) return; hoverT = performance.now();
@@ -367,7 +418,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
           rig = createCameraRig();
           stage = createStage({
             canvas, quality: (params.get('q') as 'high' | 'low') || detectQuality(), reducedMotion: opts.reducedMotion, hour: hourAt(director.frame.ts),
-            onProject, onPick: (id) => { if (inspecting) select(id); },
+            onProject, onHeroPanelProject: updatePanelHit, onPick: (id) => { if (inspecting) select(id); },
             onContextLost: () => enterLite('contexto WebGL perdido · imagens da mesma cena'),
             onFirstFrame: () => {
               world.dataset.state = 'live';
