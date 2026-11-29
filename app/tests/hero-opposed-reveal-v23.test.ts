@@ -58,13 +58,13 @@ test('saturação premium usa material único com uniforme quente e degradê de 
     "shader.uniforms.uSolarHeat = solarHeat",
     "shader.uniforms.uSolarLemon = solarLemon",
     "shader.uniforms.uSolarGold = solarGold",
-    "new THREE.Color('#FFF2A7')",
-    "new THREE.Color('#FFD53F')",
-    "preBurstHeat * 0.28",
+    "new THREE.Color('#FFED9A')",
+    "new THREE.Color('#FFD449')",
+    "preBurstHeat * 0.34",
     "vMapUv.x",
     "solarHeat.value = Math.max(0, Math.min(1, last.heat ?? 0))",
   ])assert.ok(shader.includes(token),token);
-  assert.ok(shader.includes('group.add(...depthLayers, mesh, burstMesh, solarFlare)'));
+  assert.ok(shader.includes('group.add(edge, mesh, burstMesh, solarFlare)'));
   assert.ok(shader.includes('depthTest: true, depthWrite: true'));
   assert.ok(!shader.includes('createOrganicLetteringMaterial'));
 });
