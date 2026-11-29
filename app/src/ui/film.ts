@@ -88,7 +88,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       '--hero-first': h.first, '--hero-second': h.second,
       '--hero-note': h.note, '--hero-outline': h.outline,
       '--hero-exit': h.exit,
-      '--hero-mobile-hide': opts.reducedMotion ? 0 : ramp(f.T, .58, .72),
+      '--hero-mobile-hide': opts.reducedMotion ? 0 : ramp(f.T, .91, .99),
     };
     for (const [key, value] of Object.entries(props)) {
       heroCopy.style.setProperty(key, value.toFixed(3));
