@@ -110,7 +110,7 @@ html[data-film-act='5'] .nav::before, html[data-film-act='6'] .nav::before, html
 /* ── atos do filme */
 main { position: relative; z-index: 1; }
 .act { position: relative; }
-.act-0 { height: 210svh; } .act-1 { height: 160svh; } .act-2 { height: 180svh; } .act-3 { height: 240svh; } .act-4 { height: 230svh; } .act-5 { height: 330svh; } .act-6 { height: 280svh; }
+.act-0 { height: 315svh; } .act-1 { height: 160svh; } .act-2 { height: 180svh; } .act-3 { height: 240svh; } .act-4 { height: 230svh; } .act-5 { height: 330svh; } .act-6 { height: 280svh; }
 .act-stage { position: sticky; top: 0; height: 100svh; display: grid; padding: calc(var(--nav-h) + 4vh) var(--gutter) 9vh; pointer-events: none; }
 .act-stage > * { pointer-events: auto; }
 /* com JS, o palco das legendas fica fixo durante todo o ato; o diretor controla --vis e a visibilidade */
@@ -318,7 +318,7 @@ html[data-mode='inspect'] .world-veil { opacity: 0; }
   .nav-links { display: none; }
   .nav-toggle { display: block; }
   .nav-cta { margin-left: auto; padding: 0 16px; }
-  .act-0 { height: 170svh; } .act-1 { height: 140svh; } .act-2 { height: 150svh; } .act-3 { height: 210svh; } .act-4 { height: 200svh; } .act-5 { height: 280svh; } .act-6 { height: 240svh; }
+  .act-0 { height: 255svh; } .act-1 { height: 140svh; } .act-2 { height: 150svh; } .act-3 { height: 210svh; } .act-4 { height: 200svh; } .act-5 { height: 280svh; } .act-6 { height: 240svh; }
   .act-stage { padding-bottom: 7vh; }
   .cue-right { justify-self: start; align-self: end; }
   .act-0 .footnote { display: none; }
