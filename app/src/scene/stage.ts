@@ -73,10 +73,10 @@ export function createStage(opts: StageOptions) {
     uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, glow: { value: 1 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir; uniform float glow; varying vec3 vP;
-      void main(){ vec3 d = normalize(vP); float h = clamp(d.y * 4.2, 0.0, 1.0);
+      void main(){ vec3 d = normalize(vP); float h = clamp(d.y * 3.25, 0.0, 1.0);
         vec3 c = mix(horizon, top, smoothstep(0.0, 1.0, pow(h, 0.65)));
         float s = max(dot(d, normalize(sunDir)), 0.0);
-        c += sunCol * (pow(s, 6.0) * 0.32 + pow(s, 48.0) * 0.55 + pow(s, 900.0) * 2.5) * glow;
+        c += sunCol * (pow(s, 9.0) * 0.19 + pow(s, 72.0) * 0.67 + pow(s, 1500.0) * 2.1) * glow;
         if (d.y < 0.0) c = mix(c, horizon * 0.7, clamp(-d.y * 3.0, 0.0, 1.0));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
@@ -335,20 +335,24 @@ export function createStage(opts: StageOptions) {
     setHeroSunAccent(amount: number) {
       const k = THREE.MathUtils.clamp(amount, 0, 1);
       const L = lightAt(hour);
-      sun.intensity = dir.y > -0.02 ? L.sunI * (1 + .20 * k) : 0;
+      sun.intensity = dir.y > -0.02 ? L.sunI * (1 + .27 * k) : 0;
       sun.color.copy(L.sun).lerp(new THREE.Color('#ffe6ab'), .26 * k);
       // A referência é um pôr do sol cinematográfico: céu azul profundo,
       // horizonte pêssego e reflexos quentes. Essas alterações só existem
       // no ato 0 e são recalculadas a cada quadro, sem alterar a luz dos outros atos.
-      skyMat.uniforms.top.value.copy(L.top).lerp(new THREE.Color('#293b5b'), 0.76 * k);
-      skyMat.uniforms.horizon.value.copy(L.horizon).lerp(new THREE.Color('#ffd1a0'), .70 * k);
-      skyMat.uniforms.sunCol.value.copy(L.sun).lerp(new THREE.Color('#ffe49e'), .46 * k);
-      (scene.fog as THREE.Fog).color.copy(L.horizon).lerp(L.fog, .35).lerp(new THREE.Color('#e2b594'), .22 * k);
+      skyMat.uniforms.top.value.copy(L.top).lerp(new THREE.Color('#21314b'), .66 * k);
+      skyMat.uniforms.horizon.value.copy(L.horizon).lerp(new THREE.Color('#f8bd96'), .58 * k);
+      skyMat.uniforms.sunCol.value.copy(L.sun).lerp(new THREE.Color('#ffdc99'), .68 * k);
+      (scene.fog as THREE.Fog).color.copy(L.horizon).lerp(L.fog, .35).lerp(new THREE.Color('#b58a76'), .32 * k);
       // Clerestório e vidro ganham o brilho refletido da golden hour, sem
       // simular geração elétrica nem acender as luzes artificiais da cidade.
       const clerestory = world.nightMaterials[0];
-      if (clerestory) clerestory.mat.emissiveIntensity = Math.max(clerestory.max * L.night, .15 * k);
-      renderer.toneMappingExposure = L.exposure * 1.55 * (1 + .045 * k);
+      if (clerestory) clerestory.mat.emissiveIntensity = Math.max(clerestory.max * L.night, .34 * k);
+      const dockLamps = world.nightMaterials[1];
+      if (dockLamps) dockLamps.mat.emissiveIntensity = Math.max(dockLamps.max * L.night, .45 * k);
+      const officeGlass = world.nightMaterials[2];
+      if (officeGlass) officeGlass.mat.emissiveIntensity = Math.max(officeGlass.max * L.night, .20 * k);
+      renderer.toneMappingExposure = L.exposure * 1.55 * (1 - .16 * k);
       invalidate();
     },
     setCityBurst(k: number) { if (Math.abs(k - cityBurst) > 1e-3) { cityBurst = k; world.life.uGlow.value = glowBase * (1 + 1.8 * k); invalidate(); } },
