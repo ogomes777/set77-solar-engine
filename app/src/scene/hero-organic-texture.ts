@@ -13,7 +13,7 @@ export function buildOrganicLetteringTexture(letterMask:HTMLCanvasElement):THREE
   canvas.width=letterMask.width;canvas.height=letterMask.height;
   const ctx=canvas.getContext('2d');
   if(!ctx)throw new Error('Canvas2D indisponível para textura orgânica');
-  const w=canvas.width,h=canvas.height,trunk=Math.max(1.8,w*.00145);
+  const w=canvas.width,h=canvas.height,trunk=Math.max(2.8,w*.0058);
 
   // Delicate roots rise from within the shapes of the letters, never from the solar panels.
   for(let j=0;j<21;j++){
@@ -24,8 +24,8 @@ export function buildOrganicLetteringTexture(letterMask:HTMLCanvasElement):THREE
     const mx=x+bend;
     ctx.beginPath();ctx.moveTo(x,y);
     ctx.bezierCurveTo(x+bend*.4,y-span*.25,mx-bend*.3,y-span*.70,mx,y-span);
-    ctx.lineWidth=trunk*(.72+.60*rand(j+5));
-    ctx.strokeStyle=j%4===0?'rgba(137,156,121,.78)':'rgba(48,76,61,.83)';
+    ctx.lineWidth=trunk*(.72+.46*rand(j+5));
+    ctx.strokeStyle=j%4===0?'rgba(137,156,121,.9)':'rgba(48,76,61,.96)';
     ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
     for(let k=0;k<2;k++){
       const side=k%2===0?1:-1;
@@ -33,9 +33,9 @@ export function buildOrganicLetteringTexture(letterMask:HTMLCanvasElement):THREE
       const reach=w*(.012+.009*rand(j*7+k));
       ctx.beginPath();ctx.moveTo(px,py);
       ctx.quadraticCurveTo(px+side*reach*.8,py-span*.03,px+side*reach,py-span*.095);
-      ctx.lineWidth=trunk*.53;ctx.strokeStyle='rgba(48,76,61,.65)';ctx.stroke();
+      ctx.lineWidth=trunk*.38;ctx.strokeStyle='rgba(48,76,61,.9)';ctx.stroke();
       ctx.save();ctx.translate(px+side*reach,py-span*.095);ctx.rotate(side*.64);
-      ctx.beginPath();ctx.ellipse(0,0,Math.max(2.4,w*.0036),Math.max(1.2,w*.00155),0,0,Math.PI*2);
+      ctx.beginPath();ctx.ellipse(0,0,Math.max(4,w*.0073),Math.max(2,w*.0032),0,0,Math.PI*2);
       ctx.fillStyle='rgba(137,156,121,.84)';ctx.fill();ctx.restore();
     }
   }
