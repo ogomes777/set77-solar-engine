@@ -61,7 +61,7 @@ test('subida e recolhimento monotônicos, escala discreta, determinístico e rev
   prev = 1e9; for (let T = .895; T <= .968; T += .002) { const b = letteringPose(heroFrameAt(T)).base; assert.ok(b <= prev + 1e-9); prev = b; }
   for (const T of [0, .14, .43, .61, .77, .94, 1]) { assert.deepEqual(heroFrameAt(T), heroFrameAt(T)); for (const v of Object.values(heroFrameAt(T))) assert.ok(v >= 0 && v <= 1); }
   const s = letteringPose(heroFrameAt(.95)).scale; assert.ok(s >= L.scaleFrom && s <= L.scaleTo && L.scaleTo / L.scaleFrom < 1.1);
-  assert.equal(heroFrameAt(.84).hollow, 0); assert.equal(heroFrameAt(.963).hollow, 1); // hold mineral, crescimento, vazado ao recolher
+  assert.equal(heroFrameAt(.84).hollow, 0); assert.equal(heroFrameAt(.963).hollow, 0); // sem vazado: saída por oclusão arquitetônica
   assert.equal(heroFrameAt(1).backdrop, 0); assert.equal(heroFrameAt(1.05).backdrop, 0);
 });
 test('movimento reduzido: abertura limpa, headline estática após avançar, sem letreiro animado', () => {
