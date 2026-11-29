@@ -3,6 +3,7 @@
  * JS crítico mínimo; o motor 3D é importado depois do LCP (poster próprio do mesmo plano).
  */
 import '@fontsource-variable/manrope/wght.css';
+import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/instrument-serif/latin-400-italic.css';
 import './styles/main.css';
 import { createStore } from './core/store.ts';
