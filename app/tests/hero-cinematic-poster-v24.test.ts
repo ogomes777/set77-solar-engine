@@ -49,7 +49,7 @@ test('A energia tem e uma arquitetura coexistem com SOLAR ENERGY no clímax',()=
  assert.equal(letteringPose(heroFrameAt(1)).visible,false);
 });
 
-test('copy à esquerda é Bodoni Moda editorial, com TEM dourado e arquitetura itálica',()=>{
+test('copy editorial: A energia e uma em Inter Black; tem e arquitetura em Playfair Display amarela',()=>{
  assert.match(read('../src/main.ts'),/@fontsource\/instrument-serif\/latin-400\.css/);
  assert.match(html,/hero-line-first"><span class="story-glow" data-glow="A"/);
  assert.match(html,/class="hero-energy-word story-glow" data-text="energia" data-glow="energia"/);
@@ -57,7 +57,14 @@ test('copy à esquerda é Bodoni Moda editorial, com TEM dourado e arquitetura i
  assert.match(html,/hero-line-second"><span class="story-glow" data-glow="uma"/);
  assert.match(html,/data-glow="arquitetura\." data-glow-index="4"/);
  assert.ok(css.includes('SOLAR CINEMATIC POSTER'));
- assert.match(css,/\.act-0 \.hero-headline, \.act-0 \.hero-strap \{ font-family: var\(--hero-editorial-serif\)/);
+ assert.match(html,/family=Playfair\+Display:ital,wght@1,600/);
+ assert.match(css,/--hero-copy-italic: 'Playfair Display'/);
+ assert.match(css,/\.act-0 \.hero-line-second > span \{/);
+ assert.match(css,/font-weight: 900/);
+ assert.match(css,/\.act-0 \.hero-line-second em/);
+ assert.match(css,/font-weight: 600/);
+ assert.ok(!html.includes('Do telhado ao território.'));
+ assert.ok(!html.includes('class="hero-strap"'));
  assert.match(css,/\.act-0 \.hero-line-first em/);
  assert.match(css,/\.act-0 \.hero-line-second em/);
 });
