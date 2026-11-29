@@ -653,3 +653,9 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .act-0 .cue-hero { opacity: var(--hero-exit); }
 }
+
+/* V2.5 | reference color calibration: warm ivory editorial, precise yellow accents. */
+.act-0 .hero-line { text-shadow: 0 2px 22px rgba(17, 25, 40, .26); }
+.act-0 .hero-line-first, .act-0 .hero-line-second { color: #fff9ee; -webkit-text-fill-color: #fff9ee; }
+.act-0 .hero-line-first em, .act-0 .hero-line-second em { background-image: linear-gradient(115deg, #fff0a6 0%, #ffe16b 44%, #ffd044 100%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.act-0 .hero-strap { color: rgba(255, 246, 231, .96); text-shadow: 0 2px 20px rgba(24, 29, 44, .32); }
