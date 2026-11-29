@@ -17,7 +17,8 @@ test('hero recebe direção de arte no horário real da sequência inicial', () 
 });
 test('SOLAR ENERGY é um volume WebGL real com sombra, bisel e reflexo procedural',()=>{
   assert.match(backtype,/solar_energy_letter_depth/);
-  assert.match(backtype,/depthLayers\.forEach/);
+  assert.match(backtype,/edge\.geometry = mesh\.geometry/);
+  assert.ok(!backtype.includes("'#4a302a'"));
   assert.match(backtype,/solar_energy_worldspace_sun_glint/);
   assert.match(backtype,/new THREE\.ShaderMaterial/);
   assert.match(backtype,/depthTest: true/);
@@ -31,4 +32,5 @@ test('materiais do galpão refletem fisicamente e copa permanece integrada ao mu
   assert.match(world,/new THREE\.IcosahedronGeometry\([\s\S]*?hi \? 2 : 1/);
   assert.match(world,/const leaf = std\(/);
   assert.match(stage,/renderer\.toneMappingExposure = L\.exposure \* 1\.55 \* \(1 - \.16 \* k\)/);
+  assert.match(stage,/mix\(3\.25, 11\.0, heroMood\)/);
 });
