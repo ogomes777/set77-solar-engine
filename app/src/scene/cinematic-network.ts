@@ -32,7 +32,7 @@ export function createCinematicNetwork(quality: Quality, reducedMotion: boolean,
   // A onda acende a malha sem pintar tudo de uma vez.
   const roadMat = (a: THREE.Vector3, b: THREE.Vector3, order: number) => {
     const g = new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 4, 0.13, 4, false);
-    const mat = new THREE.MeshBasicMaterial({ color: '#c7e5b4', transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+    const mat = new THREE.MeshBasicMaterial({ color: '#88d8ff', transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
     const obj = new THREE.Mesh(g, mat); obj.renderOrder = 5; rootCity.add(obj); roads.push({ mat, order });
   };
   CITY_STREETS_X.forEach((x, i) => roadMat(new THREE.Vector3(x, 0.35, CITY.z0), new THREE.Vector3(x, 0.35, CITY.z1), i / Math.max(1, CITY_STREETS_X.length - 1)));
@@ -42,12 +42,12 @@ export function createCinematicNetwork(quality: Quality, reducedMotion: boolean,
   const rings: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; order: number }> = [];
   const haloGeometry = new THREE.RingGeometry(0.995, 1.005, quality === 'high' ? 96 : 48);
   for (let i = 0; i < 4; i++) {
-    const mat = new THREE.MeshBasicMaterial({ color: '#def8ce', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+    const mat = new THREE.MeshBasicMaterial({ color: '#c6f0ff', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
     const mesh = new THREE.Mesh(haloGeometry, mat);
     mesh.rotation.x = -Math.PI / 2; mesh.position.set(-540, 0.38 + i * 0.008, 26); mesh.renderOrder = 5;
     rootCity.add(mesh); rings.push({ mesh, mat, order: i / 4 });
   }
-  const ptrMat = new THREE.MeshBasicMaterial({ color: '#c8f2a8', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+  const ptrMat = new THREE.MeshBasicMaterial({ color: '#b5eaff', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
   const ptrHalo = new THREE.Mesh(haloGeometry, ptrMat);
   ptrHalo.rotation.x = -Math.PI / 2; ptrHalo.position.y = 0.42; ptrHalo.scale.setScalar(22);
   ptrHalo.visible = false; ptrHalo.renderOrder = 6; rootCity.add(ptrHalo);
