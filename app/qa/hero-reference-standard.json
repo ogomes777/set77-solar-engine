@@ -1,0 +1,125 @@
+{
+  "name": "SET77 Solar Engine | Hero reference visual standard",
+  "revision": "2026-11-29",
+  "source": "User-approved 1672 x 941 reference image supplied in ChatGPT conversation. Numerical samples only. No reference image is shipped as a website asset.",
+  "referenceViewport": [
+    1672,
+    941
+  ],
+  "comparisonFrame": "End of act 0 with copy and SOLAR ENERGY visible, before the burst overtakes the lettering",
+  "samplePatches": {
+    "sky_navy_left": {
+      "box": [
+        180,
+        45,
+        380,
+        130
+      ],
+      "rgb": [
+        47,
+        60,
+        86
+      ]
+    },
+    "sky_navy_center": {
+      "box": [
+        610,
+        25,
+        710,
+        90
+      ],
+      "rgb": [
+        55,
+        69,
+        98
+      ]
+    },
+    "sky_navy_right": {
+      "box": [
+        1450,
+        20,
+        1600,
+        85
+      ],
+      "rgb": [
+        65,
+        76,
+        102
+      ]
+    },
+    "sky_left_mid": {
+      "box": [
+        50,
+        395,
+        220,
+        445
+      ],
+      "rgb": [
+        116,
+        113,
+        128
+      ]
+    },
+    "horizon_peach": {
+      "box": [
+        80,
+        490,
+        230,
+        530
+      ],
+      "rgb": [
+        200,
+        163,
+        152
+      ]
+    },
+    "foreground_road": {
+      "box": [
+        50,
+        860,
+        350,
+        900
+      ],
+      "rgb": [
+        88,
+        77,
+        78
+      ]
+    },
+    "warehouse_facade": {
+      "box": [
+        970,
+        680,
+        1110,
+        730
+      ],
+      "rgb": [
+        50,
+        49,
+        53
+      ]
+    },
+    "pv_roof": {
+      "box": [
+        700,
+        565,
+        1000,
+        590
+      ],
+      "rgb": [
+        116,
+        121,
+        134
+      ]
+    }
+  },
+  "compositionChecklist": {
+    "editorialCopy": "White ivory Didone serif, two lines from upper-left; yellow italic 'tem' and 'arquitetura'; subtitle below",
+    "displayLettering": "Very heavy wide slanted block display, two tight rows, cream at left transitioning to deep solar gold at right; dark depth on edge",
+    "sun": "Grazing warm star-flare near right end of SOLAR with visible streak and secondary glow on PV roof",
+    "warehouse": "Darker high-contrast ribbed steel, amber clerestory, reflective navy PV, glass office catching sunset",
+    "vegetation": "Organic small-scale leaf detail and varied tree silhouettes, not smooth low-poly blobs",
+    "camera": "Strong isometric oblique view, warehouse occupying lower right, title integrated with roofline",
+    "never": "Do not insert reference image as overlay, poster or billboard. Maintain original WebGL interactivity and scroll timeline."
+  }
+}
