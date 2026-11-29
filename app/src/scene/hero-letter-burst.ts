@@ -43,7 +43,7 @@ export function createLetterBurstMaterial(): THREE.ShaderMaterial {
       'uniform float uCharge;',
       'uniform float uBurst;',
       'uniform float uShock;',
-      'uniform float uIntensity;'
+      'uniform float uIntensity;',
       'uniform sampler2D uGlyph;',
       'uniform vec3 uHotspot;',
       'uniform vec3 uCore;',
