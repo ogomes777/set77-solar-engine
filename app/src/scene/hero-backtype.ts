@@ -19,8 +19,8 @@ import { SOLAR_BURST_COLORS as SOLAR } from '../experience/solar-burst-colors.ts
 export interface BacktypeFrame { visible: boolean; base: number; scale: number; hollow?: number; organic?: number; charge?: number; burst?: number; shock?: number; gold?: number; heat?: number }
 
 /** Desenha as linhas (centralizadas, empilhadas) com métricas reais da fonte; canvas justo ao bloco e razão altura/largura. */
-function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
-  const px = 520; // ~1 texel por pixel de tela no maior enquadramento + mipmaps
+function drawLettering(px: number, maxTextureSize: number): { canvas: HTMLCanvasElement; aspect: number } {
+  // Resolução adaptativa: ~2x amostragem no desktop, limitada pelo hardware WebGL.
   const font = `${L.fontWeight} ${px}px ${L.fontFamily}, Manrope, sans-serif`;
   const setup = (g: CanvasRenderingContext2D) => { g.font = font; (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${L.tracking * px}px`; g.fontKerning = 'normal'; };
   const probe = document.createElement('canvas').getContext('2d')!; setup(probe);
@@ -30,8 +30,9 @@ function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
   const pad = Math.round(px * (0.06 + L.stroke));
   const widths = ms.map((m) => (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * L.fontStretchX);
   const w = Math.ceil(Math.max(...widths)) + pad * 2, h = cap + lead * (L.lines.length - 1) + pad * 2;
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d')!; setup(g);
+  const renderScale = Math.min(1, maxTextureSize / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.ceil(w * renderScale); c.height = Math.ceil(h * renderScale);
+  const g = c.getContext('2d')!; setup(g); g.scale(renderScale, renderScale);
   g.textBaseline = 'alphabetic';
   const sunlight = g.createLinearGradient(w * 0.06, h * 0.12, w * 0.96, h * 0.90);
   for(const stop of SOLAR_LIGHT_SPECTRUM) sunlight.addColorStop(stop.position,stop.color);
@@ -53,7 +54,7 @@ function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
   return { canvas: c, aspect: h / w };
 }
 
-export function createHeroBacktype() {
+export function createHeroBacktype(targetPx = 1000, maxTextureSize = 4096) {
   const group = new THREE.Group();
   group.name = 'set77_solar_architectural_lettering';
   group.position.set(L.centerX, L.baseHidden, L.z); // plano XY, de frente para o sul: paralelo à fachada longa
@@ -66,7 +67,7 @@ export function createHeroBacktype() {
   const solarBlend = { value: 0 };
   const solarHeat = { value: 0 };
   const solarLemon = { value: new THREE.Color('#FFED9A') };
-  const solarGold = { value: new THREE.Color('#FFD449') };
+  const solarGold = { value: new THREE.Color('#FFE000') };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSolarBlend = solarBlend;
     shader.uniforms.uSolarHeat = solarHeat;
@@ -86,7 +87,7 @@ export function createHeroBacktype() {
         // O calor cresce ANTES do flash, mantendo o gradiente real da tipografia.
         'float preBurstHeat = clamp(uSolarHeat, 0.0, 1.0);',
         'vec3 hotSpectrum = mix(uSolarLemon, uSolarGold, smoothstep(0.12, 0.92, vMapUv.x));',
-        'diffuseColor.rgb = mix(diffuseColor.rgb, hotSpectrum, preBurstHeat * 0.34);',
+        'diffuseColor.rgb = mix(diffuseColor.rgb, hotSpectrum, preBurstHeat * 0.46);',
       ].join('\n'));
   };
   mat.customProgramCacheKey = () => 'set77-solar-golden-climax-v27';
@@ -147,10 +148,10 @@ export function createHeroBacktype() {
 
   function build() {
     if (disposed) return;
-    const { canvas, aspect } = drawLettering();
+    const { canvas, aspect } = drawLettering(targetPx, maxTextureSize);
     tex?.dispose();
     tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16; tex.generateMipmaps = true;
     tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
     mat.map = tex; mat.needsUpdate = true;
     depthMat.map = tex; depthMat.needsUpdate = true;
