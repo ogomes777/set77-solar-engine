@@ -35,17 +35,20 @@ test('burst inclui núcleo quente, coroa dourada, anel âmbar e filamentos do so
   assert.equal(m.depthTest,true);
   assert.equal(m.depthWrite,false);
   assert.equal(m.uniforms.uCharge.value,0);
+  assert.equal(m.uniforms.uIntensity.value,0.38);
+  assert.ok(m.fragmentShader.includes('*uIntensity'));
   assert.equal(m.uniforms.uBurst.value,0);
   m.dispose();
 });
 
-test('raízes permanecem verdes até a carga e depois recebem dourado solar',()=>{
+test('paleta do burst permanece dourada, mas o verde orgânico não é exibido',()=>{
   const m=createOrganicLetteringMaterial();
   assert.equal((m.uniforms.uSolarGold.value as THREE.Color).getHexString().toUpperCase(),C.sunlight.slice(1).toUpperCase());
   assert.equal((m.uniforms.uSolarCream.value as THREE.Color).getHexString().toUpperCase(),C.core.slice(1).toUpperCase());
   assert.ok(m.fragmentShader.includes('uCharge'));
   assert.ok(m.fragmentShader.includes('uBurst'));
   assert.ok(m.fragmentShader.includes('uSolarGold'));
+  for(const T of [.74,.81,.89,.93,.95])assert.equal(heroFrameAt(T).organic,0);
   assert.equal(m.depthTest,true);
   assert.equal(m.depthWrite,false);
   m.dispose();
