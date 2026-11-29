@@ -31,13 +31,16 @@ export const LETTERING = Object.freeze({
   scaleTo: 1.015,
   /** pedido do usuário (29/11): sem branco, “muito prêmio” — latão/champanhe metálico (reflete céu e sol, sem gradiente pintado) */
   /** pedido do usuário (29/11): sem dourado; verde escuro (alternativas renderizadas: #6FAE45, #2F6E3B, céu, sol) */
-  color: '#4E8F3A',
+  color: '#E6E4D8',
+  /** contraste vegetal discreto no interior da tipografia, sem verde neon */
+  organicColor: '#899C79',
+  forestColor: '#304C3D',
   metalness: 0.9,
   roughness: 0.28,
   /** luz própria discreta: mantém o champanhe rico na face voltada para o sul (contraluz da tarde) */
   glow: '#4E3210',
   /** pedido do usuário (29/11): “mais grossa ainda” — peso máximo da Manrope Variable */
-  fontWeight: 800,
+  fontWeight: 700,
   fontFamily: '"Manrope Variable"',
   /** razão altura/largura do texto renderizado (caixa-alta + respiro), medida no navegador — usada nos testes de oclusão */
   aspect: 0.4075,
