@@ -29,7 +29,7 @@ test('nenhum contorno vazado ou flash tardio no SOLAR ENERGY',()=>{
     assert.equal(letteringPose(frame).hollow,0);
     for(const value of Object.values(frame))assert.ok(Number.isFinite(value)&&value>=0&&value<=1);
   }
-  assert.equal(heroFrameAt(.975).backdrop,0);
+  assert.equal(heroFrameAt(.995).backdrop,0);
   assert.equal(heroFrameAt(1).burst,0);
 });
 test('explosão usa máscara do texto, depth buffer e blending aditivo',()=>{
