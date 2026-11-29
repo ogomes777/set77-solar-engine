@@ -6,13 +6,12 @@
  * - plano vertical no mundo, paralelo ao eixo longo do galpão (sem rotação): a base herda a perspectiva da cumeeira;
  * - material OPACO (alphaTest + alphaToCoverage para borda suave) com depthTest/depthWrite normais:
  *   o galpão oculta a parte de baixo pelo depth buffer real; árvores atrás ficam atrás das letras;
- * - nasce cheio COM raízes visíveis, acumula luz e afunda SEM fase vazada atrás do volume do galpão;
+ * - nasce em marfim limpo, aquece brevemente e afunda sem fase vazada atrás do galpão;
  * - fonte real (Manrope Variable 720, pedido do usuário: mais grossa/luxo) desenhada só depois de document.fonts.load; marfim único, sem gradiente.
  * Geometria e números: experience/hero-lettering-plan.ts (validado por projeção em qa/hero-geometry.ts e testes).
  */
 import * as THREE from 'three';
 import { LETTERING as L } from '../experience/hero-lettering-plan.ts';
-import { buildOrganicLetteringTexture, createOrganicLetteringMaterial } from './hero-organic-texture.ts';
 import { createLetterBurstMaterial } from './hero-letter-burst.ts';
 import { SOLAR_BURST_COLORS as SOLAR } from '../experience/solar-burst-colors.ts';
 
@@ -47,12 +46,6 @@ export function createHeroBacktype() {
   const mat = metal();
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   mesh.name = 'solar_energy_lettering';
-  // A camada orgânica nasce dentro das letras, respeitando a oclusão real pelo galpão.
-  const organicMat = createOrganicLetteringMaterial();
-  const organicMesh = new THREE.Mesh(mesh.geometry, organicMat);
-  organicMesh.name = 'solar_energy_roots_inside_letters';
-  organicMesh.position.z = 0.018;
-  organicMesh.visible = false;
   // Halo em torno da tipografia (não nas placas): um plano físico, atrás dos glifos.
   const burstMat = createLetterBurstMaterial();
   const burstMesh = new THREE.Mesh(mesh.geometry, burstMat);
@@ -60,11 +53,10 @@ export function createHeroBacktype() {
   // Fica sobre o próprio título, MAS atrás da geometria do galpão via depthTest.
   burstMesh.position.z = 0.035;
   burstMesh.visible = false;
-  group.add(mesh, organicMesh, burstMesh);
+  group.add(mesh, burstMesh);
   const mineralColor = new THREE.Color(L.color);
   const warmGoldColor = new THREE.Color(SOLAR.gold);
   const sunHotspotColor = new THREE.Color(SOLAR.hotspot);
-  let organicTex: THREE.CanvasTexture | null = null;
   let tex: THREE.CanvasTexture | null = null; let ready = false; let disposed = false;
   let last: BacktypeFrame = { visible: false, base: L.baseHidden, scale: 1 }; let mode: 'film' | 'inspect' = 'film';
 
@@ -76,12 +68,9 @@ export function createHeroBacktype() {
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true;
     tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
     mat.map = tex; mat.needsUpdate = true;
-    organicTex?.dispose();
-    organicTex = buildOrganicLetteringTexture(canvas);
-    organicMat.uniforms.uPattern.value = organicTex;
     burstMat.uniforms.uGlyph.value = tex;
     // plano com a proporção exata do texto; base do plano = linha de base visual (desc. ≈ 0 em caixa-alta)
-    mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(L.width, L.width * aspect).translate(0, (L.width * aspect) / 2, 0); organicMesh.geometry = mesh.geometry; burstMesh.geometry = mesh.geometry;
+    mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(L.width, L.width * aspect).translate(0, (L.width * aspect) / 2, 0); burstMesh.geometry = mesh.geometry;
     ready = true; apply();
   }
   // nunca desenhar com fonte de fallback: aguarda a Manrope Variable real
@@ -95,27 +84,17 @@ export function createHeroBacktype() {
     group.scale.set(last.scale, last.scale, 1);
     // Eliminado o contorno que gerava a transição suja; o próprio edifício
     // oculta o preenchimento sólido à medida que o letreiro desce.
-    const nature = Math.max(0, Math.min(1, last.organic ?? 0));
     const charge = Math.max(0, Math.min(1, last.charge ?? 0));
     const burst = Math.max(0, Math.min(1, last.burst ?? 0));
     const shock = Math.max(0, Math.min(1, last.shock ?? 0));
-    organicMesh.visible = nature > 0.008;
-    // As raízes já ocupam todas as letras assim que emergem; só a intensidade
-    // é modulada pela progressão, sem wipe tardio da esquerda para a direita.
-    organicMat.uniforms.uReveal.value = 1.12;
-    organicMat.uniforms.uStrength.value = nature;
-    organicMat.uniforms.uCharge.value = charge;
-    organicMat.uniforms.uBurst.value = burst;
     burstMesh.visible = charge > .012 || burst > .012;
     burstMat.uniforms.uCharge.value = charge;
     burstMat.uniforms.uBurst.value = burst;
     burstMat.uniforms.uShock.value = shock;
-    // As letras também participam do clímax, em vez de uma onda solta no céu.
-    // O texto inteiro retém a cor mineral antes do clímax; no ápice ganha
-    // reflexo dourado e um núcleo branco-quente, preservando as raízes verdes.
+    // Mínimo reflexo solar nas letras; preservar o marfim como cor dominante.
     mat.color.copy(mineralColor)
-      .lerp(warmGoldColor, Math.min(.66, charge * .17 + burst * .52))
-      .lerp(sunHotspotColor, Math.min(.48, burst * .46));
+      .lerp(warmGoldColor, Math.min(.18, charge * .04 + burst * .13))
+      .lerp(sunHotspotColor, Math.min(.12, burst * .11));
   }
   return {
     group,
@@ -125,7 +104,7 @@ export function createHeroBacktype() {
     /** QA/direção de arte: troca a cor sem reconstruir */
     setColor(hex: string) { mineralColor.set(hex); mat.color.copy(mineralColor); },
     /** QA: posição e escala correntes (mundo) */
-    info() { return { visible: group.visible, hollow: 0, organic: +(last.organic ?? 0).toFixed(3), charge: +(last.charge ?? 0).toFixed(3), burst: +(last.burst ?? 0).toFixed(3), shock: +(last.shock ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
-    dispose() { disposed = true; mesh.geometry.dispose(); mat.dispose(); organicMat.dispose(); burstMat.dispose(); tex?.dispose(); organicTex?.dispose(); },
+    info() { return { visible: group.visible, hollow: 0, organic: 0, charge: +(last.charge ?? 0).toFixed(3), burst: +(last.burst ?? 0).toFixed(3), shock: +(last.shock ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
+    dispose() { disposed = true; mesh.geometry.dispose(); mat.dispose(); burstMat.dispose(); tex?.dispose(); },
   };
 }
