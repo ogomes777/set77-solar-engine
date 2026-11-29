@@ -1,5 +1,5 @@
 /**
- * Fluxo didático sobre o GRAFO de condutores reais (world.conductors): CC (lima) dos módulos às proteções e inversores;
+ * Fluxo didático sobre o GRAFO de condutores reais (world.conductors): CC (amarelo solar) dos módulos às proteções e inversores;
  * CA (ciano) do inversor ao quadro, às cargas e à rede. Cada trecho reto é um tubo próprio (cantos exatos, sem atravessar
  * telha ou parede); os pulsos andam por comprimento de arco ao longo da polilinha — nunca saem do condutor.
  * Representação educativa, não diagrama unifilar.
@@ -25,7 +25,7 @@ export interface FlowViz {
   maxDeviation(): number;
 }
 
-const DC = new THREE.Color('#d7ec96');
+const DC = new THREE.Color('#ffe032');
 const AC = new THREE.Color('#8fe0ff');
 
 /** Polilinha parametrizada por comprimento de arco. */
