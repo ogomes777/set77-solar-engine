@@ -70,10 +70,10 @@ export function createStage(opts: StageOptions) {
   su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-    uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, glow: { value: 1 } },
+    uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, glow: { value: 1 }, heroMood: { value: 0 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir; uniform float glow; varying vec3 vP;
-      void main(){ vec3 d = normalize(vP); float h = clamp(d.y * 3.25, 0.0, 1.0);
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir; uniform float glow; uniform float heroMood; varying vec3 vP;
+      void main(){ vec3 d = normalize(vP); float h = clamp((d.y + .015) * mix(3.25, 11.0, heroMood), 0.0, 1.0);
         vec3 c = mix(horizon, top, smoothstep(0.0, 1.0, pow(h, 0.65)));
         float s = max(dot(d, normalize(sunDir)), 0.0);
         c += sunCol * (pow(s, 9.0) * 0.19 + pow(s, 72.0) * 0.67 + pow(s, 1500.0) * 2.1) * glow;
@@ -149,7 +149,7 @@ export function createStage(opts: StageOptions) {
     sunCapture.setSun(dir,L.sunI);
     su.sunPosition.value.copy(dir);
     su.turbidity.value = L.turbidity; su.rayleigh.value = L.rayleigh;
-    skyMat.uniforms.top.value.copy(L.top); skyMat.uniforms.horizon.value.copy(L.horizon);
+    skyMat.uniforms.top.value.copy(L.top); skyMat.uniforms.horizon.value.copy(L.horizon); skyMat.uniforms.heroMood.value = 0;
     skyMat.uniforms.sunDir.value.copy(dir); skyMat.uniforms.sunCol.value.copy(L.sun); skyMat.uniforms.glow.value = THREE.MathUtils.clamp(1 - dir.y * 2.2, 0.15, 1) * (dir.y > -0.12 ? 1 : 0);
     hemi.color.copy(L.sky); hemi.groundColor.copy(L.ground); hemi.intensity = L.hemi;
     const up = dir.y > -0.02;
@@ -340,8 +340,9 @@ export function createStage(opts: StageOptions) {
       // A referência é um pôr do sol cinematográfico: céu azul profundo,
       // horizonte pêssego e reflexos quentes. Essas alterações só existem
       // no ato 0 e são recalculadas a cada quadro, sem alterar a luz dos outros atos.
-      skyMat.uniforms.top.value.copy(L.top).lerp(new THREE.Color('#21314b'), .66 * k);
-      skyMat.uniforms.horizon.value.copy(L.horizon).lerp(new THREE.Color('#f8bd96'), .58 * k);
+      skyMat.uniforms.heroMood.value = k;
+      skyMat.uniforms.top.value.copy(L.top).lerp(new THREE.Color('#2d3955'), .88 * k);
+      skyMat.uniforms.horizon.value.copy(L.horizon).lerp(new THREE.Color('#f4b18d'), .52 * k);
       skyMat.uniforms.sunCol.value.copy(L.sun).lerp(new THREE.Color('#ffdc99'), .68 * k);
       (scene.fog as THREE.Fog).color.copy(L.horizon).lerp(L.fog, .35).lerp(new THREE.Color('#b58a76'), .32 * k);
       // Clerestório e vidro ganham o brilho refletido da golden hour, sem
