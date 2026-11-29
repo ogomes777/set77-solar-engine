@@ -4,6 +4,7 @@
  * masked by the actual lettering, so no roots float over the warehouse.
  */
 import * as THREE from 'three';
+import { SOLAR_BURST_COLORS as SOLAR } from '../experience/solar-burst-colors.ts';
 
 const fract=(v:number)=>v-Math.floor(v);
 const rand=(n:number)=>fract(Math.sin(n*127.17+89.12)*43758.5453123);
@@ -65,6 +66,8 @@ export function createOrganicLetteringMaterial():THREE.ShaderMaterial {
       uStrength:{value:0},
       uCharge:{value:0},
       uBurst:{value:0},
+      uSolarGold:{value:new THREE.Color(SOLAR.sunlight)},
+      uSolarCream:{value:new THREE.Color(SOLAR.core)},
     },
     vertexShader:[
       'varying vec2 vUv;',
@@ -79,13 +82,16 @@ export function createOrganicLetteringMaterial():THREE.ShaderMaterial {
       'uniform float uStrength;',
       'uniform float uCharge;',
       'uniform float uBurst;',
+      'uniform vec3 uSolarGold;',
+      'uniform vec3 uSolarCream;',
       'varying vec2 vUv;',
       'void main(){',
       '  vec4 p=texture2D(uPattern,vUv);',
       '  float revealed=1.0-smoothstep(uReveal-0.10,uReveal+0.035,vUv.x);',
       '  float alpha=p.a*revealed*min(1.0,uStrength*(1.0+0.34*uCharge));',
       '  if(alpha<0.015)discard;',
-      '  vec3 energized=mix(p.rgb,vec3(1.0,0.965,0.79),clamp(0.50*uCharge+0.77*uBurst,0.0,0.90));',
+      '  vec3 energized=mix(p.rgb,uSolarGold,clamp(0.22*uCharge+0.65*uBurst,0.0,0.70));',
+      '  energized=mix(energized,uSolarCream,clamp(0.35*uBurst,0.0,0.35));',
       '  gl_FragColor=vec4(energized,alpha);',
       '  #include <colorspace_fragment>',
       '}',
