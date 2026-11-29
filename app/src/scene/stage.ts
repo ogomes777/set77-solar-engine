@@ -185,6 +185,25 @@ export function createStage(opts: StageOptions) {
   let glowBase = 1, cityBurst = 0; let heroPose: ReturnType<typeof explodeAt> | null = null;
   // A mesma placa macro é usada no hero e depois na desmontagem, sem instância duplicada.
   let heroPreviewLift = 0; const t0 = performance.now();
+  // A placa mantém a identidade técnica: somente o grupo lifter é transformado,
+  // nunca as sete camadas individuais, antes do capítulo da desmontagem.
+  function applyHeroModulePose(now = performance.now()) {
+    const h = world.macro;
+    const v = mode === 'film' && !reducedMotion ? heroPreviewLift : 0;
+    const time = (now - t0) / 1000;
+    h.lifter.position.set(-15.0 * v, (heroPose?.lift ?? 0) + 8.2 * v + Math.sin(time * 1.15) * .12 * v, 2.4 * v);
+    // A escala temporária aproxima a placa da proporção do protótipo na tomada aérea.
+    h.lifter.scale.setScalar(1 + 4.9 * v);
+    // Vira a face das células para a câmera e oscila levemente no espaço.
+    h.lifter.rotation.set(
+      .52 * v + Math.cos(time * .82) * .02 * v,
+      Math.sin(time * .67) * .035 * v,
+      -.22 * v + Math.sin(time * .94) * .025 * v
+    );
+    h.layerMats.frame[0].emissive.set('#ffe6ae');
+    h.layerMats.frame[0].emissiveIntensity = Math.max(.12 * v, (heroPose?.focus === 'frame' ? .16 * (heroPose?.explode ?? 0) : 0));
+  }
+
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const ptrHit = new THREE.Vector3(); const ptrNdc = new THREE.Vector2(); const ptrRay = new THREE.Raycaster();
   controls.addEventListener('change', () => invalidate());
   controls.addEventListener('start', () => { tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); });
@@ -214,14 +233,8 @@ export function createStage(opts: StageOptions) {
     if (cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
     if ((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion) {
       const k = (now - t0) / 1000; const h = world.macro;
-      const hover = Math.sin(k * 1.35) * .095 * heroPreviewLift;
-      const micro = Math.sin(k * 1.7) * .025 * Math.min(1, (heroPose?.lift ?? 0) / .5);
-      h.lifter.position.y = (heroPose?.lift ?? 0) + heroPreviewLift * 4.6 + hover + micro;
-      h.lifter.position.x = -6.0 * heroPreviewLift;
-      // Balanço sutil do módulo inteiro; suas sete camadas continuam solidárias.
-      h.lifter.rotation.z = heroPreviewLift * .026 * Math.sin(k * .86);
-      h.lifter.rotation.x = heroPreviewLift * .019 * Math.cos(k * .73);
-      if (heroPose?.focus) for (const m of h.layerMats[heroPose.focus] ?? []) m.emissiveIntensity = .16 * heroPose.explode * (.7 + .3 * Math.sin(k * 3.1));
+      applyHeroModulePose(now);
+      if (heroPose?.focus && heroPose.focus !== 'frame') for (const m of h.layerMats[heroPose.focus] ?? []) m.emissiveIntensity = .16 * heroPose.explode * (.7 + .3 * Math.sin(k * 3.1));
       needsRender = true;
     }
     if (envPending) updateEnv();
@@ -396,7 +409,7 @@ export function createStage(opts: StageOptions) {
     setExplode(p: number) {
       if (Math.abs(p - lastExplode) < 1e-6) return; lastExplode = p;
       const pose = explodeAt(p); const h = world.macro; heroPose = pose;
-      h.lifter.position.y = pose.lift + heroPreviewLift * 4.6;
+      applyHeroModulePose();
       for (const [k, obj] of Object.entries(h.layers)) if (k !== 'frame') obj.position.y = (obj.userData.baseY as number) + pose.offsets[k as LayerKey];
       for (const b of h.bars) b.mesh.position.copy(b.base).addScaledVector(b.dir, pose.frameSpread);
       for (const m of [...h.layerMats.eva_top, ...h.layerMats.eva_bottom]) m.opacity = 0.06 + 0.16 * pose.explode;
@@ -412,9 +425,7 @@ export function createStage(opts: StageOptions) {
       if (Math.abs(next - heroPreviewLift) < 1e-5) return;
       heroPreviewLift = next;
       const h = world.macro;
-      h.lifter.position.y = (heroPose?.lift ?? 0) + next * 4.6;
-      h.lifter.position.x = -6.0 * next;
-      if (next <= .001) h.lifter.rotation.set(0, 0, 0);
+      applyHeroModulePose();
       if (h.cable) h.cable.visible = !(heroPose?.detached ?? false) && next < .005;
       invalidate();
     },
@@ -438,7 +449,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** Modo filme: o diretor dirige a câmera; controles desligados. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { heroPreviewLift = 0; world.macro.lifter.position.x = 0; world.macro.lifter.position.y = heroPose?.lift ?? 0; world.macro.lifter.rotation.set(0, 0, 0); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { heroPreviewLift = 0; applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number) {
       if (mode !== 'film' || returning) return;
       camera.position.copy(eye); controls.target.copy(target); camera.lookAt(target);
