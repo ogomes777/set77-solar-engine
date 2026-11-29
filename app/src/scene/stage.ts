@@ -8,6 +8,7 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { buildWorld, BZ, type World } from './world.ts';
 import { buildFlow } from './flow.ts';
 import { buildSunCapture } from './sun-capture.ts';
+import { createHeroSolarArrival } from './hero-solar-arrival.ts';
 import { createHeroBacktype } from './hero-backtype.ts';
 import { createCinematicNetwork } from './cinematic-network.ts';
 import { HOTSPOTS, type PartKey } from './hotspots.ts';
@@ -120,6 +121,9 @@ export function createStage(opts: StageOptions) {
   // Um único lote de pontos/raios atende galpão, casas, estádio, carport, posto, usina e curral.
   const sunCapture = buildSunCapture(world,quality,reducedMotion,glow);
   scene.add(sunCapture.group);
+  // Ato de abertura: luz solar cai nos módulos existentes, sem feixes genéricos no céu.
+  const heroSolar = createHeroSolarArrival(world,glow,quality,reducedMotion);
+  scene.add(heroSolar.group);
   const cinematicNetwork = createCinematicNetwork(quality, reducedMotion, world);
   scene.add(cinematicNetwork.root);
 
@@ -147,6 +151,7 @@ export function createStage(opts: StageOptions) {
     sunDirection(h, dir);
     flow.setProduction(dir.y > 0.01);
     sunCapture.setSun(dir,L.sunI);
+    heroSolar.setSun(dir,L.sunI);
     su.sunPosition.value.copy(dir);
     su.turbidity.value = L.turbidity; su.rayleigh.value = L.rayleigh;
     skyMat.uniforms.top.value.copy(L.top); skyMat.uniforms.horizon.value.copy(L.horizon);
@@ -208,6 +213,7 @@ export function createStage(opts: StageOptions) {
     // A reação da cobertura aparece só quando houver sol e a câmera se aproximar das placas.
     sunCapture.setCamera(camera.position);
     if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }
+    if (heroSolar.active) { heroSolar.tick(dt); needsRender = true; }
     if (flow.active) { flow.tick(dt); needsRender = true; }
     if (cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
     if (heroPose?.detached && mode === 'film' && !reducedMotion) {
@@ -226,7 +232,7 @@ export function createStage(opts: StageOptions) {
       renderer.render(scene, camera); project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
       if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
-    } else if (!tweens.length && !flow.active && !cinematicNetwork.active && !sunCapture.active && !envPending && !(heroPose?.detached && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
+    } else if (!tweens.length && !flow.active && !cinematicNetwork.active && !sunCapture.active && !heroSolar.active && !envPending && !(heroPose?.detached && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
   }
 
   // ── projeção dos hotspots para HTML
@@ -328,7 +334,9 @@ export function createStage(opts: StageOptions) {
     /** Explosão de luz quando a cidade termina de acender (0..1, dirigida pelo scroll). */
     setCinematicProgress(T: number) { if (cinematicNetwork.setProgress(T)) invalidate(); },
     /** Letreiro “SOLAR ENERGY”: linha de base e escala no mundo (oclusão real pelo galpão; ver hero-backtype.ts). */
-    setHeroLettering(f: { visible: boolean; base: number; scale: number }) { heroBackdrop.setFrame(f); invalidate(); },
+    setHeroLettering(f: { visible: boolean; base: number; scale: number; hollow?: number }) { heroBackdrop.setFrame(f); invalidate(); },
+    /** Fótons descendentes somente durante SOLAR ENERGY, progressão do scroll. */
+    setHeroSolarStory(k: number) { heroSolar.setStory(mode === 'film' ? k : 0); invalidate(); },
     letteringInfo() { return heroBackdrop.info(); },
     setLetteringColor(hex: string) { heroBackdrop.setColor(hex); invalidate(); },
     /** Luz solar levemente mais quente e dirigida no hero, sem alterar a energia física. */
@@ -402,7 +410,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** Modo filme: o diretor dirige a câmera; controles desligados. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m !== 'film') heroSolar.setStory(0); if (m === 'film') highlight([]); if (m === 'inspect') tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number) {
       if (mode !== 'film' || returning) return;
       camera.position.copy(eye); controls.target.copy(target); camera.lookAt(target);
@@ -426,7 +434,7 @@ export function createStage(opts: StageOptions) {
     zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
     setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
     renderNow() { fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); renderer.render(scene, camera); project(); },
-    stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, solarPhotonSamples: sunCapture.count, solarPhotonActive: sunCapture.active, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
+    stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, solarPhotonSamples: sunCapture.count, solarPhotonActive: sunCapture.active, heroSunlightSamples: heroSolar.count, heroSunlightActive: heroSolar.active, heroSunlightIntensity: +heroSolar.intensity.toFixed(3), flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
     dispose() { ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
   };
