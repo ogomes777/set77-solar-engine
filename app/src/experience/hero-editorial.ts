@@ -38,11 +38,11 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
     second: ramp(T, .63, .75),
     note: ramp(T, .70, .79),
     outline: 0,
-    exit: 1 - ramp(T, .916, .992),
+    exit: 1 - ramp(T, .928, .992),
     backdrop: T >= .105 && T < .995 ? 1 : 0,
     rise: ramp(T, .112, .305),
     growth: ramp(T, .14, .95),
-    sink: ramp(T, .904, .992),
+    sink: ramp(T, .929, .992),
     hollow: 0,
     organic: 0,
     charge: ramp(T, .856, .909) * (1 - ramp(T, .938, .965)),
@@ -57,7 +57,7 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
  * SOLAR ENERGY, sem separar as camadas. Controlado exclusivamente pelo scroll. */
 export function heroPanelFloatAt(T: number, reducedMotion = false): number {
   if (reducedMotion || !Number.isFinite(T)) return 0;
-  return ramp(T, .112, .305) * (1 - ramp(T, .904, .992));
+  return ramp(T, .112, .305) * (1 - ramp(T, .929, .992));
 }
 
 /** Linha de base e escala do letreiro no mundo para um quadro do hero. */
