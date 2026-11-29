@@ -116,7 +116,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   panelHit.addEventListener('keyup',()=>stage?.setHeroPanelPointer(0,0,false));
   // Uma única varredura branca atravessa a headline inteira no ato 0.
   // Nos atos seguintes percorre só a palavra/frase-chave amarela.
-  const glowNodes=$<HTMLElement>('[data-glow]');
+  const glowNodes=$$<HTMLElement>('[data-glow]');
   const glows=glowNodes.map(el=>({el,act:Number(el.closest<HTMLElement>('[data-act]')?.dataset.act ?? -1),index:Number(el.dataset.glowIndex??0)}));
   const glowCounts=new Map<number,number>();
   for(const g of glows)glowCounts.set(g.act,Math.max(glowCounts.get(g.act)??0,g.index+1));
@@ -134,7 +134,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       g.el.style.setProperty('--story-glow-alpha',valid?(Math.sin(Math.PI*p)*.92).toFixed(3):'0');
     }
   }
-  const pathSteps = $('[data-path-step]');
+  const pathSteps = $$('[data-path-step]');
   const layerItems = $$('[data-layer]');
   const callout = $('[data-layer-callout]');
   let lastFocus: string | null | undefined;
