@@ -191,17 +191,23 @@ export function createStage(opts: StageOptions) {
     const h = world.macro;
     const v = mode === 'film' && !reducedMotion ? heroPreviewLift : 0;
     const time = (now - t0) / 1000;
-    h.lifter.position.set(-15.0 * v, (heroPose?.lift ?? 0) + 8.2 * v + Math.sin(time * 1.15) * .12 * v, 2.4 * v);
-    // A escala temporária aproxima a placa da proporção do protótipo na tomada aérea.
-    h.lifter.scale.setScalar(1 + 4.9 * v);
-    // Vira a face das células para a câmera e oscila levemente no espaço.
+    const breath = Math.sin(time * 1.18);
+    const pulse = .5 + .5 * Math.sin(time * 1.87 - .3);
+    // Placa proporcional à cobertura: posição em destaque, sem dominar o título.
+    h.lifter.position.set(-11.2 * v, (heroPose?.lift ?? 0) + 6.4 * v + .13 * breath * v, 1.9 * v);
+    h.lifter.scale.setScalar(1 + 2.1 * v + .045 * pulse * v);
+    // Corpo rígido, inclinação para revelar as células; pulsação suave enquanto o scroll está parado.
     h.lifter.rotation.set(
-      .52 * v + Math.cos(time * .82) * .02 * v,
-      Math.sin(time * .67) * .035 * v,
-      -.22 * v + Math.sin(time * .94) * .025 * v
+      .39 * v + .021 * Math.cos(time * .82) * v,
+      .027 * Math.sin(time * .67) * v,
+      -.14 * v + .020 * Math.sin(time * .94) * v
     );
-    h.layerMats.frame[0].emissive.set('#ffe6ae');
-    h.layerMats.frame[0].emissiveIntensity = Math.max(.12 * v, (heroPose?.focus === 'frame' ? .16 * (heroPose?.explode ?? 0) : 0));
+    const rim = h.layerMats.frame[0];
+    rim.emissive.set('#fff0bf');
+    rim.emissiveIntensity = v * (.055 + .067 * pulse) + (heroPose?.focus === 'frame' ? .16 * (heroPose?.explode ?? 0) : 0);
+    const cells = h.layerMats.cells[0];
+    cells.emissive.set('#517db7');
+    cells.emissiveIntensity = v * (.013 + .019 * pulse) + (heroPose?.focus === 'cells' ? .16 * (heroPose?.explode ?? 0) : 0);
   }
 
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const ptrHit = new THREE.Vector3(); const ptrNdc = new THREE.Vector2(); const ptrRay = new THREE.Raycaster();
