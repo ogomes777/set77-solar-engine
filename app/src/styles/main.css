@@ -818,3 +818,49 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .story-glow::after, .act-0 .hero-energy-word.story-glow::after { display: none; }
 }
+
+/* V3.2 | Tipografia aprovada: hierarquia limpa, duas linhas, nenhum subtítulo.
+   A energia / uma: mesma Inter Black 900. Tem / arquitetura: Playfair Display 600 itálica.
+   Textos continuam no DOM, com brilho narrativo e revelação vinculados ao scroll. */
+:root { --hero-copy-italic: 'Playfair Display', Georgia, serif; }
+.act-0 .hero-line-first,
+.act-0 .hero-line-second,
+.act-0 .hero-line-first > span:not(.hero-energy-word),
+.act-0 .hero-line-second > span {
+  font-family: 'Inter', 'Manrope Variable', Arial, sans-serif;
+  font-weight: 900;
+  font-style: normal;
+  color: #faf4e9;
+  -webkit-text-fill-color: #faf4e9;
+  letter-spacing: -.063em;
+}
+.act-0 .hero-line-first .hero-energy-word,
+.act-0 .hero-line-second > .story-glow {
+  font-family: 'Inter', 'Manrope Variable', Arial, sans-serif;
+  font-weight: 900;
+  font-style: normal;
+  letter-spacing: -.063em;
+}
+.act-0 .hero-line-first em,
+.act-0 .hero-line-second em {
+  font-family: var(--hero-copy-italic);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: -.058em;
+  background-image: linear-gradient(105deg, #fff323 0%, #ffe500 48%, #ffd900 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0 transparent;
+}
+@media (min-width: 901px) {
+  .act-0 .hero-headline {
+    font-size: clamp(3.05rem, 4.65vw, 6rem);
+    line-height: 1.00;
+  }
+  .act-0 .cue-hero { max-width: min(43.5vw, 760px); }
+}
+@media (max-width: 640px) {
+  .act-0 .hero-headline { font-size: clamp(2rem, 7.7vw, 3.1rem); line-height: 1.04; }
+  .act-0 .hero-line-first, .act-0 .hero-line-second { letter-spacing: -.06em; }
+}
