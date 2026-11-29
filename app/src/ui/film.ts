@@ -78,7 +78,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (i >= 7) return 1;
     const local = T - i;
     // O quadro com a copy PT + SOLAR ENERGY precisa permanecer inteiro até o clímax.
-    if (i === 0) return 1 - ramp(local, 0.955, 0.995);
+    if (i === 0) return 1 - ramp(local, .977, .999);
     if (local < -0.05 || local > 1.05) return 0;
     return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
   }
@@ -88,11 +88,18 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       '--hero-first': h.first, '--hero-second': h.second,
       '--hero-note': h.note, '--hero-outline': h.outline,
       '--hero-exit': h.exit,
-      '--hero-mobile-hide': opts.reducedMotion ? 0 : ramp(f.T, .91, .99),
+      '--hero-mobile-hide': opts.reducedMotion ? 0 : ramp(f.T, .928, .998),
     };
     for (const [key, value] of Object.entries(props)) {
       heroCopy.style.setProperty(key, value.toFixed(3));
     }
+    // Facho branco real percorre a palavra energia ao avançar o scroll.
+    // Sem brilho estático sobre o resto da frase.
+    const glowT = ramp(f.T, .59, .905);
+    const glowAlpha = opts.reducedMotion ? 0
+      : ramp(f.T, .60, .69) * (1 - ramp(f.T, .904, .958));
+    heroCopy.style.setProperty('--energy-glow-x', `${(100 * (1 - glowT)).toFixed(2)}%`);
+    heroCopy.style.setProperty('--energy-glow-visible', glowAlpha.toFixed(3));
     for (let i = 0; i < 7; i++) {
       if (Math.abs(i - f.T) > 2.2 && lastVis[i] === 0) continue;
       const v = Math.round(visFor(i, opts.reducedMotion ? f.T : f.ts) * 100) / 100;
