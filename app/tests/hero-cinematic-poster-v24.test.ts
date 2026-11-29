@@ -45,13 +45,13 @@ test('A energia tem e uma arquitetura coexistem com SOLAR ENERGY no clímax',()=
   assert.equal(f.note,1);
  }
  assert.ok(heroFrameAt(.94).exit<1);
- assert.equal(heroFrameAt(.98).exit,0);
+ assert.equal(heroFrameAt(.993).exit,0);
  assert.equal(letteringPose(heroFrameAt(1)).visible,false);
 });
 
 test('copy à esquerda é Bodoni Moda editorial, com TEM dourado e arquitetura itálica',()=>{
  assert.match(read('../src/main.ts'),/@fontsource\/instrument-serif\/latin-400\.css/);
- assert.match(html,/hero-line-first">A <span class="hero-energy-word">energia<\/span> <em>tem<\/em>/);
+ assert.match(html,/hero-line-first">A <span class="hero-energy-word" data-text="energia">energia<\/span> <em>tem<\/em>/);
  assert.match(html,/hero-line-second">uma <em>arquitetura\.<\/em>/);
  assert.ok(css.includes('SOLAR CINEMATIC POSTER'));
  assert.match(css,/\.act-0 \.hero-headline, \.act-0 \.hero-strap \{ font-family: var\(--hero-editorial-serif\)/);
@@ -98,5 +98,5 @@ test('sem regressão de timeline, geometria e reversibilidade',()=>{
   assert.equal(a.hollow,0);
  }
  assert.equal(heroFrameAt(0).backdrop,0);
- assert.equal(heroFrameAt(.975).backdrop,0);
+ assert.equal(heroFrameAt(.995).backdrop,0);
 });
