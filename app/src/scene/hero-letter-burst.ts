@@ -1,60 +1,87 @@
 /**
- * SET77 SOLAR | 3D LETTER-BORNE LIGHT IMPULSE
+ * SET77 SOLAR | CINEMATIC SUN-BURST FROM THE ACTUAL LETTERS
  *
- * Uma única superfície atrás da tipografia física: raízes acumulam energia,
- * pulsa um halo quente, a onda translúcida expande e se recolhe para revelar o
- * galpão. Não é um efeito de geração elétrica nem brilho nas placas.
- * O plano herda transformações/perspectiva/oclusão do lettering original.
+ * Solar palette in linear space via THREE.Color uniforms, converted to the
+ * renderer output with colorspace_fragment. No detached sky fireworks, timers,
+ * flashes on the panels, bloom postprocessing, or new textures.
  */
 import * as THREE from 'three';
+import { SOLAR_BURST_COLORS as C } from '../experience/solar-burst-colors.ts';
 
 export function createLetterBurstMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    name:'set77_lettering_cinematic_light_burst',
-    transparent:true,
-    blending:THREE.AdditiveBlending,
-    depthTest:true,
-    depthWrite:false,
-    toneMapped:false,
-    side:THREE.FrontSide,
-    uniforms:{
-      uCharge:{value:0},
-      uBurst:{value:0},
-      uShock:{value:0},
-      // Usa a máscara da PRÓPRIA palavra para iluminar os glifos durante o estouro.
-      uGlyph:{value:null as THREE.Texture | null},
+    name: 'set77_lettering_cinematic_solar_burst',
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthTest: true,
+    depthWrite: false,
+    toneMapped: false,
+    side: THREE.FrontSide,
+    uniforms: {
+      uCharge: { value: 0 },
+      uBurst: { value: 0 },
+      uShock: { value: 0 },
+      // The real typography's alpha mask, not a circular flash detached from it.
+      uGlyph: { value: null as THREE.Texture | null },
+      uHotspot: { value: new THREE.Color(C.hotspot) },
+      uCore: { value: new THREE.Color(C.core) },
+      uGold: { value: new THREE.Color(C.gold) },
+      uSunlight: { value: new THREE.Color(C.sunlight) },
+      uAmber: { value: new THREE.Color(C.amber) },
     },
-    vertexShader:[
+    vertexShader: [
       'varying vec2 vUv;',
       'void main(){',
       '  vUv=uv;',
       '  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);',
       '}',
     ].join('\n'),
-    fragmentShader:[
+    fragmentShader: [
       'varying vec2 vUv;',
       'uniform float uCharge;',
       'uniform float uBurst;',
       'uniform float uShock;',
       'uniform sampler2D uGlyph;',
+      'uniform vec3 uHotspot;',
+      'uniform vec3 uCore;',
+      'uniform vec3 uGold;',
+      'uniform vec3 uSunlight;',
+      'uniform vec3 uAmber;',
       'void main(){',
       '  vec2 p=(vUv-vec2(0.50,0.53))*vec2(1.55,1.0);',
       '  float r=length(p);',
       '  float angle=atan(p.y,p.x);',
-      // A subtle reservoir of energy builds INSIDE the monumental word.
+      '  float charge=clamp(uCharge,0.0,1.0);',
+      '  float burst=clamp(uBurst,0.0,1.0);',
+      '  float progress=clamp(uShock,0.0,1.0);',
       '  float glyph=texture2D(uGlyph,vUv).a;',
-      '  float charge=exp(-r*r*22.0)*0.20*uCharge;',
-      // Short architecturally-shaped energy impulse, no chaotic sparks.
-      '  float core=exp(-r*r*23.0)*0.87*uBurst;',
-      '  float radius=0.065+0.53*uShock;',
-      '  float shock=exp(-pow((r-radius)*19.0,2.0))*0.61*uBurst;',
-      '  float rays=pow(abs(cos(angle*9.0)),17.0);',
-      '  rays*=exp(-r*4.9)*smoothstep(0.035,0.20,r)*0.55*uBurst;',
-      '  float haze=exp(-r*r*5.6)*0.12*uBurst;',
-      '  float letterPulse=smoothstep(0.03,0.90,glyph)*(0.13*uCharge+0.35*uBurst);',
-      '  float a=clamp(charge+core+shock+rays+haze+letterPulse,0.0,0.89);',
-      '  if(a<0.004) discard;',
-      '  vec3 solar=vec3(1.0,0.94,0.73);',
+      // Four samples produce a *tight* optical halo along the letterforms.
+      '  float around=max(max(texture2D(uGlyph,vUv+vec2(0.004,0.0)).a,',
+      '                       texture2D(uGlyph,vUv-vec2(0.004,0.0)).a),',
+      '                   max(texture2D(uGlyph,vUv+vec2(0.0,0.007)).a,',
+      '                       texture2D(uGlyph,vUv-vec2(0.0,0.007)).a));',
+      '  float contour=max(0.0,around-glyph);',
+      // Warming within the actual letters, before the solar eruption.
+      '  float letterPulse=smoothstep(0.02,0.93,glyph)*(0.13*charge+0.39*burst);',
+      '  float letterHalo=contour*(0.07*charge+0.20*burst);',
+      '  float reservoir=exp(-r*r*19.0)*(0.14*charge+0.13*burst);',
+      // The solar event has three clearly distinguishable optical scales.
+      '  float hotspot=exp(-r*r*86.0)*0.40*burst;',
+      '  float core=exp(-r*r*21.0)*0.50*burst;',
+      '  float radius=0.052+0.55*progress;',
+      '  float shock=exp(-pow((r-radius)*20.0,2.0))*0.50*burst;',
+      '  float rays=pow(abs(cos(angle*9.0)),23.0);',
+      '  rays*=smoothstep(0.035,0.16,r)*exp(-r*4.5)*0.35*burst;',
+      '  float afterglow=exp(-r*r*5.7)*0.11*burst;',
+      '  float a=clamp(letterPulse+letterHalo+reservoir+hotspot+core+shock+rays+afterglow,0.0,0.90);',
+      '  if(a<0.004)discard;',
+      // White-hot nucleus -> champagne-gold corona -> controlled amber rim.
+      // The glyph itself stays hot, so the explosion is not detached from text.
+      '  vec3 solar=mix(uHotspot,uCore,smoothstep(0.025,0.11,r));',
+      '  solar=mix(solar,uGold,smoothstep(0.10,0.36,r));',
+      '  solar=mix(solar,uAmber,0.86*smoothstep(0.35,0.71,r));',
+      '  solar=mix(solar,uSunlight,0.38*clamp(rays*2.2+shock*0.9,0.0,1.0));',
+      '  solar=mix(solar,uHotspot,0.54*clamp(hotspot*2.0+glyph*burst*0.20,0.0,1.0));',
       '  gl_FragColor=vec4(solar,a);',
       '  #include <colorspace_fragment>',
       '}',
