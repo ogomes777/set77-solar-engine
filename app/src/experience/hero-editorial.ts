@@ -49,7 +49,7 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
     burst: ramp(T, .908, .929) * (1 - ramp(T, .940, .965)),
     shock: ramp(T, .916, .958),
     gold: ramp(T, .16, .895),
-    heat: ramp(T, .815, .908) * (1 - ramp(T, .946, .988)),
+    heat: ramp(T, .815, .908) * (1 - ramp(T, .940, .965)),
     warmth: .20 + .8 * ramp(T, .12, .72) * (1 - ramp(T, .94, 1.01)),
   };
 }
