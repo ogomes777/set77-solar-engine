@@ -24,7 +24,7 @@ test('raízes carregam energia antes da onda luminosa',()=>{
  assert.equal(peak.hollow,0,'palavra cheia durante o impacto');
  assert.ok(fade.burst<peak.burst);
  assert.ok(fade.sink>0);
- assert.ok(fade.hollow>.4);
+ assert.equal(fade.hollow,0,'a saída agora é atrás do galpão, sem contorno feio');
  assert.equal(letteringPose(peak).burst,peak.burst);
 });
 test('pulso desaparece, determinístico e reversível',()=>{
