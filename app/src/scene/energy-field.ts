@@ -14,9 +14,9 @@ function radialTexture() {
   const g=canvas.getContext('2d');
   if(g){const v=g.createRadialGradient(64,64,0,64,64,64);
     v.addColorStop(0,'rgba(255,255,255,1)');
-    v.addColorStop(.15,'rgba(233,255,214,.85)');
-    v.addColorStop(.4,'rgba(182,235,176,.3)');
-    v.addColorStop(1,'rgba(130,192,152,0)');
+    v.addColorStop(.15,'rgba(222,246,255,.85)');
+    v.addColorStop(.4,'rgba(141,218,255,.3)');
+    v.addColorStop(1,'rgba(84,178,238,0)');
     g.fillStyle=v;g.fillRect(0,0,128,128);}
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
@@ -43,8 +43,8 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
     const curve=new THREE.CatmullRomCurve3(controls,false,'centripetal');
     const geom=new THREE.TubeGeometry(curve,high?182:92,.045+(i%3)*.01,5,false);
     const hazy=new THREE.TubeGeometry(curve,high?182:92,.22+(i%2)*.05,5,false);
-    const aura=lightMat(i%3===0?'#c2e5d4':'#9bc3b5');
-    const core=lightMat(i%3===0?'#fffdf0':'#d8f9ad');
+    const aura=lightMat(i%3===0?'#91ddff':'#62bdec');
+    const core=lightMat(i%3===0?'#f0fcff':'#b1eaff');
     const w=new THREE.Mesh(hazy,aura),c=new THREE.Mesh(geom,core);
     w.frustumCulled=false;c.frustumCulled=false;
     w.renderOrder=6;c.renderOrder=7;group.add(w,c);
@@ -64,25 +64,25 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
       knots.push(p);
     }knots.push(b);
     const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(knots,false,'centripetal'),high?27:16,i%4===0?.052:.031,4,false);
-    const mat=lightMat(i%4===0?'#fffdea':'#d6fbb4');
+    const mat=lightMat(i%4===0?'#e6f9ff':'#8dd9ff');
     const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=8;group.add(mesh);
     arcs.push({mat,i,u});
   }
   const particleCount=high?190:70;
-  const ptMat=lightMat('#e3ffd6');
+  const ptMat=lightMat('#c6efff');
   const particles=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.16),ptMat,particleCount);
   particles.frustumCulled=false;particles.renderOrder=9;group.add(particles);
   const pulseCount=high?18:7;
-  const pulseMat=lightMat('#fffced');
+  const pulseMat=lightMat('#e7faff');
   const pulses=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.29,0),pulseMat,pulseCount);
   pulses.frustumCulled=false;pulses.renderOrder=9;group.add(pulses);
   const dummy=new THREE.Object3D();
   const map=radialTexture();
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map,color:'#ddffc3',transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));
-  const coreGlow=new THREE.Sprite(new THREE.SpriteMaterial({map,color:'#fffbe9',transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map,color:'#9bdfff',transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));
+  const coreGlow=new THREE.Sprite(new THREE.SpriteMaterial({map,color:'#eefbff',transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));
   glow.scale.set(7,7,1);coreGlow.scale.set(2.5,2.5,1);
   glow.renderOrder=8;coreGlow.renderOrder=10;group.add(glow,coreGlow);
-  const dynamicLight=new THREE.PointLight('#d3ffbf',0,37,2);
+  const dynamicLight=new THREE.PointLight('#9cddff',0,37,2);
   dynamicLight.castShadow=false;group.add(dynamicLight);
   let T=0,strength=0,time=0;
   const placeParticles=()=>{
