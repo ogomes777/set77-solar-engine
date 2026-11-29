@@ -58,9 +58,9 @@ test('saturação premium usa material único com uniforme quente e degradê de 
     "shader.uniforms.uSolarHeat = solarHeat",
     "shader.uniforms.uSolarLemon = solarLemon",
     "shader.uniforms.uSolarGold = solarGold",
-    "new THREE.Color('#FFEC48')",
-    "new THREE.Color('#FFD21F')",
-    "preBurstHeat * 0.60",
+    "new THREE.Color('#FFF2A7')",
+    "new THREE.Color('#FFD53F')",
+    "preBurstHeat * 0.28",
     "vMapUv.x",
     "solarHeat.value = Math.max(0, Math.min(1, last.heat ?? 0))",
   ])assert.ok(shader.includes(token),token);
