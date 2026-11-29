@@ -1,16 +1,16 @@
-/* SET77 SOLAR ENGINE — V2.1 · Solar Light Editorial. Carvão quente, marfim e dourado de luz. */
+/* SET77 SOLAR ENGINE — V2.2 · White to Golden Yellow, cor de luz solar. */
 :root {
   --ink: #15120e;
-  --solar-paper: #fff9ed;
-  --solar-champagne: #e8c889;
-  --solar-gold: #d5a35e;
-  --solar-amber: #bb8445;
-  --solar-glow: linear-gradient(108deg, #fff9ed 4%, #fff0cc 26%, #efc87f 57%, #cc9856 81%, #f1d6a3 100%);
+  --solar-paper: #fffefa;
+  --solar-champagne: #ffe77a;
+  --solar-gold: #ffd447;
+  --solar-amber: #f1ba34;
+  --solar-glow: linear-gradient(108deg, #ffffff 0%, #fffdf5 17%, #fff39a 42%, #ffe25b 68%, #f5c342 100%);
   --text: #f8f1e5;
   --muted: rgba(248, 241, 229, .72);
   --faint: rgba(248, 241, 229, .52);
-  --lime: #e8c889; /* alias legado dos controles, agora luz champanhe */
-  --ac: #cfa05b; /* CA permanece identificada por label, sem azul fora da paleta */
+  --lime: #ffd447; /* nome legado nos controles, valor agora amarelo de luz */
+  --ac: #eebc3b; /* CA mantém rótulo separado, com ouro solar em vez de azul */
   --font: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --gutter: clamp(20px, 6vw, 112px);
@@ -498,7 +498,7 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
    sem trocar materiais, geometria ou o sistema de iluminação do filme.
    Gradientes estáticos: o scroll original governa revelação e outline. */
 :root { color-scheme: dark; }
-::selection { background: rgba(232, 200, 137, .30); color: #fff9ed; }
+::selection { background: rgba(255, 212, 71, .28); color: #fffefa; }
 .world::after {
   background:
     radial-gradient(130% 115% at 52% 43%, transparent 53%, rgba(28, 18, 9, .32) 100%),
@@ -511,8 +511,8 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
   background: radial-gradient(closest-side, rgba(33, 22, 12, .32), transparent 78%);
 }
 .nav-cta { border: 1px solid rgba(255, 234, 191, .13); }
-.nav-cta:hover, .btn-primary:hover { background: #f5dca8; }
-.btn-primary, .chip[aria-pressed='true'] { box-shadow: inset 0 1px 0 rgba(255, 253, 240, .25); }
+.nav-cta:hover, .btn-primary:hover { background: #ffe77a; }
+.btn-primary, .chip[aria-pressed='true'] { box-shadow: inset 0 1px 0 rgba(255, 253, 240, .28); }
 @supports (-webkit-background-clip: text) or (background-clip: text) {
   .title em, .display em {
     background-image: var(--solar-glow);
@@ -525,10 +525,10 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
   .act-0 .hero-line-first,
   .act-0 .hero-line em {
     background-image: linear-gradient(108deg,
-      rgb(255 249 237 / calc(1 - var(--hero-outline))) 4%,
-      rgb(255 240 204 / calc(1 - var(--hero-outline))) 28%,
-      rgb(239 200 127 / calc(1 - var(--hero-outline))) 61%,
-      rgb(204 152 86 / calc(1 - var(--hero-outline))) 92%);
+      rgb(255 255 255 / calc(1 - var(--hero-outline))) 4%,
+      rgb(255 253 245 / calc(1 - var(--hero-outline))) 23%,
+      rgb(255 228 98 / calc(1 - var(--hero-outline))) 61%,
+      rgb(245 195 66 / calc(1 - var(--hero-outline))) 100%);
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -536,13 +536,13 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
   }
 }
 .act-0 .hero-line { 
-  -webkit-text-stroke: calc(var(--hero-outline) * 1px) rgba(255, 232, 185, .84);
+  -webkit-text-stroke: calc(var(--hero-outline) * 1px) rgba(255, 241, 168, .88);
 }
 .act-0 .hero-line em {
-  -webkit-text-stroke: calc(var(--hero-outline) * 1px) rgba(246, 199, 115, .90);
+  -webkit-text-stroke: calc(var(--hero-outline) * 1px) rgba(255, 222, 91, .90);
 }
 .act-0 .hero-strap { color: rgba(255, 246, 228, .94); }
 @media (prefers-contrast: more) {
   :root { --muted: rgba(248, 241, 229, .92); --faint: rgba(248, 241, 229, .82); }
-  .title em, .display em { -webkit-text-fill-color: #fff3d6; background-image: none; }
+  .title em, .display em { -webkit-text-fill-color: #fff8df; background-image: none; }
 }
