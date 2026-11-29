@@ -16,7 +16,7 @@ import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
 import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
-import { heroFrameAt } from '../experience/hero-editorial.ts';
+import { heroFrameAt, letteringPose } from '../experience/hero-editorial.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
 
@@ -86,8 +86,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const props = {
       '--hero-first': h.first, '--hero-second': h.second,
       '--hero-note': h.note, '--hero-outline': h.outline,
-      '--hero-exit': h.exit, '--hero-backtype': h.backdrop,
-      '--hero-growth': h.growth, '--hero-sink': h.sink, '--hero-back-outline': h.backOutline,
+      '--hero-exit': h.exit,
     };
     for (const [key, value] of Object.entries(props)) {
       heroCopy.style.setProperty(key, value.toFixed(3));
@@ -134,7 +133,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setFilmPose(pose.eye, pose.target, pose.lens);
     stage.setCinematicProgress(f.ts);
     const hero = heroFrameAt(f.T, opts.reducedMotion);
-    stage.setHeroBackdrop(hero.backdrop, hero.growth, hero.sink, hero.backOutline);
+    stage.setHeroLettering(letteringPose(hero));
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
     stage.setHeroSunAccent(hero.warmth);
@@ -362,7 +361,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
             onContextLost: () => enterLite('contexto WebGL perdido · imagens da mesma cena'),
             onFirstFrame: () => {
               world.dataset.state = 'live';
-              (window as unknown as { __set77: unknown }).__set77 = { stats: () => stage?.stats(), inspected: () => [...inspected], frame: () => ({ ...director.frame }), mode: () => html.dataset.mode, zone: () => zone, camera: () => stage?.camera.position.toArray().map((v) => +v.toFixed(3)) };
+              (window as unknown as { __set77: unknown }).__set77 = { stats: () => stage?.stats(), inspected: () => [...inspected], frame: () => ({ ...director.frame }), mode: () => html.dataset.mode, zone: () => zone, lettering: () => stage?.letteringInfo(), camera: () => stage?.camera.position.toArray().map((v) => +v.toFixed(3)) };
               resolve();
             },
           });

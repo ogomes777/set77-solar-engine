@@ -1,36 +1,71 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {heroFrameAt} from '../src/experience/hero-editorial.ts';
+import * as THREE from 'three';
+import { heroFrameAt, letteringPose } from '../src/experience/hero-editorial.ts';
+import { LETTERING as L, WAREHOUSE as W, warehouseOccludes } from '../src/experience/hero-lettering-plan.ts';
+import { createCameraRig, createPose } from '../src/scene/camera-rig.ts';
+import { cameraBreath } from '../src/experience/network-effects.ts';
 
-test('ZERO: página abre com o galpão, sem qualquer texto decorativo',()=>{
- const h=heroFrameAt(0);
- assert.equal(h.first,0);assert.equal(h.second,0);assert.equal(h.note,0);assert.equal(h.backdrop,0);
- assert.equal(h.growth,0);assert.equal(h.sink,0);
+const rig = createCameraRig(); const pose = createPose();
+const eyeAt = (T: number, asp: number) => { rig.sample(T, asp, pose); const b = cameraBreath(T); return [pose.eye.x + b[0], pose.eye.y + b[1], pose.eye.z + b[2]] as [number, number, number]; };
+/** amostras da face visível do letreiro (linhas de altura relativa h ∈ [0,1]) na pose do quadro */
+const samples = (T: number, rows: number[]) => { const p = letteringPose(heroFrameAt(T)); const w = L.width * p.scale, hgt = L.width * L.aspect * p.scale; const out: Array<[number, number, number]> = [];
+  for (const r of rows) for (let i = 0; i <= 16; i++) out.push([L.centerX - w / 2 + (w * i) / 16, p.base + hgt * r, L.z]); return out; };
+const ASPECTS = [['desktop 16:10', 1440 / 900], ['mobile 390×844', 390 / 844]] as const;
+
+test('ZERO: página abre com o galpão, sem headline nem letreiro', () => {
+  const h = heroFrameAt(0); assert.equal(h.first, 0); assert.equal(h.second, 0); assert.equal(h.note, 0); assert.equal(h.backdrop, 0);
+  assert.equal(letteringPose(h).visible, false);
 });
-test('copy nasce antes de SOLAR ENERGY e não disputa quadro com ele',()=>{
- const a=heroFrameAt(.17),b=heroFrameAt(.47),c=heroFrameAt(.59),d=heroFrameAt(.80);
- assert.ok(a.first>0 && a.second===0 && a.backdrop===0);
- assert.equal(b.first,1);assert.equal(b.second,1);assert.equal(b.note,1);
- assert.ok(c.outline>0 && c.backdrop===0);
- assert.ok(d.backdrop>0 && d.exit<.01);
- for(let i=0;i<=1000;i++){const h=heroFrameAt(i/1000);assert.ok(h.backdrop*h.exit<.000001,'headline e letreiro nunca se sobrepõem');}
+test('copy PT antes do letreiro; os dois nunca dividem o quadro', () => {
+  const a = heroFrameAt(.17), b = heroFrameAt(.47), c = heroFrameAt(.59), d = heroFrameAt(.80);
+  assert.ok(a.first > 0 && a.second === 0 && a.backdrop === 0);
+  assert.equal(b.first, 1); assert.equal(b.second, 1); assert.equal(b.note, 1);
+  assert.ok(c.outline > 0 && c.backdrop === 0);
+  assert.ok(d.backdrop > 0 && d.exit === 0);
+  for (let i = 0; i <= 2000; i++) { const h = heroFrameAt(i / 2000); assert.equal(h.backdrop * h.exit, 0, `T=${i / 2000}`); }
 });
-test('letreiro aumenta, afunda atrás do galpão e se transforma em contorno',()=>{
- const before=heroFrameAt(.78),after=heroFrameAt(.95),end=heroFrameAt(1);
- assert.ok(after.growth>before.growth);
- assert.ok(after.sink>before.sink);
- assert.ok(after.backOutline>before.backOutline);
- assert.ok(end.backdrop<.01);
+test('letreiro nasce e termina TOTALMENTE oculto pelo volume real do galpão (sem clip-plane)', () => {
+  for (const [label, asp] of ASPECTS) for (const T of [.745, .97]) {
+    const eye = eyeAt(T, asp);
+    for (const q of samples(T, [0, .5, 1])) assert.ok(q[1] <= 0 || warehouseOccludes(eye, q), `${label} T=${T} ponto ${q.map((v) => v.toFixed(1))} visível`);
+  }
 });
-test('scroll reversível e todos os valores limitados sem estado temporal',()=>{
- for(const T of [0,.14,.43,.61,.77,.94,1]){
-   assert.deepEqual(heroFrameAt(T),heroFrameAt(T));
-   for(const value of Object.values(heroFrameAt(T)))assert.ok(value>=0&&value<=1,T+': '+value);
- }
+test('no pico, o galpão oculta a parte de baixo e a parte de cima fica legível acima da cobertura', () => {
+  for (const [label, asp] of ASPECTS) {
+    const T = .87, eye = eyeAt(T, asp);
+    const low = samples(T, [0.05]).filter((q) => warehouseOccludes(eye, q)).length / 17;
+    const top = samples(T, [0.95]).filter((q) => !warehouseOccludes(eye, q)).length / 17;
+    assert.ok(low === 1, `${label}: base deve ficar atrás do telhado (${low})`); assert.ok(top === 1, `${label}: topo legível (${top})`);
+  }
 });
-test('movimento reduzido mantém abertura limpa e texto legível após avanço, sem letreiro animado',()=>{
- const before=heroFrameAt(0,true),after=heroFrameAt(.2,true);
- assert.equal(before.first,0);assert.equal(before.backdrop,0);
- assert.equal(after.first,1);assert.equal(after.second,1);assert.equal(after.note,1);
- assert.equal(after.backdrop,0);assert.equal(after.outline,0);
+test('enquadramento: letreiro dentro da silhueta do galpão e da área segura (sem atravessar extremos)', () => {
+  const cam = new THREE.PerspectiveCamera(30, 1, .3, 4000);
+  for (const [label, asp] of ASPECTS) for (const T of [.8, .87, .93]) {
+    rig.sample(T, asp, pose); const b = cameraBreath(T); cam.aspect = asp; cam.setFocalLength(pose.lens); cam.position.set(pose.eye.x + b[0], pose.eye.y + b[1], pose.eye.z + b[2]); cam.lookAt(pose.target); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const sx = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(cam).x * 0.5 + 0.5;
+    const bx = [W.x0, W.office.x1].flatMap((x) => [W.z0, W.z1].map((z) => sx(x, 0, z))); const b0 = Math.min(...bx), b1 = Math.max(...bx);
+    const p = letteringPose(heroFrameAt(T)); const w = L.width * p.scale;
+    const t0 = sx(L.centerX - w / 2, p.base + L.width * L.aspect, L.z), t1 = sx(L.centerX + w / 2, p.base + L.width * L.aspect, L.z);
+    assert.ok(t0 >= b0 && t1 <= b1, `${label} T=${T}: letreiro [${t0.toFixed(2)}..${t1.toFixed(2)}] fora do galpão [${b0.toFixed(2)}..${b1.toFixed(2)}]`);
+    assert.ok(t0 > 0.05 && t1 < 0.95, `${label} T=${T}: fora da área segura`);
+  }
+});
+test('largura proporcional ao galpão e plano paralelo ao eixo longo (base herda a perspectiva do telhado)', () => {
+  assert.ok(L.width * L.scaleTo <= (W.x1 - W.x0) && L.width >= 0.85 * (W.x1 - W.x0), 'proporcional ao corpo do galpão');
+  assert.ok(L.z < W.z0 && L.z > -25, 'logo atrás da parede norte, antes da faixa onde árvores podem nascer');
+  assert.ok(!/#c6e99b|#ebf8d1|gradient/i.test(L.color) && L.fontWeight >= 500 && L.fontWeight <= 800, 'cor única, sem gradiente verde-amarelado');
+});
+test('subida e recolhimento monotônicos, escala discreta, determinístico e reversível', () => {
+  let prev = -1; for (let T = .74; T <= .86; T += .002) { const b = letteringPose(heroFrameAt(T)).base; assert.ok(b >= prev - 1e-9); prev = b; }
+  prev = 1e9; for (let T = .895; T <= .968; T += .002) { const b = letteringPose(heroFrameAt(T)).base; assert.ok(b <= prev + 1e-9); prev = b; }
+  for (const T of [0, .14, .43, .61, .77, .94, 1]) { assert.deepEqual(heroFrameAt(T), heroFrameAt(T)); for (const v of Object.values(heroFrameAt(T))) assert.ok(v >= 0 && v <= 1); }
+  const s = letteringPose(heroFrameAt(.95)).scale; assert.ok(s >= L.scaleFrom && s <= L.scaleTo && L.scaleTo / L.scaleFrom < 1.1);
+  assert.equal(heroFrameAt(.84).hollow, 0); assert.equal(heroFrameAt(.9).hollow, 1); // cheio no pico, vazado antes de afundar
+  assert.equal(heroFrameAt(1).backdrop, 0); assert.equal(heroFrameAt(1.05).backdrop, 0);
+});
+test('movimento reduzido: abertura limpa, headline estática após avançar, sem letreiro animado', () => {
+  const before = heroFrameAt(0, true), after = heroFrameAt(.2, true);
+  assert.equal(before.first, 0); assert.equal(before.backdrop, 0);
+  assert.equal(after.first, 1); assert.equal(after.second, 1); assert.equal(after.note, 1); assert.equal(after.backdrop, 0); assert.equal(after.outline, 0);
 });
