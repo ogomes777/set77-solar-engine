@@ -16,7 +16,7 @@ import { LETTERING as L, SOLAR_LIGHT_SPECTRUM } from '../experience/hero-letteri
 import { createLetterBurstMaterial } from './hero-letter-burst.ts';
 import { SOLAR_BURST_COLORS as SOLAR } from '../experience/solar-burst-colors.ts';
 
-export interface BacktypeFrame { visible: boolean; base: number; scale: number; hollow?: number; organic?: number; charge?: number; burst?: number; shock?: number; gold?: number }
+export interface BacktypeFrame { visible: boolean; base: number; scale: number; hollow?: number; organic?: number; charge?: number; burst?: number; shock?: number; gold?: number; heat?: number }
 
 /** Desenha as linhas (centralizadas, empilhadas) com métricas reais da fonte; canvas justo ao bloco e razão altura/largura. */
 function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
@@ -52,14 +52,32 @@ export function createHeroBacktype() {
   // Um único draw call tipográfico: Three decodifica a textura sRGB e
   // mistura o branco com o espectro amarelo pelo scroll (sem recriar Canvas).
   const solarBlend = { value: 0 };
+  const solarHeat = { value: 0 };
+  const solarLemon = { value: new THREE.Color('#FFEC48') };
+  const solarGold = { value: new THREE.Color('#FFD21F') };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSolarBlend = solarBlend;
+    shader.uniforms.uSolarHeat = solarHeat;
+    shader.uniforms.uSolarLemon = solarLemon;
+    shader.uniforms.uSolarGold = solarGold;
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uSolarBlend;\nvoid main() {')
-      .replace('#include <map_fragment>',
-        '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, clamp(uSolarBlend, 0.0, 1.0));');
+      .replace('void main() {', [
+        'uniform float uSolarBlend;',
+        'uniform float uSolarHeat;',
+        'uniform vec3 uSolarLemon;',
+        'uniform vec3 uSolarGold;',
+        'void main() {',
+      ].join('\n'))
+      .replace('#include <map_fragment>', [
+        '#include <map_fragment>',
+        'diffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, clamp(uSolarBlend, 0.0, 1.0));',
+        // O calor cresce ANTES do flash, mantendo o gradiente real da tipografia.
+        'float preBurstHeat = clamp(uSolarHeat, 0.0, 1.0);',
+        'vec3 hotSpectrum = mix(uSolarLemon, uSolarGold, smoothstep(0.12, 0.92, vMapUv.x));',
+        'diffuseColor.rgb = mix(diffuseColor.rgb, hotSpectrum, preBurstHeat * 0.60);',
+      ].join('\n'));
   };
-  mat.customProgramCacheKey = () => 'set77-solar-white-to-yellow-v22';
+  mat.customProgramCacheKey = () => 'set77-solar-golden-climax-v23';
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   mesh.name = 'solar_energy_lettering';
   // Halo em torno da tipografia (não nas placas): um plano físico, atrás dos glifos.
@@ -104,6 +122,7 @@ export function createHeroBacktype() {
     const burst = Math.max(0, Math.min(1, last.burst ?? 0));
     const shock = Math.max(0, Math.min(1, last.shock ?? 0));
     solarBlend.value = Math.max(0, Math.min(1, last.gold ?? 0));
+    solarHeat.value = Math.max(0, Math.min(1, last.heat ?? 0));
     burstMesh.visible = charge > .012 || burst > .012;
     burstMat.uniforms.uCharge.value = charge;
     burstMat.uniforms.uBurst.value = burst;
@@ -121,7 +140,7 @@ export function createHeroBacktype() {
     /** QA/direção de arte: troca a cor sem reconstruir */
     setColor(hex: string) { mineralColor.set(hex); mat.color.copy(mineralColor); },
     /** QA: posição e escala correntes (mundo) */
-    info() { return { visible: group.visible, hollow: 0, organic: 0, gold: +solarBlend.value.toFixed(3), charge: +(last.charge ?? 0).toFixed(3), burst: +(last.burst ?? 0).toFixed(3), shock: +(last.shock ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
+    info() { return { visible: group.visible, hollow: 0, organic: 0, gold: +solarBlend.value.toFixed(3), heat: +solarHeat.value.toFixed(3), charge: +(last.charge ?? 0).toFixed(3), burst: +(last.burst ?? 0).toFixed(3), shock: +(last.shock ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
     dispose() { disposed = true; mesh.geometry.dispose(); mat.dispose(); burstMat.dispose(); tex?.dispose(); },
   };
 }
