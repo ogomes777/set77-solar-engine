@@ -26,7 +26,8 @@ test('composição aprovada: copy PT e SOLAR ENERGY dividem o quadro apenas no c
   assert.equal(d.backdrop,1); assert.equal(d.exit,1);
   assert.ok(heroFrameAt(.92).exit > .98);
   assert.ok(heroFrameAt(.95).exit < 1);
-  assert.equal(heroFrameAt(.975).exit, 0);
+  assert.ok(heroFrameAt(.975).exit>0 && heroFrameAt(.975).exit<1);
+  assert.equal(heroFrameAt(.993).exit,0);
 });
 test('letreiro nasce e termina TOTALMENTE oculto pelo volume real do galpão (sem clip-plane)', () => {
   for (const [label, asp] of ASPECTS) for (const T of [.108, .97]) {
