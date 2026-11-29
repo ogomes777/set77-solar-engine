@@ -16,6 +16,7 @@ import { lightAt, sunDirection } from './daylight.ts';
 import { glowTexture } from './textures.ts';
 import type { FlowStepId } from '../core/solar-engine.ts';
 import { explodeAt, type LayerKey } from '../experience/exploded.ts';
+import { heroPanelMotionAt } from '../experience/hero-panel-motion.ts';
 
 export type Quality = 'high' | 'low';
 export type ViewPreset = 'overview' | 'roof' | 'equipment' | 'aerial';
@@ -185,29 +186,28 @@ export function createStage(opts: StageOptions) {
   let glowBase = 1, cityBurst = 0; let heroPose: ReturnType<typeof explodeAt> | null = null;
   // A mesma placa macro é usada no hero e depois na desmontagem, sem instância duplicada.
   let heroPreviewLift = 0; const t0 = performance.now();
-  // A placa mantém a identidade técnica: somente o grupo lifter é transformado,
-  // nunca as sete camadas individuais, antes do capítulo da desmontagem.
+  // O mesmo módulo físico respira, balança e pulsa independentemente da rolagem.
+  // Subida e descida seguem a timeline; o relógio controla só a vida suspensa.
   function applyHeroModulePose(now = performance.now()) {
     const h = world.macro;
     const v = mode === 'film' && !reducedMotion ? heroPreviewLift : 0;
-    const time = (now - t0) / 1000;
-    const breath = Math.sin(time * 1.18);
-    const pulse = .5 + .5 * Math.sin(time * 1.87 - .3);
-    // Placa proporcional à cobertura: posição em destaque, sem dominar o título.
-    h.lifter.position.set(-11.2 * v, (heroPose?.lift ?? 0) + 6.4 * v + .13 * breath * v, 1.9 * v);
-    h.lifter.scale.setScalar(1 + 2.1 * v + .045 * pulse * v);
-    // Corpo rígido, inclinação para revelar as células; pulsação suave enquanto o scroll está parado.
-    h.lifter.rotation.set(
-      .39 * v + .021 * Math.cos(time * .82) * v,
-      .027 * Math.sin(time * .67) * v,
-      -.14 * v + .020 * Math.sin(time * .94) * v
-    );
+    const motion = heroPanelMotionAt(v, (now - t0) / 1000);
+    h.lifter.position.set(motion.x, (heroPose?.lift ?? 0) + motion.y, motion.z);
+    h.lifter.scale.setScalar(motion.scale);
+    h.lifter.rotation.set(motion.pitch, motion.yaw, motion.roll);
     const rim = h.layerMats.frame[0];
     rim.emissive.set('#fff0bf');
-    rim.emissiveIntensity = v * (.055 + .067 * pulse) + (heroPose?.focus === 'frame' ? .16 * (heroPose?.explode ?? 0) : 0);
+    rim.emissiveIntensity = motion.frameGlow + (heroPose?.focus === 'frame' ? .16 * (heroPose?.explode ?? 0) : 0);
     const cells = h.layerMats.cells[0];
     cells.emissive.set('#517db7');
-    cells.emissiveIntensity = v * (.013 + .019 * pulse) + (heroPose?.focus === 'cells' ? .16 * (heroPose?.explode ?? 0) : 0);
+    cells.emissiveIntensity = motion.cellGlow + (heroPose?.focus === 'cells' ? .16 * (heroPose?.explode ?? 0) : 0);
+    if (cells instanceof THREE.MeshPhysicalMaterial) {
+      const lifted = v * v * (3 - 2 * v);
+      // O reflexo dança no vidro enquanto a placa inclina, sem parecer neon.
+      const sheen = .5 + .5 * Math.sin((now - t0) / 1000 * 1.62 - .36);
+      cells.clearcoatRoughness = .045 + lifted * (.018 + .032 * (1 - sheen));
+      cells.envMapIntensity = 3.2 - 2.5 * (heroPose?.explode ?? 0) + lifted * (.25 + .38 * sheen);
+    }
   }
 
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const ptrHit = new THREE.Vector3(); const ptrNdc = new THREE.Vector2(); const ptrRay = new THREE.Raycaster();
