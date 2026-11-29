@@ -77,7 +77,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function visFor(i: number, T: number): number {
     if (i >= 7) return 1;
     const local = T - i;
-    if (i === 0) return 1 - ramp(local, 0.83, 0.985);
+    // O quadro com a copy PT + SOLAR ENERGY precisa permanecer inteiro até o clímax.
+    if (i === 0) return 1 - ramp(local, 0.955, 0.995);
     if (local < -0.05 || local > 1.05) return 0;
     return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
   }
