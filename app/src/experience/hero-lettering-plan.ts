@@ -50,14 +50,14 @@ export const LETTERING = Object.freeze({
   /** luz própria discreta: mantém o champanhe rico na face voltada para o sul (contraluz da tarde) */
   glow: '#4E3210',
   /** pedido do usuário (29/11): “mais grossa ainda” — peso máximo da Manrope Variable */
-  fontWeight: 400,
-  fontFamily: '"Anton"',
+  fontWeight: 900,
+  fontFamily: '"Kanit"',
   /** Compensa a condensação da fonte e preenche a linha do horizonte como no mockup. */
-  fontStretchX: 1.18,
+  fontStretchX: 1.08,
   /** razão altura/largura do texto renderizado (caixa-alta + respiro), medida no navegador — usada nos testes de oclusão */
   aspect: 0.4075,
   /** tracking editorial levemente negativo (em) */
-  tracking: -0.012,
+  tracking: -0.025,
   /** espessura do contorno da fase vazada (fração do corpo da fonte) */
   stroke: 0.045,
 });
