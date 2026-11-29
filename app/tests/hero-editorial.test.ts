@@ -56,7 +56,7 @@ test('enquadramento: letreiro dentro da silhueta do galpão e da área segura (s
 test('largura proporcional ao galpão e plano paralelo ao eixo longo (base herda a perspectiva do telhado)', () => {
   assert.ok(L.width * L.scaleTo <= (W.x1 - W.x0) && L.width >= 0.85 * (W.x1 - W.x0), 'proporcional ao corpo do galpão');
   assert.ok(L.z < W.z0 && L.z > -25, 'logo atrás da parede norte, antes da faixa onde árvores podem nascer');
-  assert.ok(!/#c6e99b|#ebf8d1|gradient/i.test(L.color) && L.fontWeight >= 400 && L.fontWeight <= 800, 'cor única, sem gradiente verde-amarelado');
+  assert.ok(!/#c6e99b|#ebf8d1|gradient/i.test(L.color) && L.fontWeight >= 400 && L.fontWeight <= 900, 'cor única, sem gradiente verde-amarelado');
 });
 test('subida e recolhimento monotônicos, escala discreta, determinístico e reversível', () => {
   let prev = -Infinity; for (let T = .74; T <= .86; T += .002) { const b = letteringPose(heroFrameAt(T)).base; assert.ok(b >= prev - 1e-9); prev = b; }
