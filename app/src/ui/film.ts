@@ -17,7 +17,6 @@ import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experi
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
 import { heroFrameAt, letteringPose } from '../experience/hero-editorial.ts';
-import { heroSolarAt } from '../experience/hero-solar-story.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
 
@@ -135,7 +134,6 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setCinematicProgress(f.ts);
     const hero = heroFrameAt(f.T, opts.reducedMotion);
     stage.setHeroLettering(letteringPose(hero));
-    stage.setHeroSolarStory(heroSolarAt(f.T, opts.reducedMotion));
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
     stage.setHeroSunAccent(hero.warmth);
