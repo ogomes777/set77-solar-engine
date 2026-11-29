@@ -11,13 +11,14 @@ const stage=read('../src/scene/stage.ts');
 const css=read('../src/styles/main.css');
 const html=read('../index.html');
 
-test('poster aprovado usa Anton OFL, não fonte proprietária Druk/Nofex',()=>{
- assert.equal(L.fontFamily,'"Anton"');
- assert.equal(L.fontWeight,400);
- assert.ok(L.fontStretchX>=1.15);
+test('tipografia aberta Kanit Black aproxima a geometria larga sem fontes proprietárias',()=>{
+ assert.equal(L.fontFamily,'"Kanit"');
+ assert.equal(L.fontWeight,900);
+ assert.ok(L.fontStretchX>=1.02);
  assert.ok(L.leading<1.05);
  assert.ok(L.width<=54);
- assert.match(html,/fonts\.googleapis\.com\/css2\?family=Anton&display=swap/);
+ assert.match(html,/fonts\.googleapis\.com\/css2\?family=Bodoni\+Moda/);
+ assert.match(html,/family=Kanit:wght@900/);
  assert.match(backtype,/g\.scale\(L\.fontStretchX, 1\)/);
  assert.match(backtype,/ms\[i\]\.actualBoundingBoxLeft/);
  assert.ok(!/font-family:\s*Druk|font-family:\s*Nofex/.test(css));
@@ -48,12 +49,12 @@ test('A energia tem e uma arquitetura coexistem com SOLAR ENERGY no clímax',()=
  assert.equal(letteringPose(heroFrameAt(1)).visible,false);
 });
 
-test('copy à esquerda é Instrument Serif, com TEM dourado e arquitetura itálica',()=>{
+test('copy à esquerda é Bodoni Moda editorial, com TEM dourado e arquitetura itálica',()=>{
  assert.match(read('../src/main.ts'),/@fontsource\/instrument-serif\/latin-400\.css/);
  assert.match(html,/hero-line-first">A energia <em>tem<\/em>/);
  assert.match(html,/hero-line-second">uma <em>arquitetura\.<\/em>/);
  assert.ok(css.includes('SOLAR CINEMATIC POSTER'));
- assert.match(css,/\.act-0 \.hero-headline \{\s*font-family: var\(--serif\)/);
+ assert.match(css,/\.act-0 \.hero-headline, \.act-0 \.hero-strap \{ font-family: var\(--hero-editorial-serif\)/);
  assert.match(css,/\.act-0 \.hero-line-first em/);
  assert.match(css,/\.act-0 \.hero-line-second em/);
 });
