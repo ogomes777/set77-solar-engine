@@ -63,7 +63,6 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const cues = ACTS.map((a) => $(`[data-act="${a.index}"] .cue`));
   const stages = ACTS.map((a) => $(`[data-act="${a.index}"] .act-stage`));
   const heroCopy = $('[data-hero-copy]');
-  const referenceClimax = $('[data-reference-climax]');
   const pathSteps = $$('[data-path-step]');
   const layerItems = $$('[data-layer]');
   const callout = $('[data-layer-callout]');
@@ -94,11 +93,6 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     for (const [key, value] of Object.entries(props)) {
       heroCopy.style.setProperty(key, value.toFixed(3));
     }
-    // Referência original, sem reconstrução de fonte ou cor: imagem real do quadro aprovado.
-    // A transição é determinada pelo scroll, reversível, sem timers ou vídeo pesado.
-    const referenceAlpha = !opts.reducedMotion && !inspecting && f.act === 0
-      ? ramp(f.T, .805, .867) * (1 - ramp(f.T, .94, .973)) : 0;
-    referenceClimax.style.setProperty('--reference-alpha', referenceAlpha.toFixed(4));
     for (let i = 0; i < 7; i++) {
       if (Math.abs(i - f.T) > 2.2 && lastVis[i] === 0) continue;
       const v = Math.round(visFor(i, opts.reducedMotion ? f.T : f.ts) * 100) / 100;
