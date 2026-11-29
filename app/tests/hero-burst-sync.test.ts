@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import {heroFrameAt,letteringPose} from '../src/experience/hero-editorial.ts';
 import {createLetterBurstMaterial} from '../src/scene/hero-letter-burst.ts';
 
-test('verde orgânico aparece ao emergir SOLAR ENERGY, sem poluir a abertura do site',()=>{
+test('SOLAR ENERGY emerge com letras limpas, sem vegetação verde',()=>{
   assert.equal(heroFrameAt(0).backdrop,0);
   assert.equal(heroFrameAt(.739).organic,0);
   const first=heroFrameAt(.755);
   assert.equal(first.backdrop,1);
-  assert.ok(first.organic>=.68);
+  assert.equal(first.organic,0);
   assert.ok(first.rise>0);
-  assert.ok(heroFrameAt(.815).organic>.99);
+  assert.equal(heroFrameAt(.815).organic,0);
 });
 test('clímax luminoso coincide com a palavra inteira antes da descida',()=>{
   const charge=heroFrameAt(.89),impact=heroFrameAt(.932),sink=heroFrameAt(.96);
