@@ -17,7 +17,7 @@ export interface HeroFrame {
   rise: number; sink: number; growth: number;
   /** Desativado no SOLAR ENERGY: sem a passagem vazada que ficou feia */
   hollow: number;
-  /** crescimento vegetal sutil DENTRO das letras, sem animação temporal autônoma */
+  /** Reservado para compatibilidade; V2.0 remove vegetação da tipografia */
   organic: number;
   /** acúmulo, pulso e expansão de luz ancorados no letreiro */
   charge: number; burst: number; shock: number;
@@ -37,13 +37,11 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
     backdrop: T >= .74 && T < .975 ? 1 : 0,
     rise: ramp(T, .74, .835),
     growth: ramp(T, .76, .95),
-    // V1.8: as raízes JÁ estão na face do SOLAR ENERGY quando ele emerge do telhado.
-    // A saída não usa contorno/vazado: a palavra permanece sólida e afunda
-    // atrás da cobertura real no exato instante do clímax.
+    // V2.0: SOLAR ENERGY limpo, sem raízes nem textura verde; saída sólida por oclusão real.
     sink: ramp(T, .934, .970),
     hollow: 0,
-    organic: (T >= .74 ? (.68 + .32 * ramp(T, .74, .805)) : 0) * (1 - ramp(T, .940, .971)),
-    // Luz crescendo dentro das raízes -> pulso -> choque -> recolhimento.
+    organic: 0,
+    // Apenas um pulso dourado discreto, ainda sincronizado com a saída do letreiro.
     charge: ramp(T, .856, .909) * (1 - ramp(T, .938, .965)),
     burst: ramp(T, .908, .929) * (1 - ramp(T, .940, .965)),
     shock: ramp(T, .916, .958),
