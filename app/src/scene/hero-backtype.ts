@@ -41,7 +41,7 @@ export function createHeroBacktype() {
     // depth buffer real do telhado/fachadas. Não é um overlay em cima do modelo.
     forward.copy(target).sub(camera.position).normalize();
     up.set(0, 1, 0).applyQuaternion(camera.quaternion);
-    plane.position.copy(origin).addScaledVector(forward, 74).addScaledVector(up, 25);
+    plane.position.copy(origin).addScaledVector(forward, 74).addScaledVector(up, 9);
     plane.quaternion.copy(camera.quaternion);
   }
   return {
