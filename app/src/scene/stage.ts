@@ -60,7 +60,7 @@ export function createStage(opts: StageOptions) {
   const world: World = buildWorld(quality);
   scene.add(world.root);
   // Letreiro 3D preso ao galpão, com máscara visual limitada ao plano do telhado.
-  const heroBackdrop = createHeroBacktype();
+  const heroBackdrop = createHeroBacktype(quality === 'high' ? 1000 : 680, renderer.capabilities.maxTextureSize);
   scene.add(heroBackdrop.group);
 
   // ── céu físico + cúpula noturna + estrelas
