@@ -30,8 +30,8 @@ export const LETTERING = Object.freeze({
   scaleFrom: 0.985,
   scaleTo: 1.015,
   /** pedido do usuário (29/11): sem branco, “muito prêmio” — latão/champanhe metálico (reflete céu e sol, sem gradiente pintado) */
-  /** pedido do usuário (29/11): sem dourado; verde (alternativas avaliadas: céu, sol) */
-  color: '#B8E07C',
+  /** pedido do usuário (29/11): sem dourado; verde escuro (alternativas renderizadas: #6FAE45, #2F6E3B, céu, sol) */
+  color: '#4E8F3A',
   metalness: 0.9,
   roughness: 0.28,
   /** luz própria discreta: mantém o champanhe rico na face voltada para o sul (contraluz da tarde) */
