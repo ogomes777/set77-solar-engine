@@ -674,3 +674,29 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
 .act-0 .hero-strap { color: #f8f0e4; font-size: clamp(1.25rem, 1.7vw, 2.1rem); }
+
+/* V2.8 — referência selecionada: Inter Black × serif itálica / amarelo de energia real.
+ * A cena continua WebGL, este CSS contém somente o texto editorial da interface. */
+:root { --hero-yellow: #ffe000; }
+@media (min-width: 901px) {
+ .act-0 .cue-hero { max-width: min(43vw, 750px); margin-top: clamp(65px, 9svh, 126px); }
+ .act-0 .hero-headline { font-size: clamp(3.1rem, 4.8vw, 6.2rem); line-height: .96; }
+}
+.act-0 .hero-line-first {
+ font-family: 'Inter', 'Manrope Variable', Arial, sans-serif;
+ font-weight: 900;
+ letter-spacing: -.065em;
+ -webkit-text-fill-color: #faf4e9;
+}
+.act-0 .hero-line-second { font-family: var(--hero-editorial-serif); font-weight: 400; }
+.act-0 .hero-line-first em, .act-0 .hero-line-second em {
+ font-family: var(--hero-editorial-serif); font-weight: 400; font-style: italic;
+ background-image: linear-gradient(105deg, #ffe80a 0%, #ffe000 60%, #ffd400 100%);
+ -webkit-background-clip: text; background-clip: text;
+ -webkit-text-fill-color: transparent;
+}
+.act-0 .hero-strap { color: #fcf4e9; }
+@media(max-width: 640px) {
+  .act-0 .hero-headline { font-size: clamp(2.05rem, 8.1vw, 3.1rem); letter-spacing: -.044em; }
+  .act-0 .hero-line-first { letter-spacing: -.062em; }
+}
