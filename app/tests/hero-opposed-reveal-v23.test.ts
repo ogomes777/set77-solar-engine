@@ -5,7 +5,7 @@ import { heroFrameAt, letteringPose } from '../src/experience/hero-editorial.ts'
 
 const source=(relative:string)=>readFileSync(new URL(relative,import.meta.url),'utf8');
 const css=source('../src/styles/main.css');
-const reveal=css.split('SET77 HERO V2.3 | CONTRAPONTOS EM MOVIMENTO')[1] ?? '';
+const reveal=(css.split('SET77 HERO V2.3 | CONTRAPONTOS EM MOVIMENTO')[1] ?? '').split('V2.4 | SOLAR CINEMATIC POSTER')[0];
 const shader=source('../src/scene/hero-backtype.ts');
 
 test('A energia tem entra da esquerda para a direita, revelando por máscara correta',()=>{
