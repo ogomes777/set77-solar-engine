@@ -105,7 +105,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
     const m = std({
       map: repeatTex(s.map, w / tile, d / tile), normalMap: repeatTex(s.normal, w / tile, d / tile), normalScale: new THREE.Vector2(0.5, 0.5),
       roughnessMap: s.rough ? repeatTex(s.rough, w / tile, d / tile) : null,
-      roughness: kind === 'asphalt' ? 0.92 : 0.88, color: kind === 'gravel' ? '#a7a294' : kind === 'concrete' ? '#d8d6cf' : '#ffffff',
+      roughness: kind === 'asphalt' ? 0.84 : 0.86, color: kind === 'gravel' ? '#a7a294' : kind === 'concrete' ? '#d8d6cf' : '#ffffff',
     });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x0 + w / 2, y, z0 + d / 2);
     p.name = `pave_${kind}`; root.add(shadow(p, false, true)); return p;
@@ -146,8 +146,8 @@ export function buildWorld(quality: 'high' | 'low'): World {
   // ───────────────────────── GALPÃO (grafite arquitetônico) ─────────────────────────
   const bldg = new THREE.Group(); bldg.name = 'warehouse'; bldg.position.z = BZ; root.add(bldg);
   const rib = T.ribNormal(16);
-  const facadeMat = (repeatX: number) => std({ color: '#30353a', roughness: 0.48, metalness: 0.55, normalMap: repeatTex(rib, repeatX, 1), normalScale: new THREE.Vector2(0.9, 0.9) });
-  const trimMat = std({ color: '#cfd2cf', roughness: 0.35, metalness: 0.7 });
+  const facadeMat = (repeatX: number) => std({ color: '#292f35', roughness: 0.38, metalness: 0.64, normalMap: repeatTex(rib, repeatX, 1), normalScale: new THREE.Vector2(0.72, 0.72) });
+  const trimMat = std({ color: '#b6bec2', roughness: 0.28, metalness: 0.78 });
   const plinthMat = std({ map: repeatTex(concrete.map, 12, 0.3), color: '#c9c6bd', roughness: 0.9 });
   const wallLong = new THREE.PlaneGeometry(L, H);
   const north = new THREE.Mesh(wallLong, facadeMat(L / 8)); north.position.set(0, H / 2, -W / 2); north.rotation.y = Math.PI;
@@ -164,7 +164,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   for (const [x, z] of [[-L / 2, -W / 2], [L / 2, -W / 2], [-L / 2, W / 2], [L / 2, W / 2]]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.2, H, 0.2), trimMat); c.position.set(x, H / 2, z); bldg.add(shadow(c)); }
   // faixa de vidro contínua (clerestório) — acende à noite
   const wb = T.windowBandTextures();
-  const bandMat = std({ color: '#1d2a30', map: wb.map, emissiveMap: wb.emissive, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0, roughness: 0.08, metalness: 0.85 });
+  const bandMat = std({ color: '#35414a', map: wb.map, emissiveMap: wb.emissive, emissive: new THREE.Color('#ffe7b7'), emissiveIntensity: 0, roughness: 0.14, metalness: 0.6, envMapIntensity: 2.15 });
   wb.map.repeat.set(L / 16, 1); wb.emissive.repeat.set(L / 16, 1);
   nightMaterials.push({ mat: bandMat, max: 1.6 });
   for (const s of [-1, 1]) {
@@ -172,7 +172,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
     const sill = new THREE.Mesh(new THREE.BoxGeometry(L - 2.8, 0.08, 0.18), trimMat); sill.position.set(0, H - 2.42, s * (W / 2 + 0.08)); bldg.add(sill);
   }
   // telhado: duas águas, telha trapezoidal (normal map), beiral 0,4 m + rufo/calha
-  const roofMat = std({ color: '#b8bcbd', roughness: 0.42, metalness: 0.72, normalMap: repeatTex(T.roofNormal(), (L + 0.8) / 4, 1), normalScale: new THREE.Vector2(0.7, 0.7) });
+  const roofMat = std({ color: '#858d97', roughness: 0.25, metalness: 0.83, normalMap: repeatTex(T.roofNormal(), (L + 0.8) / 4, 1), normalScale: new THREE.Vector2(0.7, 0.7) });
   const slopeLen = layout.slopeLengthM + 0.4;
   for (const s of [-1, 1]) {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(L + 0.8, 0.12, slopeLen), roofMat);
@@ -191,7 +191,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const cap = new THREE.Mesh(new THREE.BoxGeometry(L + 0.9, 0.14, 0.62), trimMat);
   cap.position.set(0, H + ridge + 0.08, 0); bldg.add(shadow(cap));
   // docas na fachada sul (portas, abrigos de vedação, niveladoras)
-  const doorMat = std({ color: '#5d6466', map: T.dockDoorTexture(), roughness: 0.55, metalness: 0.45 });
+  const doorMat = std({ color: '#454c52', map: T.dockDoorTexture(), roughness: 0.48, metalness: 0.58 });
   const sealMat = std({ color: '#141617', roughness: 0.95 });
   const lampHeadMat = std({ color: '#2d3132', emissive: new THREE.Color('#ffe2b0'), emissiveIntensity: 0 });
   nightMaterials.push({ mat: lampHeadMat, max: 3 });
@@ -208,9 +208,9 @@ export function buildWorld(quality: 'high' | 'low'): World {
   canopy.position.set(0, 6.3, W / 2 + 1.7); bldg.add(shadow(canopy));
   // bloco administrativo (leste) — pele de vidro com caixilhos, laje em balanço
   const off = T.officeTextures();
-  const glassMat = std({ color: '#7f97a0', map: off.map, emissiveMap: off.emissive, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0, roughness: 0.06, metalness: 0.9 });
+  const glassMat = std({ color: '#577080', map: off.map, emissiveMap: off.emissive, emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0, roughness: 0.09, metalness: 0.62, envMapIntensity: 2.25 });
   nightMaterials.push({ mat: glassMat, max: 1.35 });
-  const slabMat = std({ color: '#e4e3dd', roughness: 0.75 });
+  const slabMat = std({ color: '#dedbd3', roughness: 0.62 });
   const office = new THREE.Mesh(new THREE.BoxGeometry(10, 8, 14), [glassMat, glassMat, slabMat, slabMat, glassMat, glassMat]);
   office.position.set(L / 2 + 5, 4, 0); office.name = 'office'; bldg.add(shadow(office));
   const slab = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.5, 16.4), slabMat); slab.position.set(L / 2 + 5.6, 8.25, 0); bldg.add(shadow(slab));
@@ -221,7 +221,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const { lengthM: mL, widthM: mW, thicknessM: mT } = MODULE_GEOMETRY;
   const modTex = T.moduleTextureHi();
   const frameMat = std({ color: '#c3c8cc', metalness: 0.95, roughness: 0.3 });
-  const modTop = new THREE.MeshPhysicalMaterial({ map: modTex.map, normalMap: modTex.normal, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.12, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 3.2, emissive: new THREE.Color('#d7ec96'), emissiveIntensity: 0 });
+  const modTop = new THREE.MeshPhysicalMaterial({ map: modTex.map, normalMap: modTex.normal, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.10, metalness: 0.22, clearcoat: 1, clearcoatRoughness: 0.045, envMapIntensity: 3.1, emissive: new THREE.Color('#d7ec96'), emissiveIntensity: 0 });
   const modGeo = new THREE.BoxGeometry(mW, mT, mL);
   const modules = new THREE.InstancedMesh(modGeo, [frameMat, frameMat, modTop, frameMat, frameMat, frameMat], layout.modules.length);
   modules.name = 'modules';
@@ -473,7 +473,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const lobeCanopy = (lobes: number, seed: number, stretchY = 1, radius = 2.2) => {
     const r2 = rng(seed); const parts2: THREE.BufferGeometry[] = [];
     for (let i = 0; i < lobes; i++) {
-      let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(radius * (0.42 + r2() * 0.34), 1);
+      let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(radius * (0.42 + r2() * 0.34), hi ? 2 : 1);
       g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g);
       const p = g.attributes.position as THREE.BufferAttribute;
       for (let k = 0; k < p.count; k++) { const f = 1 + (r2() - 0.5) * 0.34; p.setXYZ(k, p.getX(k) * f, p.getY(k) * f * stretchY, p.getZ(k) * f); }
@@ -487,7 +487,9 @@ export function buildWorld(quality: 'high' | 'low'): World {
     for (let k = 0; k < p.count; k++) {
       const yN = (p.getY(k) - bb.min.y) / hgt; const rad = Math.hypot(p.getX(k), p.getZ(k), (p.getY(k) - cy) * 0.6) / (radius * 1.1);
       const ao = THREE.MathUtils.clamp(0.42 + yN * 0.5 + Math.min(1, rad) * 0.25, 0.35, 1.1);
-      col.set([ao, ao, ao * 0.96], k * 3);
+      const speckle = .90 + .10 * Math.sin(p.getX(k) * 2.8 + p.getZ(k) * 3.4 + k * .37);
+      const warmth = .90 + .10 * yN;
+      col.set([ao * .88 * warmth * speckle, ao * .97 * speckle, ao * .82 * speckle], k * 3);
     }
     m.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return m;
@@ -497,7 +499,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const eucCanopy = mergeGeometries([lobeCanopy(7, 9, 2.2, 1.5).translate(0, 16.5, 0), lobeCanopy(6, 12, 1.9, 1.25).translate(0.4, 12, 0.3)])!;
   const eucTrunk = new THREE.CylinderGeometry(0.09, 0.2, 15, 6).translate(0, 7.5, 0);
   const farCanopy = lobeCanopy(3, 21, 1.1, 3.2).translate(0, 6.5, 0);
-  const leaf = std({ roughness: 0.9, color: '#ffffff', vertexColors: true });
+  const leaf = std({ roughness: 0.77, color: '#e1e8d9', vertexColors: true, metalness: 0.02 });
   const bark = std({ color: '#6f6658', roughness: 1 });
   const barkLight = std({ color: '#8f877a', roughness: 0.9 });
   type Tree = [number, number, number, number]; // x, z, escala, rot
@@ -505,7 +507,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const blocked = (x: number, z: number) =>
     (x > -40 && x < 41 && z > BZ - 17 && z < BZ + 40) || (x > 28 && x < 68 && z > BZ - 28 && z < BZ + 16) ||
     (x > -60 && x < -40 && z > BZ + 24 && z < BZ + 40) || (z > ROAD_Z0 - 4 && z < ROAD_Z1 + 4) || (x > 2 && x < 24 && z > BZ + 36 && z < ROAD_Z0);
-  for (let x = -96; x <= 98; x += 6.5 + rand() * 3) euc.push([x, BZ - 40 + (rand() - 0.5) * 3, 0.75 + rand() * 0.4, rand() * 6]); // quebra-vento norte
+  for (let x = -96; x <= 98; x += 6.5 + rand() * 3) euc.push([x, BZ - 57 + (rand() - 0.5) * 5, 0.65 + rand() * 0.3, rand() * 6]); // quebra-vento norte
   let guard = 0;
   while (near.length < (hi ? 110 : 60) && guard++ < 6000) {
     const x = -130 + rand() * 280, z = BZ - 70 + rand() * 170;
