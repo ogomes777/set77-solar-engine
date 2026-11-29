@@ -700,3 +700,15 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
   .act-0 .hero-headline { font-size: clamp(2.05rem, 8.1vw, 3.1rem); letter-spacing: -.044em; }
   .act-0 .hero-line-first { letter-spacing: -.062em; }
 }
+
+/* V2.9 — halo branco exclusivamente na palavra energia, sem amarelar a copy. */
+.act-0 .hero-energy-word {
+  color: #faf4e9;
+  -webkit-text-fill-color: #faf4e9;
+  text-shadow: 0 0 9px rgba(255,255,255,.50),
+               0 0 22px rgba(248,248,255,.28),
+               0 0 45px rgba(245,248,255,.14);
+}
+@media (prefers-reduced-motion: reduce) {
+  .act-0 .hero-energy-word { text-shadow: 0 0 12px rgba(255,255,255,.27); }
+}
