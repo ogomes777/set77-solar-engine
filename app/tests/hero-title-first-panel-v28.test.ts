@@ -18,14 +18,16 @@ test('abertura limpa, SOLAR ENERGY primeiro e copy surge depois de longa perman�
   assert.ok(copy.first>0); assert.ok(copy.second>0);
   assert.equal(together.first,1); assert.equal(together.second,1); assert.equal(together.note,1);
   assert.equal(together.backdrop,1);
-  assert.equal(letteringPose(heroFrameAt(.975)).visible,false);
+  assert.equal(letteringPose(heroFrameAt(.996)).visible,false);
 });
 
 test('único módulo sobe junto ao letreiro, paira e some com ele antes do capítulo seguinte',()=>{
-  for(const T of [0,.10,.97,1,1.52,2,2.25])assert.equal(heroPanelFloatAt(T),0);
+  for(const T of [0,.10,.995,1,1.52,2,2.25])assert.equal(heroPanelFloatAt(T),0);
   for(const T of [.18,.27,.43,.69,.91])assert.ok(heroPanelFloatAt(T)>0);
   assert.ok(heroPanelFloatAt(.305)>.99);
-  assert.ok(heroPanelFloatAt(.925)>.99);
+  assert.ok(heroPanelFloatAt(.90)>.99);
+  assert.ok(heroPanelFloatAt(.945)>0 && heroPanelFloatAt(.945)<1);
+  assert.ok(heroPanelFloatAt(.975)<heroPanelFloatAt(.945));
   // Mesmo envelope do letreiro, antes da entrada da primeira linha.
   assert.ok(heroFrameAt(.3).backdrop>0);
   assert.equal(heroFrameAt(.3).first,0);
@@ -37,8 +39,8 @@ test('único módulo sobe junto ao letreiro, paira e some com ele antes do capí
   }
   assert.ok(film.includes('stage.setHeroPreviewLift(heroPanelFloatAt('));
   assert.ok(stage.includes('const h = world.macro;'));
-  assert.ok(stage.includes('h.lifter.position.set(-15.0 * v'));
-  assert.ok(stage.includes('h.lifter.scale.setScalar(1 + 4.9 * v)'));
+  assert.ok(stage.includes('h.lifter.position.set(-11.2 * v'));
+  assert.ok(stage.includes('h.lifter.scale.setScalar(1 + 2.1 * v'));
   assert.ok(stage.includes('h.lifter.rotation.set('));
   assert.ok(stage.includes('for (const [k, obj] of Object.entries(h.layers))'));
   assert.ok(!stage.includes('cloneHeroModule'));
@@ -61,7 +63,10 @@ test('textura 3D mais nítida e gradiente vivo sem trocar o cenário por imagem'
   assert.match(html,/family=Inter:wght@900/);
   assert.ok(!html.includes('data-reference-climax'));
   assert.ok(!html.includes('solar-hero-reference.jpg'));
-  assert.match(html,/class="hero-energy-word">energia<\/span>/);
+  assert.match(html,/class="hero-energy-word" data-text="energia">energia<\/span>/);
   assert.match(css,/\.act-0 \.hero-energy-word \{/);
-  assert.match(css,/0 0 22px rgba\(248,248,255,\.28\)/);
+  assert.match(css,/\.hero-energy-word::after/);
+  assert.match(css,/background-position: var\(--energy-glow-x, 100%\)/);
+  assert.match(film,/--energy-glow-x/);
+  assert.match(film,/--energy-glow-visible/);
 });
