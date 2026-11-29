@@ -28,12 +28,12 @@ export const LETTERING = Object.freeze({
   /** pedido do usuário (29/11): “bem maior” — duas linhas empilhadas dobram a altura sem passar da largura do galpão */
   lines: ['SOLAR', 'ENERGY'] as readonly string[],
   /** distância entre linhas de base em múltiplos da altura de caixa-alta */
-  leading: 1.16,
+  leading: 0.985,
   z: -23,
   /** centro e largura no mundo: dentro do corpo do galpão (x −27…27) mesmo com o ganho de escala — a quina NE
    *  (x > 27, onde o escritório não alcança z = −23) deixaria a ponta direita visível antes da hora. */
   centerX: -2,
-  width: 50,
+  width: 52,
   /** linha de base: oculta (atrás do telhado) → pico → oculta. Altura de caixa-alta deriva da fonte (~6 m). */
   baseHidden: -24,
   basePeak: 7.4,
@@ -50,12 +50,14 @@ export const LETTERING = Object.freeze({
   /** luz própria discreta: mantém o champanhe rico na face voltada para o sul (contraluz da tarde) */
   glow: '#4E3210',
   /** pedido do usuário (29/11): “mais grossa ainda” — peso máximo da Manrope Variable */
-  fontWeight: 700,
-  fontFamily: '"Manrope Variable"',
+  fontWeight: 400,
+  fontFamily: '"Anton"',
+  /** Compensa a condensação da fonte e preenche a linha do horizonte como no mockup. */
+  fontStretchX: 1.18,
   /** razão altura/largura do texto renderizado (caixa-alta + respiro), medida no navegador — usada nos testes de oclusão */
   aspect: 0.4075,
   /** tracking editorial levemente negativo (em) */
-  tracking: -0.022,
+  tracking: -0.012,
   /** espessura do contorno da fase vazada (fração do corpo da fonte) */
   stroke: 0.045,
 });
