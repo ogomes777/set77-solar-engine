@@ -39,7 +39,7 @@ const KEYS: LightKey[] = [
   { h: 7.2, top: '#6b95c4', horizon: '#eadfcf', sky: '#a9c3dc', ground: '#4b4a3c', hemi: 0.413, sun: '#ffd7a8', sunI: 2.97, fog: '#d9d4cb', exposure: 0.6, night: 0, turbidity: 5, rayleigh: 1.6 },
   { h: 12.0, top: '#4a83c4', horizon: '#d3e3ec', sky: '#bcd6ec', ground: '#5d5b48', hemi: 0.522, sun: '#fff6ea', sunI: 4.185, fog: '#dfe6ea', exposure: 0.54, night: 0, turbidity: 3.2, rayleigh: 1.0 },
   { h: 16.2, top: '#5687c0', horizon: '#e8ddca', sky: '#b4cbe0', ground: '#5c5644', hemi: 0.468, sun: '#ffe8c9', sunI: 3.645, fog: '#e4dfd4', exposure: 0.6, night: 0, turbidity: 4.5, rayleigh: 1.3 },
-  { h: 17.4, top: '#47649a', horizon: '#f5b273', sky: '#a6a9bf', ground: '#4d3f33', hemi: 0.468, sun: '#ffb26b', sunI: 2.7, fog: '#e2b794', exposure: 0.74, night: 0.12, turbidity: 8, rayleigh: 2.6 },
+  { h: 17.4, top: '#24334e', horizon: '#efb18d', sky: '#5c647b', ground: '#383b32', hemi: 0.39, sun: '#ffd19a', sunI: 3.15, fog: '#a18b80', exposure: 0.65, night: 0.12, turbidity: 6.5, rayleigh: 1.9 },
   { h: 18.1, top: '#28365f', horizon: '#e3865a', sky: '#5b5f86', ground: '#2b2522', hemi: 0.33, sun: '#ff7f4f', sunI: 1.013, fog: '#b98276', exposure: 0.72, night: 0.55, turbidity: 10, rayleigh: 3.0 },
   { h: 19.0, top: '#0f1830', horizon: '#2c3452', sky: '#24304f', ground: '#121616', hemi: 0.187, sun: '#ff6a45', sunI: 0.0, fog: '#2a2f48', exposure: 0.607, night: 0.92, turbidity: 6, rayleigh: 1.5 },
   { h: 21.0, top: '#060c1a', horizon: '#17203a', sky: '#142038', ground: '#0a0f10', hemi: 0.176, sun: '#ff6a45', sunI: 0.0, fog: '#141c30', exposure: 0.58, night: 1, turbidity: 6, rayleigh: 1.0 },
