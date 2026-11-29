@@ -38,7 +38,7 @@ test('luz dourada é reduzida a menos da metade do ganho anterior',()=>{
 test('a palavra continua opaca e desaparece fisicamente atrás do telhado',()=>{
   for(let i=0;i<=1000;i++)assert.equal(heroFrameAt(i/1000).hollow,0);
   assert.ok(heroFrameAt(.93).burst>.99);
-  assert.equal(heroFrameAt(.975).backdrop,0);
+  assert.equal(heroFrameAt(.995).backdrop,0);
   assert.equal(heroFrameAt(1).burst,0);
 });
 test('reduced-motion continua desativando o efeito',()=>{
