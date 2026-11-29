@@ -22,12 +22,14 @@ export type Quality = 'high' | 'low';
 export type ViewPreset = 'overview' | 'roof' | 'equipment' | 'aerial';
 export type StageMode = 'film' | 'inspect';
 export interface ProjectedHotspot { id: string; x: number; y: number; visible: boolean }
+export interface ProjectedHeroPanel { x: number; y: number; width: number; height: number; visible: boolean }
 export interface StageOptions {
   canvas: HTMLCanvasElement;
   quality: Quality;
   reducedMotion: boolean;
   hour: number;
   onProject?: (list: ProjectedHotspot[]) => void;
+  onHeroPanelProject?: (panel: ProjectedHeroPanel) => void;
   onPick?: (hotspotId: string) => void;
   onContextLost?: () => void;
   onFirstFrame?: () => void;
@@ -186,12 +188,16 @@ export function createStage(opts: StageOptions) {
   let glowBase = 1, cityBurst = 0; let heroPose: ReturnType<typeof explodeAt> | null = null;
   // A mesma placa macro é usada no hero e depois na desmontagem, sem instância duplicada.
   let heroPreviewLift = 0; const t0 = performance.now();
+  const heroPointerTarget = new THREE.Vector2();
+  const heroPointerValue = new THREE.Vector2();
+  const heroPointerVelocity = new THREE.Vector2();
+  const resetHeroPointer = () => { heroPointerTarget.set(0,0); heroPointerValue.set(0,0); heroPointerVelocity.set(0,0); };
   // O mesmo módulo físico respira, balança e pulsa independentemente da rolagem.
   // Subida e descida seguem a timeline; o relógio controla só a vida suspensa.
   function applyHeroModulePose(now = performance.now()) {
     const h = world.macro;
     const v = mode === 'film' && !reducedMotion ? heroPreviewLift : 0;
-    const motion = heroPanelMotionAt(v, (now - t0) / 1000);
+    const motion = heroPanelMotionAt(v, (now - t0) / 1000, heroPointerValue.x, heroPointerValue.y);
     h.lifter.position.set(motion.x, (heroPose?.lift ?? 0) + motion.y, motion.z);
     h.lifter.scale.setScalar(motion.scale);
     h.lifter.rotation.set(motion.pitch, motion.yaw, motion.roll);
@@ -232,6 +238,14 @@ export function createStage(opts: StageOptions) {
       needsRender = true;
     }
     const moved = mode === 'inspect' ? controls.update() : false;
+    // Mola amortecida em X/Y: segue cursor/dedo, com inércia no soltar.
+    // O pulso automático continua pelo relógio mesmo sem scroll.
+    if (heroPreviewLift > .001 && mode === 'film' && !reducedMotion) {
+      const ax = (heroPointerTarget.x - heroPointerValue.x) * 27 - heroPointerVelocity.x * 8.5;
+      const ay = (heroPointerTarget.y - heroPointerValue.y) * 27 - heroPointerVelocity.y * 8.5;
+      heroPointerVelocity.x += ax * dt; heroPointerVelocity.y += ay * dt;
+      heroPointerValue.addScaledVector(heroPointerVelocity, dt);
+    } else if (heroPointerValue.lengthSq() > 1e-8 || heroPointerTarget.lengthSq() > 1e-8) resetHeroPointer();
     // A reação da cobertura aparece só quando houver sol e a câmera se aproximar das placas.
     sunCapture.setCamera(camera.position);
     if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }
@@ -259,13 +273,34 @@ export function createStage(opts: StageOptions) {
   // ── projeção dos hotspots para HTML
   const tmp = new THREE.Vector3();
   function project() {
-    if (!opts.onProject) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    opts.onProject(HOTSPOTS.filter((hs) => hs.zone === zone && world.anchors[hs.id]).map((hs) => {
+    if (opts.onProject) opts.onProject(HOTSPOTS.filter((hs) => hs.zone === zone && world.anchors[hs.id]).map((hs) => {
       tmp.copy(world.anchors[hs.id]).project(camera);
       const visible = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
       return { id: hs.id, x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, visible };
     }));
+    if (!opts.onHeroPanelProject) return;
+    const unavailable = { x: 0, y: 0, width: 0, height: 0, visible: false };
+    if (mode !== 'film' || reducedMotion || heroPreviewLift < .19 || !world.macro.group.visible) {
+      opts.onHeroPanelProject(unavailable); return;
+    }
+    // Projeção do MESMO módulo 3D, com sua transformação real e balanço.
+    const m = world.macro, q: THREE.Vector3[] = [];
+    m.lifter.updateWorldMatrix(true, false);
+    for (const sx of [-1,1]) for (const sz of [-1,1]) {
+      const p = new THREE.Vector3(sx*m.width*.5, 0, sz*m.length*.5);
+      m.lifter.localToWorld(p); p.project(camera); q.push(p);
+    }
+    const center = m.lifter.localToWorld(new THREE.Vector3()).project(camera);
+    if (center.z < -1 || center.z > 1 || Math.abs(center.x)>1.08 || Math.abs(center.y)>1.08) {
+      opts.onHeroPanelProject(unavailable); return;
+    }
+    const xs=q.map(p=>(p.x*.5+.5)*w), ys=q.map(p=>(-.5*p.y+.5)*h);
+    const rect=canvas.getBoundingClientRect();
+    const left=Math.max(0,Math.min(...xs)-12), top=Math.max(0,Math.min(...ys)-12);
+    const right=Math.min(w,Math.max(...xs)+12), bottom=Math.min(h,Math.max(...ys)+12);
+    if (right-left < 15 || bottom-top < 15) { opts.onHeroPanelProject(unavailable); return; }
+    opts.onHeroPanelProject({x:rect.left+left,y:rect.top+top,width:right-left,height:bottom-top,visible:true});
   }
 
   // ── destaque de peças
@@ -425,11 +460,23 @@ export function createStage(opts: StageOptions) {
       for (const [k, mats] of Object.entries(h.layerMats)) for (const m of mats) m.emissiveIntensity = pose.focus === k ? 0.16 * pose.explode : 0;
       invalidate();
     },
+    /** Entrada do cursor/touch sobre a placa quando ela está elevada. */
+    setHeroPanelPointer(x: number, y: number, active = true) {
+      if (reducedMotion || mode !== 'film' || heroPreviewLift < .18) {
+        heroPointerTarget.set(0, 0); return;
+      }
+      heroPointerTarget.set(
+        active ? THREE.MathUtils.clamp(x, -1.2, 1.2) : 0,
+        active ? THREE.MathUtils.clamp(y, -1.2, 1.2) : 0
+      );
+      invalidate();
+    },
     /** Prévia no capítulo 0: flutua o MESMO módulo, sem separar as camadas. */
     setHeroPreviewLift(value: number) {
       const next = reducedMotion ? 0 : THREE.MathUtils.clamp(value, 0, 1);
       if (Math.abs(next - heroPreviewLift) < 1e-5) return;
       heroPreviewLift = next;
+      if (next < .001) resetHeroPointer();
       const h = world.macro;
       applyHeroModulePose();
       if (h.cable) h.cable.visible = !(heroPose?.detached ?? false) && next < .005;
@@ -455,7 +502,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** Modo filme: o diretor dirige a câmera; controles desligados. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { heroPreviewLift = 0; applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number) {
       if (mode !== 'film' || returning) return;
       camera.position.copy(eye); controls.target.copy(target); camera.lookAt(target);
@@ -481,7 +528,7 @@ export function createStage(opts: StageOptions) {
     renderNow() { fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); renderer.render(scene, camera); project(); },
     stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, solarPhotonSamples: sunCapture.count, solarPhotonActive: sunCapture.active, heroSunlightSamples: 0, heroSunlightActive: false, heroSunlightIntensity: 0, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
-    dispose() { ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
+    dispose() { opts.onHeroPanelProject?.({ x: 0, y: 0, width: 0, height: 0, visible: false }); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
   };
   return api;
 }
