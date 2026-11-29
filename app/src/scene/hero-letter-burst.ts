@@ -21,6 +21,8 @@ export function createLetterBurstMaterial(): THREE.ShaderMaterial {
       uCharge: { value: 0 },
       uBurst: { value: 0 },
       uShock: { value: 0 },
+      // V2.0: redução explícita da intensidade, preservando cor solar e profundidade.
+      uIntensity: { value: 0.38 },
       // The real typography's alpha mask, not a circular flash detached from it.
       uGlyph: { value: null as THREE.Texture | null },
       uHotspot: { value: new THREE.Color(C.hotspot) },
@@ -41,6 +43,7 @@ export function createLetterBurstMaterial(): THREE.ShaderMaterial {
       'uniform float uCharge;',
       'uniform float uBurst;',
       'uniform float uShock;',
+      'uniform float uIntensity;'
       'uniform sampler2D uGlyph;',
       'uniform vec3 uHotspot;',
       'uniform vec3 uCore;',
@@ -69,11 +72,11 @@ export function createLetterBurstMaterial(): THREE.ShaderMaterial {
       '  float hotspot=exp(-r*r*86.0)*0.40*burst;',
       '  float core=exp(-r*r*21.0)*0.50*burst;',
       '  float radius=0.052+0.55*progress;',
-      '  float shock=exp(-pow((r-radius)*20.0,2.0))*0.50*burst;',
+      '  float shock=exp(-pow((r-radius)*20.0,2.0))*0.32*burst;'
       '  float rays=pow(abs(cos(angle*9.0)),23.0);',
-      '  rays*=smoothstep(0.035,0.16,r)*exp(-r*4.5)*0.35*burst;',
-      '  float afterglow=exp(-r*r*5.7)*0.11*burst;',
-      '  float a=clamp(letterPulse+letterHalo+reservoir+hotspot+core+shock+rays+afterglow,0.0,0.90);',
+      '  rays*=smoothstep(0.035,0.16,r)*exp(-r*4.5)*0.18*burst;'
+      '  float afterglow=exp(-r*r*5.7)*0.065*burst;'
+      '  float a=clamp((letterPulse+letterHalo+reservoir+hotspot+core+shock+rays+afterglow)*uIntensity,0.0,0.38);'
       '  if(a<0.004)discard;',
       // White-hot nucleus -> champagne-gold corona -> controlled amber rim.
       // The glyph itself stays hot, so the explosion is not detached from text.
