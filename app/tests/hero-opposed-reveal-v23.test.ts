@@ -23,19 +23,21 @@ test('uma arquitetura entra da direita para a esquerda com máscara invertida',(
 test('Do telhado ao território conserva a revelação vertical original',()=>{
   assert.match(css,/\.act-0 \.hero-strap \{[\s\S]*?opacity: var\(--hero-note\);[\s\S]*?translate3d\(0,calc\(\(1 - var\(--hero-note\)\) \* 25px\),0\)/);
   assert.ok(!reveal.includes('.hero-strap {'));
-  assert.ok(heroFrameAt(.35).note>0);
-  assert.equal(heroFrameAt(.45).note,1);
+  assert.ok(heroFrameAt(.74).note>0);
+  assert.equal(heroFrameAt(.80).note,1);
 });
 
 test('as linhas têm entrada independente, determinística e direção reversível',()=>{
   assert.equal(heroFrameAt(0).first,0);
   assert.equal(heroFrameAt(0).second,0);
-  assert.ok(heroFrameAt(.15).first>0);
-  assert.equal(heroFrameAt(.15).second,0);
-  assert.ok(heroFrameAt(.25).first>0);
-  assert.ok(heroFrameAt(.25).second>0);
-  assert.equal(heroFrameAt(.47).first,1);
-  assert.equal(heroFrameAt(.47).second,1);
+  assert.equal(heroFrameAt(.45).first,0);
+  assert.equal(heroFrameAt(.45).second,0);
+  assert.ok(heroFrameAt(.60).first>0);
+  assert.equal(heroFrameAt(.60).second,0);
+  assert.ok(heroFrameAt(.69).first>0);
+  assert.ok(heroFrameAt(.69).second>0);
+  assert.equal(heroFrameAt(.80).first,1);
+  assert.equal(heroFrameAt(.80).second,1);
   for(const t of [.08,.15,.25,.31,.39,.51]){
     assert.deepEqual(heroFrameAt(t),heroFrameAt(t));
   }
@@ -59,8 +61,8 @@ test('saturação premium usa material único com uniforme quente e degradê de 
     "shader.uniforms.uSolarLemon = solarLemon",
     "shader.uniforms.uSolarGold = solarGold",
     "new THREE.Color('#FFED9A')",
-    "new THREE.Color('#FFD449')",
-    "preBurstHeat * 0.34",
+    "new THREE.Color('#FFE000')",
+    "preBurstHeat * 0.46",
     "vMapUv.x",
     "solarHeat.value = Math.max(0, Math.min(1, last.heat ?? 0))",
   ])assert.ok(shader.includes(token),token);
