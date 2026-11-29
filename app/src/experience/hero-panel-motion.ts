@@ -14,6 +14,7 @@ export interface HeroPanelMotion {
 
 export function heroPanelMotionAt(amount: number, seconds: number): HeroPanelMotion {
   const v = Number.isFinite(amount) ? Math.max(0, Math.min(1, amount)) : 0;
+  if (v === 0) return { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, scale: 1, frameGlow: 0, cellGlow: 0 };
   const t = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
   // Envelope macio para a flutuação começar sem tranco e morrer sem teleporte.
   const air = v * v * (3 - 2 * v);
