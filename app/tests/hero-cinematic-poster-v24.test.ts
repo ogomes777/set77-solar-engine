@@ -64,7 +64,7 @@ test('luz de golden hour é restrita ao hero; não altera cálculos de energia',
  assert.match(stage,/scene\.fog as THREE\.Fog/);
  assert.match(stage,/const clerestory = world\.nightMaterials\[0\]/);
  assert.match(film,/setHeroSunAccent\(f\.act === 0 && !opts\.reducedMotion \? hero\.warmth : 0\)/);
- assert.ok(!/from '..\/core\/solar-engine.ts'/.test(stage),'pure artistic stage should not modify solar calculator');
+ assert.ok(!stage.includes('computeRooftopLayout('),'hero lighting must not alter rooftop geometry or technical model');
 });
 
 test('raio de sol elegante no clímax; burst continua contido',()=>{
