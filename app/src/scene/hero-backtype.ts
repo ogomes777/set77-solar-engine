@@ -45,7 +45,7 @@ function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
     g.save();
     g.translate((w - widths[i]) / 2 + px * .027, 0);
     g.scale(L.fontStretchX, 1);
-    g.transform(1, 0, -0.075, 1, 0, 0);
+    g.transform(1, 0, -0.038, 1, 0, 0);
     g.strokeText(t, ms[i].actualBoundingBoxLeft, y);
     g.fillText(t, ms[i].actualBoundingBoxLeft, y);
     g.restore();
@@ -65,8 +65,8 @@ export function createHeroBacktype() {
   // mistura o branco com o espectro amarelo pelo scroll (sem recriar Canvas).
   const solarBlend = { value: 0 };
   const solarHeat = { value: 0 };
-  const solarLemon = { value: new THREE.Color('#FFF2A7') };
-  const solarGold = { value: new THREE.Color('#FFD53F') };
+  const solarLemon = { value: new THREE.Color('#FFED9A') };
+  const solarGold = { value: new THREE.Color('#FFD449') };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSolarBlend = solarBlend;
     shader.uniforms.uSolarHeat = solarHeat;
@@ -86,10 +86,10 @@ export function createHeroBacktype() {
         // O calor cresce ANTES do flash, mantendo o gradiente real da tipografia.
         'float preBurstHeat = clamp(uSolarHeat, 0.0, 1.0);',
         'vec3 hotSpectrum = mix(uSolarLemon, uSolarGold, smoothstep(0.12, 0.92, vMapUv.x));',
-        'diffuseColor.rgb = mix(diffuseColor.rgb, hotSpectrum, preBurstHeat * 0.28);',
+        'diffuseColor.rgb = mix(diffuseColor.rgb, hotSpectrum, preBurstHeat * 0.34);',
       ].join('\n'));
   };
-  mat.customProgramCacheKey = () => 'set77-solar-golden-climax-v23';
+  mat.customProgramCacheKey = () => 'set77-solar-golden-climax-v27';
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   mesh.name = 'solar_energy_lettering';
   // Halo em torno da tipografia (não nas placas): um plano físico, atrás dos glifos.
@@ -102,16 +102,13 @@ export function createHeroBacktype() {
   // Espessura real em planos de profundidade, com teste Z. Não é uma imagem da referência.
   // A estratificação aparece só nas bordas, como um bisel escuro sob o sol.
   const depthMat = new THREE.MeshBasicMaterial({
-    color: '#4a302a', alphaTest: .5, alphaToCoverage: true, depthTest: true,
+    color: '#394153', alphaTest: .5, alphaToCoverage: true, depthTest: true,
     depthWrite: true, toneMapped: false, fog: true, side: THREE.FrontSide,
   });
-  const depthLayers: THREE.Mesh[] = [];
-  for (let i = 6; i >= 1; i--) {
-    const edge = new THREE.Mesh(mesh.geometry, depthMat);
-    edge.name = 'solar_energy_letter_depth';
-    edge.position.set(i * .13, -i * .075, -i * .034);
-    depthLayers.push(edge);
-  }
+  // Uma única sombra curtíssima e grafite-azulada, sem as 6 lâminas marrons anteriores.
+  const edge = new THREE.Mesh(mesh.geometry, depthMat);
+  edge.name = 'solar_energy_letter_depth';
+  edge.position.set(.105, -.035, -.018);
   // Flare procedural no plano XY 3D: núcleo, halo, estrela e risco horizontal,
   // posicionado no encontro da letra final com o horizonte (com oclusão pelo prédio).
   const flareMat = new THREE.ShaderMaterial({
@@ -141,7 +138,7 @@ export function createHeroBacktype() {
   solarFlare.name = 'solar_energy_worldspace_sun_glint';
   solarFlare.position.set(25.5, 10.4, .12);
   solarFlare.visible = false;
-  group.add(...depthLayers, mesh, burstMesh, solarFlare);
+  group.add(edge, mesh, burstMesh, solarFlare);
   const mineralColor = new THREE.Color('#ffffff'); // não neutralizar o degradê com uma tintura marfim
   const warmGoldColor = new THREE.Color(SOLAR.gold);
   const sunHotspotColor = new THREE.Color(SOLAR.hotspot);
@@ -159,10 +156,10 @@ export function createHeroBacktype() {
     depthMat.map = tex; depthMat.needsUpdate = true;
     burstMat.uniforms.uGlyph.value = tex;
     // plano com a proporção exata do texto; base do plano = linha de base visual (desc. ≈ 0 em caixa-alta)
-    mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(L.width, L.width * aspect).translate(0, (L.width * aspect) / 2, 0); burstMesh.geometry = mesh.geometry; depthLayers.forEach((layer) => { layer.geometry = mesh.geometry; });
+    mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(L.width, L.width * aspect).translate(0, (L.width * aspect) / 2, 0); burstMesh.geometry = mesh.geometry; edge.geometry = mesh.geometry;
     ready = true; apply();
   }
-  // aguarda a fonte display Anton; o fallback é apenas para falta real de rede
+  // aguarda a família Kanit Black, cuja construção é mais larga e pesada que a Anton antiga
   const spec = `${L.fontWeight} 64px ${L.fontFamily}`;
   if (typeof document !== 'undefined' && document.fonts?.load) document.fonts.load(spec, L.lines.join(' ')).then(build, build); else build();
 
