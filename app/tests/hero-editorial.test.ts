@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { heroFrameAt, heroPanelFloatAt, letteringPose } from '../src/experience/hero-editorial.ts';
+import { heroFrameAt, letteringPose } from '../src/experience/hero-editorial.ts';
 import { LETTERING as L, WAREHOUSE as W, warehouseOccludes } from '../src/experience/hero-lettering-plan.ts';
 import { createCameraRig, createPose } from '../src/scene/camera-rig.ts';
 import { cameraBreath } from '../src/experience/network-effects.ts';
