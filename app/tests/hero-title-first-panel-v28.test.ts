@@ -67,7 +67,7 @@ test('textura 3D mais nítida e gradiente vivo sem trocar o cenário por imagem'
   assert.match(html,/family=Inter:wght@900/);
   assert.ok(!html.includes('data-reference-climax'));
   assert.ok(!html.includes('solar-hero-reference.jpg'));
-  assert.match(html,/class="hero-energy-word" data-text="energia">energia<\/span>/);
+  assert.match(html,/class="hero-energy-word story-glow" data-text="energia" data-glow="energia"/);
   assert.match(css,/\.act-0 \.hero-energy-word \{/);
   assert.match(css,/\.hero-energy-word::after/);
   assert.match(css,/background-position: var\(--energy-glow-x, 100%\)/);
