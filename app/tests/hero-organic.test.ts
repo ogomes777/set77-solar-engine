@@ -26,7 +26,9 @@ test('letreiro mantém marfim mineral sem gradiente verde',()=>{
  assert.equal(L.color.toLowerCase(),'#e6e4d8');
  assert.equal(L.organicColor.toLowerCase(),'#899c79');
  assert.equal(L.forestColor.toLowerCase(),'#304c3d');
- assert.ok(L.fontWeight>=600&&L.fontWeight<=750);
+ assert.equal(L.fontFamily, '"Anton"');
+ assert.equal(L.fontWeight,400);
+ assert.ok(L.fontStretchX>1.0);
 });
 test('material orgânico respeita o depth buffer real e não escreve profundidade',()=>{
  const m=createOrganicLetteringMaterial();
