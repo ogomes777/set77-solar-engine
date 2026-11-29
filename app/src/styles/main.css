@@ -546,3 +546,31 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
   :root { --muted: rgba(248, 241, 229, .92); --faint: rgba(248, 241, 229, .82); }
   .title em, .display em { -webkit-text-fill-color: #fff8df; background-image: none; }
 }
+
+
+/* ── SET77 HERO V2.3 | CONTRAPONTOS EM MOVIMENTO
+   01 energia: esquerda → direita com máscara que se abre à direita.
+   02 arquitetura: direita → esquerda com máscara que se abre à esquerda.
+   03 strap: revelação vertical original, sem entrar de lado.
+   Ambos os movimentos são inteiramente governados por --hero-first/second do scroll.
+   A tipografia mantém peso, contraste e lugar no céu; sem timers ou novas camadas. */
+.act-0 .hero-line-first,
+.act-0 .hero-line-second {
+  will-change: transform, opacity, clip-path;
+}
+.act-0 .hero-line-first {
+  transform: translate3d(calc((var(--hero-first) - 1) * clamp(56px, 12vw, 190px)), 0, 0);
+  clip-path: inset(0 calc((1 - var(--hero-first)) * 100%) 0 0);
+}
+.act-0 .hero-line-second {
+  transform: translate3d(calc((1 - var(--hero-second)) * clamp(56px, 12vw, 190px)), 0, 0);
+  clip-path: inset(0 0 0 calc((1 - var(--hero-second)) * 100%));
+}
+@media (prefers-reduced-motion: reduce) {
+  .act-0 .hero-line-first,
+  .act-0 .hero-line-second {
+    transform: none;
+    clip-path: none;
+    will-change: auto;
+  }
+}

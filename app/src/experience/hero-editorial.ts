@@ -23,12 +23,14 @@ export interface HeroFrame {
   charge: number; burst: number; shock: number;
   /** 0 = branco puro na chegada; 1 = degradê amarelo-dourado no ápice */
   gold: number;
+  /** saturação solar extra imediatamente antes do estouro, decai na saída */
+  heat: number;
   warmth: number;
 }
 export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
   if (reducedMotion) {
     const show = T >= .12 ? 1 : 0;
-    return { first: show, second: show, note: show, outline: 0, exit: 1, backdrop: 0, rise: 0, sink: 0, growth: 0, hollow: 0, organic: 0, charge: 0, burst: 0, shock: 0, gold: 0, warmth: .25 };
+    return { first: show, second: show, note: show, outline: 0, exit: 1, backdrop: 0, rise: 0, sink: 0, growth: 0, hollow: 0, organic: 0, charge: 0, burst: 0, shock: 0, gold: 0, heat: 0, warmth: .25 };
   }
   return {
     first: ramp(T, .08, .25),
@@ -49,11 +51,13 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
     shock: ramp(T, .916, .958),
     // Aquecimento do próprio SOLAR ENERGY pelo scroll, sem duplicar geometrias.
     gold: ramp(T, .77, .895),
+    // Mais amarelo NO LETREIRO antes do clímax, sem intensificar a explosão.
+    heat: ramp(T, .815, .908) * (1 - ramp(T, .940, .965)),
     warmth: .20 + .8 * ramp(T, .08, .6) * (1 - ramp(T, .86, 1.01)),
   };
 }
 /** Linha de base e escala do letreiro no mundo para um quadro do hero. */
-export function letteringPose(h: HeroFrame): { visible: boolean; base: number; scale: number; hollow: number; organic: number; charge: number; burst: number; shock: number; gold: number } {
+export function letteringPose(h: HeroFrame): { visible: boolean; base: number; scale: number; hollow: number; organic: number; charge: number; burst: number; shock: number; gold: number; heat: number } {
   const k = Math.max(0, Math.min(1, h.rise - h.sink));
   return {
     visible: h.backdrop > 0,
@@ -65,5 +69,6 @@ export function letteringPose(h: HeroFrame): { visible: boolean; base: number; s
     burst: h.burst,
     shock: h.shock,
     gold: h.gold,
+    heat: h.heat,
   };
 }
