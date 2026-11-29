@@ -12,17 +12,17 @@ test('primeiro frame limpo, sem raízes visíveis e sem texto de fundo',()=>{
  assert.equal(h.organic,0);
  assert.equal(letteringPose(h).visible,false);
 });
-test('crescimento orgânico sincronizado com scroll, depois desaparece antes do próximo capítulo',()=>{
+test('nenhuma vegetação dentro da tipografia em qualquer ponto do scroll',()=>{
  const before=heroFrameAt(.735),early=heroFrameAt(.77),peak=heroFrameAt(.895),late=heroFrameAt(.95),end=heroFrameAt(1);
  assert.equal(before.organic,0);
- assert.ok(early.organic>.65, 'vegetação presente assim que o letreiro emerge');
- assert.ok(peak.organic>early.organic);
- assert.ok(late.organic<peak.organic);
+ assert.equal(early.organic,0);
+ assert.equal(peak.organic,0);
+ assert.equal(late.organic,0);
  assert.equal(end.organic,0);
  assert.equal(end.backdrop,0);
  assert.equal(letteringPose(peak).organic,peak.organic);
 });
-test('raízes são ilustração orgânica sobre marfim mineral, sem verde neon',()=>{
+test('letreiro mantém marfim mineral sem gradiente verde',()=>{
  assert.equal(L.color.toLowerCase(),'#e6e4d8');
  assert.equal(L.organicColor.toLowerCase(),'#899c79');
  assert.equal(L.forestColor.toLowerCase(),'#304c3d');
