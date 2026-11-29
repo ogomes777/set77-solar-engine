@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { heroFrameAt, letteringPose } from '../src/experience/hero-editorial.ts';
+import { heroFrameAt, heroPanelFloatAt, letteringPose } from '../src/experience/hero-editorial.ts';
 import { LETTERING as L, WAREHOUSE as W, warehouseOccludes } from '../src/experience/hero-lettering-plan.ts';
 import { createCameraRig, createPose } from '../src/scene/camera-rig.ts';
 import { cameraBreath } from '../src/experience/network-effects.ts';
@@ -18,17 +18,18 @@ test('ZERO: página abre com o galpão, sem headline nem letreiro', () => {
   assert.equal(letteringPose(h).visible, false);
 });
 test('composição aprovada: copy PT e SOLAR ENERGY dividem o quadro apenas no clímax', () => {
-  const a = heroFrameAt(.17), b = heroFrameAt(.47), c = heroFrameAt(.59), d = heroFrameAt(.80);
-  assert.ok(a.first > 0 && a.second === 0 && a.backdrop === 0);
-  assert.equal(b.first, 1); assert.equal(b.second, 1); assert.equal(b.note, 1);
-  assert.equal(c.outline, 0); assert.equal(c.backdrop, 0);
-  assert.equal(d.backdrop, 1); assert.equal(d.exit, 1);
+  const a = heroFrameAt(.22), b = heroFrameAt(.45), c = heroFrameAt(.61), d = heroFrameAt(.80);
+  assert.equal(a.first,0); assert.equal(a.second,0); assert.equal(a.backdrop,1); assert.ok(a.rise>0);
+  assert.equal(b.first,0); assert.equal(b.second,0); assert.equal(b.note,0); assert.equal(b.rise,1);
+  assert.ok(c.first>0); assert.equal(c.second,0); assert.equal(c.backdrop,1);
+  assert.equal(d.first,1); assert.equal(d.second,1); assert.equal(d.note,1);
+  assert.equal(d.backdrop,1); assert.equal(d.exit,1);
   assert.ok(heroFrameAt(.92).exit > .98);
   assert.ok(heroFrameAt(.95).exit < 1);
   assert.equal(heroFrameAt(.975).exit, 0);
 });
 test('letreiro nasce e termina TOTALMENTE oculto pelo volume real do galpão (sem clip-plane)', () => {
-  for (const [label, asp] of ASPECTS) for (const T of [.745, .97]) {
+  for (const [label, asp] of ASPECTS) for (const T of [.108, .97]) {
     const eye = eyeAt(T, asp);
     for (const q of samples(T, [0, .5, 1])) assert.ok(q[1] <= 0 || warehouseOccludes(eye, q), `${label} T=${T} ponto ${q.map((v) => v.toFixed(1))} visível`);
   }
@@ -67,7 +68,7 @@ test('subida e recolhimento monotônicos, escala discreta, determinístico e rev
   assert.equal(heroFrameAt(1).backdrop, 0); assert.equal(heroFrameAt(1.05).backdrop, 0);
 });
 test('movimento reduzido: abertura limpa, headline estática após avançar, sem letreiro animado', () => {
-  const before = heroFrameAt(0, true), after = heroFrameAt(.2, true);
+  const before = heroFrameAt(0, true), after = heroFrameAt(.75, true);
   assert.equal(before.first, 0); assert.equal(before.backdrop, 0);
   assert.equal(after.first, 1); assert.equal(after.second, 1); assert.equal(after.note, 1); assert.equal(after.backdrop, 0); assert.equal(after.outline, 0);
 });
