@@ -43,7 +43,7 @@ test('único módulo sobe junto ao letreiro, paira e some com ele antes do capí
   assert.ok(stage.includes('h.lifter.scale.setScalar(motion.scale'));
   assert.ok(stage.includes('h.lifter.rotation.set(motion.pitch, motion.yaw, motion.roll'));
   assert.ok(stage.includes('for (const [k, obj] of Object.entries(h.layers))'));
-  assert.ok(stage.includes('heroPanelMotionAt(v, (now - t0) / 1000)'));
+  assert.ok(stage.includes('heroPanelMotionAt(v, (now - t0) / 1000, heroPointerValue.x, heroPointerValue.y)'));
   assert.ok(stage.includes('cells.clearcoatRoughness ='));
   assert.ok(stage.includes('cells.envMapIntensity ='));
 
