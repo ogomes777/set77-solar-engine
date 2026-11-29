@@ -712,3 +712,50 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .act-0 .hero-energy-word { text-shadow: 0 0 12px rgba(255,255,255,.27); }
 }
+
+/* V3.0 | Sweep de brilho branco: ilumina apenas os glifos de "energia".
+   O foco atravessa a palavra conforme o scroll, sem amarelar e sem bloom constante. */
+.act-0 .hero-energy-word {
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  color: #faf4e9;
+  -webkit-text-fill-color: #faf4e9;
+  text-shadow: 0 0 5px rgba(255,255,255,.10);
+}
+.act-0 .hero-energy-word::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  white-space: nowrap;
+  font: inherit;
+  letter-spacing: inherit;
+  background-image: linear-gradient(100deg,
+    transparent 32%, rgba(255,255,255,0) 42%,
+    rgba(255,255,255,.44) 47%, #fff 50%,
+    rgba(255,255,255,.56) 54%, rgba(255,255,255,0) 60%,
+    transparent 68%);
+  background-repeat: no-repeat;
+  background-size: 240% 100%;
+  background-position: var(--energy-glow-x, 100%) 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 0 6px rgba(255,255,255,.74))
+          drop-shadow(0 0 15px rgba(235,247,255,.48));
+  opacity: var(--energy-glow-visible, 0);
+  will-change: background-position, opacity;
+}
+@media (min-width:901px) {
+  /* Um pouco mais de curso para que o recolhimento respir e antes do próximo capítulo. */
+  .act-0 { height: 355svh; }
+}
+@media (max-width:900px) {
+  .act-0 { height: 285svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .act-0 .hero-energy-word::after { display: none; }
+}
