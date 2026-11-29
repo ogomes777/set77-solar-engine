@@ -13,8 +13,9 @@
 import * as THREE from 'three';
 import { LETTERING as L } from '../experience/hero-lettering-plan.ts';
 import { buildOrganicLetteringTexture, createOrganicLetteringMaterial } from './hero-organic-texture.ts';
+import { createLetterBurstMaterial } from './hero-letter-burst.ts';
 
-export interface BacktypeFrame { visible: boolean; base: number; scale: number; hollow?: number; organic?: number }
+export interface BacktypeFrame { visible: boolean; base: number; scale: number; hollow?: number; organic?: number; charge?: number; burst?: number; shock?: number }
 
 /** Desenha as linhas (centralizadas, empilhadas) com métricas reais da fonte; canvas justo ao bloco e razão altura/largura. */
 function drawLettering(outline = false): { canvas: HTMLCanvasElement; aspect: number } {
@@ -54,7 +55,13 @@ export function createHeroBacktype() {
   organicMesh.name = 'solar_energy_roots_inside_letters';
   organicMesh.position.z = 0.018;
   organicMesh.visible = false;
-  group.add(mesh, outMesh, organicMesh);
+  // Halo em torno da tipografia (não nas placas): um plano físico, atrás dos glifos.
+  const burstMat = createLetterBurstMaterial();
+  const burstMesh = new THREE.Mesh(mesh.geometry, burstMat);
+  burstMesh.name = 'solar_energy_cinematic_letter_burst';
+  burstMesh.position.z = -0.09;
+  burstMesh.visible = false;
+  group.add(mesh, outMesh, organicMesh, burstMesh);
   let outTex: THREE.CanvasTexture | null = null;
   let organicTex: THREE.CanvasTexture | null = null;
   let tex: THREE.CanvasTexture | null = null; let ready = false; let disposed = false;
@@ -75,7 +82,7 @@ export function createHeroBacktype() {
     outTex.colorSpace = THREE.SRGBColorSpace; outTex.anisotropy = 8; outTex.minFilter = THREE.LinearMipmapLinearFilter;
     outMat.map = outTex; outMat.needsUpdate = true;
     // plano com a proporção exata do texto; base do plano = linha de base visual (desc. ≈ 0 em caixa-alta)
-    mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(L.width, L.width * aspect).translate(0, (L.width * aspect) / 2, 0); outMesh.geometry = mesh.geometry; organicMesh.geometry = mesh.geometry;
+    mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(L.width, L.width * aspect).translate(0, (L.width * aspect) / 2, 0); outMesh.geometry = mesh.geometry; organicMesh.geometry = mesh.geometry; burstMesh.geometry = mesh.geometry;
     ready = true; apply();
   }
   // nunca desenhar com fonte de fallback: aguarda a Manrope Variable real
@@ -89,10 +96,19 @@ export function createHeroBacktype() {
     group.scale.set(last.scale, last.scale, 1);
     const h = Math.max(0, Math.min(1, last.hollow ?? 0));
     const nature = Math.max(0, Math.min(1, last.organic ?? 0));
+    const charge = Math.max(0, Math.min(1, last.charge ?? 0));
+    const burst = Math.max(0, Math.min(1, last.burst ?? 0));
+    const shock = Math.max(0, Math.min(1, last.shock ?? 0));
     outMesh.visible = h > 0.001; mesh.visible = h < 0.999;
     organicMesh.visible = nature > 0.008 && h < .99;
     organicMat.uniforms.uReveal.value = Math.min(1.1, nature * 1.12);
-    organicMat.uniforms.uStrength.value = .88 * nature * (1 - h);
+    organicMat.uniforms.uStrength.value = Math.min(1, nature * (1 - h));
+    organicMat.uniforms.uCharge.value = charge;
+    organicMat.uniforms.uBurst.value = burst;
+    burstMesh.visible = charge > .012 || burst > .012;
+    burstMat.uniforms.uCharge.value = charge;
+    burstMat.uniforms.uBurst.value = burst;
+    burstMat.uniforms.uShock.value = shock;
     const fade = h > 0.001; // durante a dissolução o preenchimento é translúcido por cima do contorno
     if (mat.transparent !== fade) { mat.transparent = fade; mat.depthWrite = !fade; mat.alphaToCoverage = !fade; mat.alphaTest = fade ? 0.02 : 0.5; mat.needsUpdate = true; }
     mat.opacity = 1 - h;
@@ -105,7 +121,7 @@ export function createHeroBacktype() {
     /** QA/direção de arte: troca a cor sem reconstruir */
     setColor(hex: string) { mat.color.set(hex); outMat.color.set(hex); },
     /** QA: posição e escala correntes (mundo) */
-    info() { return { visible: group.visible, hollow: +(last.hollow ?? 0).toFixed(3), organic: +(last.organic ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
-    dispose() { disposed = true; mesh.geometry.dispose(); mat.dispose(); outMat.dispose(); organicMat.dispose(); tex?.dispose(); outTex?.dispose(); organicTex?.dispose(); },
+    info() { return { visible: group.visible, hollow: +(last.hollow ?? 0).toFixed(3), organic: +(last.organic ?? 0).toFixed(3), charge: +(last.charge ?? 0).toFixed(3), burst: +(last.burst ?? 0).toFixed(3), shock: +(last.shock ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
+    dispose() { disposed = true; mesh.geometry.dispose(); mat.dispose(); outMat.dispose(); organicMat.dispose(); burstMat.dispose(); tex?.dispose(); outTex?.dispose(); organicTex?.dispose(); },
   };
 }
