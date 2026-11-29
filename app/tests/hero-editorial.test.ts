@@ -17,13 +17,15 @@ test('ZERO: página abre com o galpão, sem headline nem letreiro', () => {
   const h = heroFrameAt(0); assert.equal(h.first, 0); assert.equal(h.second, 0); assert.equal(h.note, 0); assert.equal(h.backdrop, 0);
   assert.equal(letteringPose(h).visible, false);
 });
-test('copy PT antes do letreiro; os dois nunca dividem o quadro', () => {
+test('composição aprovada: copy PT e SOLAR ENERGY dividem o quadro apenas no clímax', () => {
   const a = heroFrameAt(.17), b = heroFrameAt(.47), c = heroFrameAt(.59), d = heroFrameAt(.80);
   assert.ok(a.first > 0 && a.second === 0 && a.backdrop === 0);
   assert.equal(b.first, 1); assert.equal(b.second, 1); assert.equal(b.note, 1);
-  assert.ok(c.outline > 0 && c.backdrop === 0);
-  assert.ok(d.backdrop > 0 && d.exit === 0);
-  for (let i = 0; i <= 2000; i++) { const h = heroFrameAt(i / 2000); assert.equal(h.backdrop * h.exit, 0, `T=${i / 2000}`); }
+  assert.equal(c.outline, 0); assert.equal(c.backdrop, 0);
+  assert.equal(d.backdrop, 1); assert.equal(d.exit, 1);
+  assert.ok(heroFrameAt(.92).exit > .98);
+  assert.ok(heroFrameAt(.95).exit < 1);
+  assert.equal(heroFrameAt(.975).exit, 0);
 });
 test('letreiro nasce e termina TOTALMENTE oculto pelo volume real do galpão (sem clip-plane)', () => {
   for (const [label, asp] of ASPECTS) for (const T of [.745, .97]) {
@@ -54,7 +56,7 @@ test('enquadramento: letreiro dentro da silhueta do galpão e da área segura (s
 test('largura proporcional ao galpão e plano paralelo ao eixo longo (base herda a perspectiva do telhado)', () => {
   assert.ok(L.width * L.scaleTo <= (W.x1 - W.x0) && L.width >= 0.85 * (W.x1 - W.x0), 'proporcional ao corpo do galpão');
   assert.ok(L.z < W.z0 && L.z > -25, 'logo atrás da parede norte, antes da faixa onde árvores podem nascer');
-  assert.ok(!/#c6e99b|#ebf8d1|gradient/i.test(L.color) && L.fontWeight >= 500 && L.fontWeight <= 800, 'cor única, sem gradiente verde-amarelado');
+  assert.ok(!/#c6e99b|#ebf8d1|gradient/i.test(L.color) && L.fontWeight >= 400 && L.fontWeight <= 800, 'cor única, sem gradiente verde-amarelado');
 });
 test('subida e recolhimento monotônicos, escala discreta, determinístico e reversível', () => {
   let prev = -Infinity; for (let T = .74; T <= .86; T += .002) { const b = letteringPose(heroFrameAt(T)).base; assert.ok(b >= prev - 1e-9); prev = b; }

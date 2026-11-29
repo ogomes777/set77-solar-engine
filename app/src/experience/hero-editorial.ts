@@ -3,7 +3,7 @@
  * Única fonte de verdade é o progresso nativo do scroll/touch (T local do ato zero). Puro e reversível.
  * 00 galpão limpo → 01 copy PT → 02 copy em contorno fino e saída → 03 “SOLAR ENERGY” nasce atrás do telhado,
  * cresce levemente e se recolhe atrás do volume do galpão → 04 ato 01 sem resíduo.
- * O letreiro só existe DEPOIS que a headline sai (exclusão temporal testada).
+ * O clímax editorial mantém headline e letreiro juntos como na direção de arte aprovada.
  */
 import { ramp } from './shots.ts';
 import { LETTERING } from './hero-lettering-plan.ts';
@@ -36,8 +36,10 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
     first: ramp(T, .08, .25),
     second: ramp(T, .18, .39),
     note: ramp(T, .31, .45),
-    outline: ramp(T, .505, .625),
-    exit: 1 - ramp(T, .61, .73),
+    // As duas headlines convergem e permanecem preenchidas durante o aparecimento
+    // do SOLAR ENERGY gigante. Só desaparecem junto com o seu recolhimento.
+    outline: 0,
+    exit: 1 - ramp(T, .923, .971),
     backdrop: T >= .74 && T < .975 ? 1 : 0,
     rise: ramp(T, .74, .835),
     growth: ramp(T, .76, .95),

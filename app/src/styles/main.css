@@ -574,3 +574,82 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
     will-change: auto;
   }
 }
+
+
+/* ── V2.4 | SOLAR CINEMATIC POSTER · hero com poster premium, WebGL real
+   O letreiro Druk-like é geometria WebGL em Anton OFL; a copy usa a família
+   Instrument Serif (regular e itálico). A cena 3D permanece interativa. */
+:root { --hero-poster-cream: #fff9ed; --hero-poster-sun: #ffdb50; }
+.act-0 .cue-hero {
+  max-width: min(40vw, 670px);
+  margin: clamp(50px, 8svh, 122px) 0 0;
+}
+.act-0 .hero-headline {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(3rem, 4.8vw, 6.1rem);
+  line-height: .94;
+  letter-spacing: -.034em;
+  max-width: none;
+}
+.act-0 .hero-line {
+  color: var(--hero-poster-cream);
+  text-shadow: 0 2px 28px rgba(21, 16, 13, .19);
+  -webkit-text-stroke: calc(var(--hero-outline) * 1px) rgba(255, 250, 233, .84);
+}
+.act-0 .hero-line-first {
+  background-image: none;
+  color: var(--hero-poster-cream);
+  -webkit-text-fill-color: var(--hero-poster-cream);
+}
+.act-0 .hero-line-first em {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-style: italic;
+  background-image: linear-gradient(110deg, #fff0c0, #ffd94d);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0 transparent;
+}
+.act-0 .hero-line-second {
+  color: var(--hero-poster-cream);
+  -webkit-text-fill-color: var(--hero-poster-cream);
+}
+.act-0 .hero-line-second em {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  background-image: linear-gradient(102deg, #fff0c0, #ffdc54);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0 transparent;
+}
+.act-0 .hero-strap {
+  font-family: var(--serif);
+  font-style: italic;
+  letter-spacing: .003em;
+  color: rgba(255, 250, 239, .94);
+  text-shadow: 0 1px 13px rgba(13, 15, 27, .25);
+  font-size: clamp(1.18rem, 1.75vw, 2.0rem);
+}
+@media (max-width: 900px) {
+  .act-0 .cue-hero { max-width: min(50vw, 590px); margin-top: clamp(32px, 6svh, 80px); }
+  .act-0 .hero-headline { font-size: clamp(2.5rem, 6.4vw, 5rem); }
+}
+@media (max-width: 640px) {
+  .act-0 .cue-hero {
+    max-width: calc(100vw - 2 * var(--gutter));
+    margin: 4svh 0 0;
+    opacity: calc(var(--hero-exit) * (1 - var(--hero-mobile-hide, 0)));
+  }
+  .act-0 .hero-headline {
+    font-size: clamp(2.15rem, 9.5vw, 3.45rem);
+    letter-spacing: -.036em;
+  }
+  .act-0 .hero-strap { font-size: clamp(1.1rem, 4.8vw, 1.42rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .act-0 .cue-hero { opacity: var(--hero-exit); }
+}

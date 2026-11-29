@@ -76,7 +76,12 @@ export function createLetterBurstMaterial(): THREE.ShaderMaterial {
       '  float rays=pow(abs(cos(angle*9.0)),23.0);',
       '  rays*=smoothstep(0.035,0.16,r)*exp(-r*4.5)*0.18*burst;',
       '  float afterglow=exp(-r*r*5.7)*0.065*burst;',
-      '  float a=clamp((letterPulse+letterHalo+reservoir+hotspot+core+shock+rays+afterglow)*uIntensity,0.0,0.38);',
+      // Uma risca solar fotográfica atravessa o bloco na golden hour.
+      // Continua limitada ao mesmo shader / alpha / oclusão arquitetônica.
+      '  vec2 lens=vUv-vec2(0.71,0.47);',
+      '  float glint=exp(-dot(lens,lens)*260.0)*(0.14*charge+0.32*burst);',
+      '  float streak=exp(-abs(lens.y)*220.0)*exp(-abs(lens.x)*9.0)*(0.045*charge+0.14*burst);',
+      '  float a=clamp((letterPulse+letterHalo+reservoir+hotspot+core+shock+rays+afterglow+glint+streak)*uIntensity,0.0,0.38);',
       '  if(a<0.004)discard;',
       // White-hot nucleus -> champagne-gold corona -> controlled amber rim.
       // The glyph itself stays hot, so the explosion is not detached from text.
@@ -84,7 +89,7 @@ export function createLetterBurstMaterial(): THREE.ShaderMaterial {
       '  solar=mix(solar,uGold,smoothstep(0.10,0.36,r));',
       '  solar=mix(solar,uAmber,0.86*smoothstep(0.35,0.71,r));',
       '  solar=mix(solar,uSunlight,0.38*clamp(rays*2.2+shock*0.9,0.0,1.0));',
-      '  solar=mix(solar,uHotspot,0.54*clamp(hotspot*2.0+glyph*burst*0.20,0.0,1.0));',
+      '  solar=mix(solar,uHotspot,0.54*clamp(hotspot*2.0+glyph*burst*0.20+glint*1.3,0.0,1.0));',
       '  gl_FragColor=vec4(solar,a);',
       '  #include <colorspace_fragment>',
       '}',

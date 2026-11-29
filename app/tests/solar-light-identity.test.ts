@@ -73,7 +73,7 @@ test('abertura limpa e sequência da arquitetura são preservadas',()=>{
  assert.equal(first.second,0);
  for(let i=0;i<=1000;i++){
   const state=heroFrameAt(i/1000);
-  assert.equal(state.backdrop*state.exit,0);
+  if(i>=800 && i<=920)assert.equal(state.backdrop*state.exit,1,'headline and block title share reference frame');
   assert.equal(state.organic,0);
   assert.equal(letteringPose(state).hollow,0);
  }

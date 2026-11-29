@@ -77,7 +77,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function visFor(i: number, T: number): number {
     if (i >= 7) return 1;
     const local = T - i;
-    if (i === 0) return 1 - ramp(local, 0.83, 0.985);
+    // O quadro com a copy PT + SOLAR ENERGY precisa permanecer inteiro até o clímax.
+    if (i === 0) return 1 - ramp(local, 0.955, 0.995);
     if (local < -0.05 || local > 1.05) return 0;
     return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
   }
@@ -87,6 +88,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       '--hero-first': h.first, '--hero-second': h.second,
       '--hero-note': h.note, '--hero-outline': h.outline,
       '--hero-exit': h.exit,
+      '--hero-mobile-hide': opts.reducedMotion ? 0 : ramp(f.T, .68, .81),
     };
     for (const [key, value] of Object.entries(props)) {
       heroCopy.style.setProperty(key, value.toFixed(3));
@@ -136,7 +138,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setHeroLettering(letteringPose(hero));
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
-    stage.setHeroSunAccent(hero.warmth);
+    stage.setHeroSunAccent(f.act === 0 && !opts.reducedMotion ? hero.warmth : 0);
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
     const fl = flowAt(f.ts);
     if (fl.visible !== lastFlowVis) { lastFlowVis = fl.visible; stage.setFlow(fl.visible); }

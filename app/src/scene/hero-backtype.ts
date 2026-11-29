@@ -7,7 +7,7 @@
  * - material OPACO (alphaTest + alphaToCoverage para borda suave) com depthTest/depthWrite normais:
  *   o galpão oculta a parte de baixo pelo depth buffer real; árvores atrás ficam atrás das letras;
  * - nasce em marfim limpo, aquece brevemente e afunda sem fase vazada atrás do galpão;
- * - Manrope Variable desenhada após document.fonts.load; degradê de luz solar na própria textura,
+ * - Anton, display condensada de alto peso, desenhada após document.fonts.load; degradê de luz solar na textura,
  *   com cores em sRGB e oclusão arquitetônica física preservada.
  * Geometria e números: experience/hero-lettering-plan.ts (validado por projeção em qa/hero-geometry.ts e testes).
  */
@@ -28,7 +28,7 @@ function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
   const cap = Math.ceil(Math.max(...ms.map((m) => m.actualBoundingBoxAscent)));
   const lead = Math.round(cap * L.leading); // distância entre linhas de base
   const pad = Math.round(px * (0.06 + L.stroke));
-  const widths = ms.map((m) => m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+  const widths = ms.map((m) => (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * L.fontStretchX);
   const w = Math.ceil(Math.max(...widths)) + pad * 2, h = cap + lead * (L.lines.length - 1) + pad * 2;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d')!; setup(g);
@@ -37,7 +37,16 @@ function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
   for(const stop of SOLAR_LIGHT_SPECTRUM) sunlight.addColorStop(stop.position,stop.color);
   g.fillStyle = sunlight; g.strokeStyle = '#FFF6DF';
   g.lineJoin = 'miter'; g.lineWidth = px * L.stroke;
-  L.lines.forEach((t, i) => { const x = (w - widths[i]) / 2 + ms[i].actualBoundingBoxLeft, y = pad + cap + lead * i; g.fillText(t, x, y); });
+  // A forma real dos glifos é alongada horizontalmente com 1.18x, mantendo a
+  // espessura gráfica da Anton e a centralização rigorosa do canvas.
+  L.lines.forEach((t, i) => {
+    const y = pad + cap + lead * i;
+    g.save();
+    g.translate((w - widths[i]) / 2, 0);
+    g.scale(L.fontStretchX, 1);
+    g.fillText(t, ms[i].actualBoundingBoxLeft, y);
+    g.restore();
+  });
   return { canvas: c, aspect: h / w };
 }
 
@@ -107,7 +116,7 @@ export function createHeroBacktype() {
     mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(L.width, L.width * aspect).translate(0, (L.width * aspect) / 2, 0); burstMesh.geometry = mesh.geometry;
     ready = true; apply();
   }
-  // nunca desenhar com fonte de fallback: aguarda a Manrope Variable real
+  // aguarda a fonte display Anton; o fallback é apenas para falta real de rede
   const spec = `${L.fontWeight} 64px ${L.fontFamily}`;
   if (typeof document !== 'undefined' && document.fonts?.load) document.fonts.load(spec, L.lines.join(' ')).then(build, build); else build();
 

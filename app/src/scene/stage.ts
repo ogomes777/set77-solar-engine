@@ -336,8 +336,19 @@ export function createStage(opts: StageOptions) {
       const k = THREE.MathUtils.clamp(amount, 0, 1);
       const L = lightAt(hour);
       sun.intensity = dir.y > -0.02 ? L.sunI * (1 + .20 * k) : 0;
-      sun.color.copy(L.sun).lerp(new THREE.Color('#fff0c7'), .16 * k);
-      renderer.toneMappingExposure = L.exposure * 1.55 * (1 + .085 * k);
+      sun.color.copy(L.sun).lerp(new THREE.Color('#ffe6ab'), .26 * k);
+      // A referência é um pôr do sol cinematográfico: céu azul profundo,
+      // horizonte pêssego e reflexos quentes. Essas alterações só existem
+      // no ato 0 e são recalculadas a cada quadro, sem alterar a luz dos outros atos.
+      skyMat.uniforms.top.value.copy(L.top).lerp(new THREE.Color('#293b5b'), 0.76 * k);
+      skyMat.uniforms.horizon.value.copy(L.horizon).lerp(new THREE.Color('#ffd1a0'), .70 * k);
+      skyMat.uniforms.sunCol.value.copy(L.sun).lerp(new THREE.Color('#ffe49e'), .46 * k);
+      (scene.fog as THREE.Fog).color.copy(L.horizon).lerp(L.fog, .35).lerp(new THREE.Color('#e2b594'), .22 * k);
+      // Clerestório e vidro ganham o brilho refletido da golden hour, sem
+      // simular geração elétrica nem acender as luzes artificiais da cidade.
+      const clerestory = world.nightMaterials[0];
+      if (clerestory) clerestory.mat.emissiveIntensity = Math.max(clerestory.max * L.night, .15 * k);
+      renderer.toneMappingExposure = L.exposure * 1.55 * (1 + .045 * k);
       invalidate();
     },
     setCityBurst(k: number) { if (Math.abs(k - cityBurst) > 1e-3) { cityBurst = k; world.life.uGlow.value = glowBase * (1 + 1.8 * k); invalidate(); } },
