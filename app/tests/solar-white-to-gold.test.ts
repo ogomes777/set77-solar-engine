@@ -20,13 +20,13 @@ test('SOLAR ENERGY nasce branco de verdade e termina amarelo-ouro',()=>{
 });
 test('o scroll aquece a tipografia gradualmente, sem antecipar o amarelo',()=>{
   assert.equal(heroFrameAt(0).gold,0);
-  assert.equal(heroFrameAt(.74).gold,0);
-  assert.equal(heroFrameAt(.76).gold,0);
-  const first=heroFrameAt(.79).gold,mid=heroFrameAt(.84).gold,peak=heroFrameAt(.9).gold;
+  assert.equal(heroFrameAt(.10).gold,0);
+  assert.equal(heroFrameAt(.14).gold,0);
+  const first=heroFrameAt(.32).gold,mid=heroFrameAt(.68).gold,peak=heroFrameAt(.9).gold;
   assert.ok(first>0 && first<mid);
   assert.ok(mid<peak);
   assert.equal(peak,1);
-  assert.equal(letteringPose(heroFrameAt(.84)).gold,mid);
+  assert.equal(letteringPose(heroFrameAt(.68)).gold,mid);
 });
 test('GPU mistura branco e degradê na mesma geometria, sem objeto novo',()=>{
   const code=src('../src/scene/hero-backtype.ts');
