@@ -7,11 +7,12 @@
  * - material OPACO (alphaTest + alphaToCoverage para borda suave) com depthTest/depthWrite normais:
  *   o galpão oculta a parte de baixo pelo depth buffer real; árvores atrás ficam atrás das letras;
  * - nasce em marfim limpo, aquece brevemente e afunda sem fase vazada atrás do galpão;
- * - fonte real (Manrope Variable 720, pedido do usuário: mais grossa/luxo) desenhada só depois de document.fonts.load; marfim único, sem gradiente.
+ * - Manrope Variable desenhada após document.fonts.load; degradê de luz solar na própria textura,
+ *   com cores em sRGB e oclusão arquitetônica física preservada.
  * Geometria e números: experience/hero-lettering-plan.ts (validado por projeção em qa/hero-geometry.ts e testes).
  */
 import * as THREE from 'three';
-import { LETTERING as L } from '../experience/hero-lettering-plan.ts';
+import { LETTERING as L, SOLAR_LIGHT_SPECTRUM } from '../experience/hero-lettering-plan.ts';
 import { createLetterBurstMaterial } from './hero-letter-burst.ts';
 import { SOLAR_BURST_COLORS as SOLAR } from '../experience/solar-burst-colors.ts';
 
@@ -31,7 +32,11 @@ function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
   const w = Math.ceil(Math.max(...widths)) + pad * 2, h = cap + lead * (L.lines.length - 1) + pad * 2;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d')!; setup(g);
-  g.textBaseline = 'alphabetic'; g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineJoin = 'miter'; g.lineWidth = px * L.stroke;
+  g.textBaseline = 'alphabetic';
+  const sunlight = g.createLinearGradient(w * 0.06, h * 0.12, w * 0.96, h * 0.90);
+  for(const stop of SOLAR_LIGHT_SPECTRUM) sunlight.addColorStop(stop.position,stop.color);
+  g.fillStyle = sunlight; g.strokeStyle = '#FFF6DF';
+  g.lineJoin = 'miter'; g.lineWidth = px * L.stroke;
   L.lines.forEach((t, i) => { const x = (w - widths[i]) / 2 + ms[i].actualBoundingBoxLeft, y = pad + cap + lead * i; g.fillText(t, x, y); });
   return { canvas: c, aspect: h / w };
 }
@@ -41,8 +46,8 @@ export function createHeroBacktype() {
   group.name = 'set77_solar_architectural_lettering';
   group.position.set(L.centerX, L.baseHidden, L.z); // plano XY, de frente para o sul: paralelo à fachada longa
   group.visible = false;
-  // cor luminosa limpa (sem tone mapping): verde solar, céu ou luz do sol — sem gradiente, sem metal fosco
-  const metal = () => new THREE.MeshBasicMaterial({ color: new THREE.Color(L.color), toneMapped: false, transparent: false, alphaTest: 0.5, alphaToCoverage: true, depthTest: true, depthWrite: true, side: THREE.FrontSide, fog: true });
+  // Branco neutro no material: a textura sRGB carrega o degradê real da luz solar.
+  const metal = () => new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff'), toneMapped: false, transparent: false, alphaTest: 0.5, alphaToCoverage: true, depthTest: true, depthWrite: true, side: THREE.FrontSide, fog: true });
   const mat = metal();
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   mesh.name = 'solar_energy_lettering';
@@ -54,7 +59,7 @@ export function createHeroBacktype() {
   burstMesh.position.z = 0.035;
   burstMesh.visible = false;
   group.add(mesh, burstMesh);
-  const mineralColor = new THREE.Color(L.color);
+  const mineralColor = new THREE.Color('#ffffff'); // não neutralizar o degradê com uma tintura marfim
   const warmGoldColor = new THREE.Color(SOLAR.gold);
   const sunHotspotColor = new THREE.Color(SOLAR.hotspot);
   let tex: THREE.CanvasTexture | null = null; let ready = false; let disposed = false;
