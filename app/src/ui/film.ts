@@ -136,7 +136,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setHeroLettering(letteringPose(hero));
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
-    stage.setHeroSunAccent(hero.warmth);
+    stage.setHeroSunAccent(f.act === 0 && !opts.reducedMotion ? hero.warmth : 0);
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
     const fl = flowAt(f.ts);
     if (fl.visible !== lastFlowVis) { lastFlowVis = fl.visible; stage.setFlow(fl.visible); }
