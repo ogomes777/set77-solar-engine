@@ -11,6 +11,17 @@
  * as que ficam atrás (quebra-vento em z ≈ −48) são cobertas pelas letras opacas.
  * Medido em qa/hero-geometry.ts (projeção pelas câmeras do filme, T 0,74–0,97, 16:10 e 390×844).
  */
+/** Editorial light spectrum shared by the WebGL letter texture and QA tests.
+ * An optical gradient, NOT a metallic yellow overlay.
+ */ 
+export const SOLAR_LIGHT_SPECTRUM = [
+  { position: 0, color: '#FFF9ED' },
+  { position: 0.24, color: '#FFF0CC' },
+  { position: 0.54, color: '#EFC87F' },
+  { position: 0.78, color: '#CC9856' },
+  { position: 1, color: '#F1D6A3' },
+] as const;
+
 export const WAREHOUSE = Object.freeze({ x0: -27, x1: 27, z0: -21, z1: 5, eave: 9, ridge: 10.3, ridgeZ: -8, office: { x0: 27, x1: 37, z0: -15, z1: -1, h: 8 } });
 export const LETTERING = Object.freeze({
   text: 'SOLAR ENERGY',
@@ -29,8 +40,7 @@ export const LETTERING = Object.freeze({
   /** ganho de escala discreto durante a passagem */
   scaleFrom: 0.985,
   scaleTo: 1.015,
-  /** pedido do usuário (29/11): sem branco, “muito prêmio” — latão/champanhe metálico (reflete céu e sol, sem gradiente pintado) */
-  /** pedido do usuário (29/11): sem dourado; verde escuro (alternativas renderizadas: #6FAE45, #2F6E3B, céu, sol) */
+  /** Fallback acessível quando a textura com degradê ainda não foi carregada. */
   color: '#E6E4D8',
   /** contraste vegetal discreto no interior da tipografia, sem verde neon */
   organicColor: '#899C79',
