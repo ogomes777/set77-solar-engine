@@ -38,9 +38,9 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
     rise: ramp(T, .74, .835),
     growth: ramp(T, .76, .95),
     // Manter o letreiro no auge enquanto a energia orgânica carrega e explode.
-    sink: ramp(T, .944, .973),
-    hollow: ramp(T, .941, .971),
-    organic: ramp(T, .775, .884) * (1 - ramp(T, .940, .972)),
+    sink: ramp(T, .943, .967),
+    hollow: ramp(T, .94, .963),
+    organic: ramp(T, .775, .884) * (1 - ramp(T, .936, .963)),
     charge: ramp(T, .847, .897) * (1 - ramp(T, .927, .955)),
     burst: ramp(T, .894, .916) * (1 - ramp(T, .933, .968)),
     shock: ramp(T, .905, .961),
