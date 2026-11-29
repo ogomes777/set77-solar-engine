@@ -72,11 +72,11 @@ export function createLetterBurstMaterial(): THREE.ShaderMaterial {
       '  float hotspot=exp(-r*r*86.0)*0.40*burst;',
       '  float core=exp(-r*r*21.0)*0.50*burst;',
       '  float radius=0.052+0.55*progress;',
-      '  float shock=exp(-pow((r-radius)*20.0,2.0))*0.32*burst;'
+      '  float shock=exp(-pow((r-radius)*20.0,2.0))*0.32*burst;',
       '  float rays=pow(abs(cos(angle*9.0)),23.0);',
-      '  rays*=smoothstep(0.035,0.16,r)*exp(-r*4.5)*0.18*burst;'
-      '  float afterglow=exp(-r*r*5.7)*0.065*burst;'
-      '  float a=clamp((letterPulse+letterHalo+reservoir+hotspot+core+shock+rays+afterglow)*uIntensity,0.0,0.38);'
+      '  rays*=smoothstep(0.035,0.16,r)*exp(-r*4.5)*0.18*burst;',
+      '  float afterglow=exp(-r*r*5.7)*0.065*burst;',
+      '  float a=clamp((letterPulse+letterHalo+reservoir+hotspot+core+shock+rays+afterglow)*uIntensity,0.0,0.38);',
       '  if(a<0.004)discard;',
       // White-hot nucleus -> champagne-gold corona -> controlled amber rim.
       // The glyph itself stays hot, so the explosion is not detached from text.
