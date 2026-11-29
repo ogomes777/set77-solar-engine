@@ -51,8 +51,11 @@ test('A energia tem e uma arquitetura coexistem com SOLAR ENERGY no clímax',()=
 
 test('copy à esquerda é Bodoni Moda editorial, com TEM dourado e arquitetura itálica',()=>{
  assert.match(read('../src/main.ts'),/@fontsource\/instrument-serif\/latin-400\.css/);
- assert.match(html,/hero-line-first">A <span class="hero-energy-word" data-text="energia">energia<\/span> <em>tem<\/em>/);
- assert.match(html,/hero-line-second">uma <em>arquitetura\.<\/em>/);
+ assert.match(html,/hero-line-first"><span class="story-glow" data-glow="A"/);
+ assert.match(html,/class="hero-energy-word story-glow" data-text="energia" data-glow="energia"/);
+ assert.match(html,/data-glow="tem" data-glow-index="2"/);
+ assert.match(html,/hero-line-second"><span class="story-glow" data-glow="uma"/);
+ assert.match(html,/data-glow="arquitetura\." data-glow-index="4"/);
  assert.ok(css.includes('SOLAR CINEMATIC POSTER'));
  assert.match(css,/\.act-0 \.hero-headline, \.act-0 \.hero-strap \{ font-family: var\(--hero-editorial-serif\)/);
  assert.match(css,/\.act-0 \.hero-line-first em/);
