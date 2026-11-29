@@ -87,6 +87,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       '--hero-first': h.first, '--hero-second': h.second,
       '--hero-note': h.note, '--hero-outline': h.outline,
       '--hero-exit': h.exit, '--hero-backtype': h.backdrop,
+      '--hero-growth': h.growth, '--hero-sink': h.sink, '--hero-back-outline': h.backOutline,
     };
     for (const [key, value] of Object.entries(props)) {
       heroCopy.style.setProperty(key, value.toFixed(3));
@@ -132,9 +133,11 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts); pose.eye.x += breath[0]; pose.eye.y += breath[1]; pose.eye.z += breath[2]; }
     stage.setFilmPose(pose.eye, pose.target, pose.lens);
     stage.setCinematicProgress(f.ts);
-    stage.setHeroBackdrop(heroFrameAt(f.T,opts.reducedMotion).backdrop);
+    const hero = heroFrameAt(f.T, opts.reducedMotion);
+    stage.setHeroBackdrop(hero.backdrop, hero.growth, hero.sink, hero.backOutline);
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHourFast(hourAt(f.ts));
+    stage.setHeroSunAccent(hero.warmth);
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
     const fl = flowAt(f.ts);
     if (fl.visible !== lastFlowVis) { lastFlowVis = fl.visible; stage.setFlow(fl.visible); }
