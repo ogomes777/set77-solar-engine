@@ -35,15 +35,18 @@ function drawLettering(): { canvas: HTMLCanvasElement; aspect: number } {
   g.textBaseline = 'alphabetic';
   const sunlight = g.createLinearGradient(w * 0.06, h * 0.12, w * 0.96, h * 0.90);
   for(const stop of SOLAR_LIGHT_SPECTRUM) sunlight.addColorStop(stop.position,stop.color);
-  g.fillStyle = sunlight; g.strokeStyle = '#FFF6DF';
-  g.lineJoin = 'miter'; g.lineWidth = px * L.stroke;
+  g.fillStyle = sunlight; g.strokeStyle = sunlight;
+  // A referência tem hastes mais encorpadas e uma leve inclinação editorial.
+  g.lineJoin = 'round'; g.lineWidth = px * 0.031;
   // A forma real dos glifos é alongada horizontalmente com 1.18x, mantendo a
   // espessura gráfica da Anton e a centralização rigorosa do canvas.
   L.lines.forEach((t, i) => {
     const y = pad + cap + lead * i;
     g.save();
-    g.translate((w - widths[i]) / 2, 0);
+    g.translate((w - widths[i]) / 2 + px * .027, 0);
     g.scale(L.fontStretchX, 1);
+    g.transform(1, 0, -0.075, 1, 0, 0);
+    g.strokeText(t, ms[i].actualBoundingBoxLeft, y);
     g.fillText(t, ms[i].actualBoundingBoxLeft, y);
     g.restore();
   });
@@ -96,7 +99,49 @@ export function createHeroBacktype() {
   // Fica sobre o próprio título, MAS atrás da geometria do galpão via depthTest.
   burstMesh.position.z = 0.035;
   burstMesh.visible = false;
-  group.add(mesh, burstMesh);
+  // Espessura real em planos de profundidade, com teste Z. Não é uma imagem da referência.
+  // A estratificação aparece só nas bordas, como um bisel escuro sob o sol.
+  const depthMat = new THREE.MeshBasicMaterial({
+    color: '#4a302a', alphaTest: .5, alphaToCoverage: true, depthTest: true,
+    depthWrite: true, toneMapped: false, fog: true, side: THREE.FrontSide,
+  });
+  const depthLayers: THREE.Mesh[] = [];
+  for (let i = 6; i >= 1; i--) {
+    const edge = new THREE.Mesh(mesh.geometry, depthMat);
+    edge.name = 'solar_energy_letter_depth';
+    edge.position.set(i * .13, -i * .075, -i * .034);
+    depthLayers.push(edge);
+  }
+  // Flare procedural no plano XY 3D: núcleo, halo, estrela e risco horizontal,
+  // posicionado no encontro da letra final com o horizonte (com oclusão pelo prédio).
+  const flareMat = new THREE.ShaderMaterial({
+    transparent: true, blending: THREE.AdditiveBlending, depthTest: true,
+    depthWrite: false, toneMapped: false, side: THREE.FrontSide,
+    uniforms: { uGlow: { value: 0 } },
+    vertexShader: `varying vec2 vUv;
+      void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `varying vec2 vUv; uniform float uGlow;
+      void main(){
+        vec2 p=vUv-vec2(.5);
+        float d=dot(p*vec2(1.15,1.55),p*vec2(1.15,1.55));
+        float core=exp(-d*890.0)*1.55;
+        float corona=exp(-d*75.0)*.48;
+        float halo=exp(-d*10.0)*.14;
+        float streak=exp(-abs(p.y)*190.0)*exp(-abs(p.x)*3.0)*.75;
+        float diagonal=exp(-abs(p.y+p.x*.42)*65.0)*exp(-abs(p.x)*5.0)*.17;
+        float opposite=exp(-abs(p.y-p.x*.42)*65.0)*exp(-abs(p.x)*5.0)*.15;
+        float a=clamp((core+corona+halo+streak+diagonal+opposite)*uGlow,0.,.88);
+        if(a<.002) discard;
+        vec3 color=mix(vec3(1.0,.67,.28),vec3(1.0,.97,.81),clamp(core+corona,0.,1.));
+        gl_FragColor=vec4(color,a);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const solarFlare = new THREE.Mesh(new THREE.PlaneGeometry(21, 10.5), flareMat);
+  solarFlare.name = 'solar_energy_worldspace_sun_glint';
+  solarFlare.position.set(25.5, 10.4, .12);
+  solarFlare.visible = false;
+  group.add(...depthLayers, mesh, burstMesh, solarFlare);
   const mineralColor = new THREE.Color('#ffffff'); // não neutralizar o degradê com uma tintura marfim
   const warmGoldColor = new THREE.Color(SOLAR.gold);
   const sunHotspotColor = new THREE.Color(SOLAR.hotspot);
@@ -111,9 +156,10 @@ export function createHeroBacktype() {
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true;
     tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
     mat.map = tex; mat.needsUpdate = true;
+    depthMat.map = tex; depthMat.needsUpdate = true;
     burstMat.uniforms.uGlyph.value = tex;
     // plano com a proporção exata do texto; base do plano = linha de base visual (desc. ≈ 0 em caixa-alta)
-    mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(L.width, L.width * aspect).translate(0, (L.width * aspect) / 2, 0); burstMesh.geometry = mesh.geometry;
+    mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(L.width, L.width * aspect).translate(0, (L.width * aspect) / 2, 0); burstMesh.geometry = mesh.geometry; depthLayers.forEach((layer) => { layer.geometry = mesh.geometry; });
     ready = true; apply();
   }
   // aguarda a fonte display Anton; o fallback é apenas para falta real de rede
@@ -136,6 +182,8 @@ export function createHeroBacktype() {
     burstMat.uniforms.uCharge.value = charge;
     burstMat.uniforms.uBurst.value = burst;
     burstMat.uniforms.uShock.value = shock;
+    flareMat.uniforms.uGlow.value = Math.min(.94, .16 * solarBlend.value + .65 * charge + .28 * burst);
+    solarFlare.visible = flareMat.uniforms.uGlow.value > .08;
     // Mínimo reflexo solar nas letras; preservar o marfim como cor dominante.
     mat.color.copy(mineralColor)
       .lerp(warmGoldColor, Math.min(.10, charge * .025 + burst * .075))
@@ -150,6 +198,6 @@ export function createHeroBacktype() {
     setColor(hex: string) { mineralColor.set(hex); mat.color.copy(mineralColor); },
     /** QA: posição e escala correntes (mundo) */
     info() { return { visible: group.visible, hollow: 0, organic: 0, gold: +solarBlend.value.toFixed(3), heat: +solarHeat.value.toFixed(3), charge: +(last.charge ?? 0).toFixed(3), burst: +(last.burst ?? 0).toFixed(3), shock: +(last.shock ?? 0).toFixed(3), ready, base: +group.position.y.toFixed(3), scale: +group.scale.x.toFixed(4), z: group.position.z, width: L.width, height: ready ? +(L.width * (mesh.geometry.parameters as { height: number }).height / L.width).toFixed(3) : null }; },
-    dispose() { disposed = true; mesh.geometry.dispose(); mat.dispose(); burstMat.dispose(); tex?.dispose(); },
+    dispose() { disposed = true; mesh.geometry.dispose(); solarFlare.geometry.dispose(); mat.dispose(); depthMat.dispose(); flareMat.dispose(); burstMat.dispose(); tex?.dispose(); },
   };
 }
