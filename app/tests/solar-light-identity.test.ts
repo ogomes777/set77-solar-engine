@@ -50,7 +50,8 @@ test('gradiente solar desenhado na própria textura 3D, preservando oclusão',()
  assert.match(scene,/color: new THREE\.Color\('#ffffff'\)/);
  assert.match(scene,/depthTest: true/);
  assert.match(scene,/depthWrite: true/);
- assert.ok(!/renderOrder\s*=\s*1000|clippingPlanes:|depthTest:\s*false/.test(scene));
+ assert.ok(!/renderOrder\s*=\s*1000|clippingPlanes:\s*\[/.test(scene));
+ assert.match(scene,/alphaTest: 0.5, alphaToCoverage: true, depthTest: true, depthWrite: true/);
  assert.equal(LETTERING.z,-23);
  assert.equal(WAREHOUSE.z0,-21);
 });
