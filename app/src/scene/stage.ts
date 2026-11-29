@@ -51,6 +51,7 @@ export function createStage(opts: StageOptions) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -59,7 +60,7 @@ export function createStage(opts: StageOptions) {
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.3, 4000);
   const world: World = buildWorld(quality);
   scene.add(world.root);
-  // Letreiro autoral em profundidade: o galpão 3D oculta as letras no teste de profundidade.
+  // Letreiro 3D preso ao galpão, com máscara visual limitada ao plano do telhado.
   const heroBackdrop = createHeroBacktype();
   scene.add(heroBackdrop.group);
 
