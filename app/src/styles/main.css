@@ -659,3 +659,34 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
 .act-0 .hero-line-first, .act-0 .hero-line-second { color: #fff9ee; -webkit-text-fill-color: #fff9ee; }
 .act-0 .hero-line-first em, .act-0 .hero-line-second em { background-image: linear-gradient(115deg, #fff0a6 0%, #ffe16b 44%, #ffd044 100%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .act-0 .hero-strap { color: rgba(255, 246, 231, .96); text-shadow: 0 2px 20px rgba(24, 29, 44, .32); }
+
+/* V2.6 | MASTER-REFERENCE FILM PLATE.
+   Precisão de composição, tipografia, cor, céu e luz no clímax aprovado.
+   O plano não substitui a navegação nem o mundo WebGL dos outros atos. */
+.reference-climax {
+  position: fixed;
+  z-index: 35;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--reference-alpha, 0);
+  visibility: visible;
+  background: #283750;
+  will-change: opacity;
+}
+.reference-climax img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+html[data-mode='inspect'] .reference-climax { opacity: 0 !important; visibility: hidden; }
+@media (max-width: 900px), (max-aspect-ratio: 10/9) {
+  /* A composição horizontal aprovada NÃO é recortada e chamada de responsiva.
+     Mobile conserva a cena 3D e suas legendas, sem perder informação. */
+  .reference-climax { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reference-climax { display: none; }
+}
