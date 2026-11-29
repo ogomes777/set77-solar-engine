@@ -13,7 +13,7 @@
 - 0.50–0.73: headline passa para contorno e sai sem sobrepor letreiro arquitetônico.
 - 0.735–0.855: SOLAR ENERGY começa a aparecer, com fonte pesada e gradiente de creme solar para verde claro.
 - 0.765–0.955: tipografia cresce; 0.845–0.99: desce no interior do volume do galpão até o telhado ocultar parte das letras. 0.895–0.98: passa gradualmente para outline.
-- O plano é ancorado no mundo, em (0,19.5,-17.3), na direção longitudinal X do galpão, e não posicionado no horizonte atrás das árvores nem seguindo a câmera. WebGL depthTest coloca a arquitetura opaca na frente.
+- O plano é ancorado no mundo, próximo à cobertura, em (5,14.6,0.2), e inclinado de acordo com o eixo do galpão. A camada é composta acima da vegetação e limitada por um plano de recorte na altura da cobertura: as letras descem e desaparecem na linha do telhado, evitando árvores sobrepostas. É uma máscara visual editorial, não um depth buffer isolado da arquitetura.
 - Pequena acentuação dourada na luz do sol e exposição durante o hero. Sem mudanças nas fórmulas, placas, cidade, usina ou campo.
 - Removido o fallback "SOLAR ENERGY" em HTML, que não respeitava profundidade e causava texto sobreposto no modo poster.
 - Reduced-motion respeita primeiro frame limpo e revela a headline sem movimento quando o usuário avança.
