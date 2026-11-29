@@ -19,7 +19,7 @@ test('clímax luminoso coincide com a palavra inteira antes da descida',()=>{
   assert.ok(impact.burst>.9);
   assert.ok(impact.charge>.6);
   assert.ok(impact.sink<.01);
-  assert.ok(sink.sink>.8);
+  assert.ok(sink.sink>.35 && sink.sink<.75,'saída suave continua depois do pulso');
   assert.ok(sink.burst<impact.burst);
 });
 test('nenhum contorno vazado ou flash tardio no SOLAR ENERGY',()=>{
