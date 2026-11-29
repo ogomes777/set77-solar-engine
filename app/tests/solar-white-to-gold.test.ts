@@ -34,7 +34,7 @@ test('GPU mistura branco e degradê na mesma geometria, sem objeto novo',()=>{
   assert.match(code,/shader\.uniforms\.uSolarBlend = solarBlend/);
   assert.match(code,/diffuseColor\.rgb = mix\(vec3\(1\.0\), diffuseColor\.rgb, clamp\(uSolarBlend, 0\.0, 1\.0\)\)/);
   assert.match(code,/solarBlend\.value = Math\.max/);
-  assert.match(code,/group\.add\(\.\.\.depthLayers, mesh, burstMesh, solarFlare\)/);
+  assert.match(code,/group\.add\(edge, mesh, burstMesh, solarFlare\)/);
   assert.match(code,/depthTest: true, depthWrite: true/);
   assert.ok(!code.includes('new THREE.Mesh(mesh.geometry, warmMat)'));
 });
