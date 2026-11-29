@@ -51,6 +51,7 @@ export function createStage(opts: StageOptions) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -59,7 +60,7 @@ export function createStage(opts: StageOptions) {
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.3, 4000);
   const world: World = buildWorld(quality);
   scene.add(world.root);
-  // Letreiro autoral em profundidade: o galpão 3D oculta as letras no teste de profundidade.
+  // Letreiro 3D preso ao galpão, com máscara visual limitada ao plano do telhado.
   const heroBackdrop = createHeroBacktype();
   scene.add(heroBackdrop.group);
 
@@ -219,7 +220,6 @@ export function createStage(opts: StageOptions) {
     if (envPending) updateEnv();
     if (needsRender || moved) {
       if (mode === 'film') camera.lookAt(controls.target);
-      if (heroBackdrop.group.visible) heroBackdrop.align(camera, controls.target);
       skyDome.position.copy(camera.position); stars.position.copy(camera.position);
       placeSun(controls.target, camera.position.distanceTo(controls.target));
       { const d = camera.position.distanceTo(controls.target); const fg = scene.fog as THREE.Fog; fg.near = Math.max(140, d * 0.7); fg.far = Math.max(950, d * 3.2); }
@@ -328,7 +328,18 @@ export function createStage(opts: StageOptions) {
     },
     /** Explosão de luz quando a cidade termina de acender (0..1, dirigida pelo scroll). */
     setCinematicProgress(T: number) { if (cinematicNetwork.setProgress(T)) invalidate(); },
-    setHeroBackdrop(alpha: number) { heroBackdrop.setProgress(alpha,mode); invalidate(); },
+    setHeroBackdrop(alpha: number, growth: number, sink: number, outline: number) {
+      heroBackdrop.setProgress({ alpha, growth, sink, outline }, mode); invalidate();
+    },
+    /** Luz solar levemente mais quente e dirigida no hero, sem alterar a energia física. */
+    setHeroSunAccent(amount: number) {
+      const k = THREE.MathUtils.clamp(amount, 0, 1);
+      const L = lightAt(hour);
+      sun.intensity = dir.y > -0.02 ? L.sunI * (1 + .20 * k) : 0;
+      sun.color.copy(L.sun).lerp(new THREE.Color('#fff0c7'), .16 * k);
+      renderer.toneMappingExposure = L.exposure * 1.55 * (1 + .085 * k);
+      invalidate();
+    },
     setCityBurst(k: number) { if (Math.abs(k - cityBurst) > 1e-3) { cityBurst = k; world.life.uGlow.value = glowBase * (1 + 1.8 * k); invalidate(); } },
     /** Lugar explorável sob o ponteiro (filme): clique entra na mesma exploração da indústria. */
     pickZone(clientX: number, clientY: number): ZoneId | null {
@@ -391,7 +402,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** Modo filme: o diretor dirige a câmera; controles desligados. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.group.visible = m === 'film' && heroBackdrop.group.visible; if (m === 'film') highlight([]); if (m === 'inspect') tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number) {
       if (mode !== 'film' || returning) return;
       camera.position.copy(eye); controls.target.copy(target); camera.lookAt(target);
