@@ -114,7 +114,27 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setHeroPanelPointer(x,y,true);e.preventDefault();
   });
   panelHit.addEventListener('keyup',()=>stage?.setHeroPanelPointer(0,0,false));
-  const pathSteps = $$('[data-path-step]');
+  // Uma única varredura branca atravessa a headline inteira no ato 0.
+  // Nos atos seguintes percorre só a palavra/frase-chave amarela.
+  const glowNodes=$<HTMLElement>('[data-glow]');
+  const glows=glowNodes.map(el=>({el,act:Number(el.closest<HTMLElement>('[data-act]')?.dataset.act ?? -1),index:Number(el.dataset.glowIndex??0)}));
+  const glowCounts=new Map<number,number>();
+  for(const g of glows)glowCounts.set(g.act,Math.max(glowCounts.get(g.act)??0,g.index+1));
+  function paintStoryGlows(f:FilmFrame){
+    for(const g of glows){
+      const n=glowCounts.get(g.act)??1;
+      const local=g.act===0?f.T:f.ts-g.act;
+      const from=g.act===0?.785:.30;
+      const to=g.act===0?.969:.84;
+      const sweep=ramp(local,from,to);
+      const phase=sweep*n-g.index;
+      const valid=f.act===g.act&&!opts.reducedMotion&&phase>0&&phase<1;
+      const p=Math.max(0,Math.min(1,phase));
+      g.el.style.setProperty('--story-glow-x',(100-200*p).toFixed(1)+'%');
+      g.el.style.setProperty('--story-glow-alpha',valid?(Math.sin(Math.PI*p)*.92).toFixed(3):'0');
+    }
+  }
+  const pathSteps = $('[data-path-step]');
   const layerItems = $$('[data-layer]');
   const callout = $('[data-layer-callout]');
   let lastFocus: string | null | undefined;
@@ -134,6 +154,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
   }
   function paintDom(f: FilmFrame) {
+    paintStoryGlows(f);
     const h = heroFrameAt(f.T, opts.reducedMotion);
     const props = {
       '--hero-first': h.first, '--hero-second': h.second,
