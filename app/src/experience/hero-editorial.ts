@@ -53,14 +53,14 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
     warmth: .20 + .8 * ramp(T, .12, .72) * (1 - ramp(T, .94, 1.01)),
   };
 }
-/** Linha de base e escala do letreiro no mundo para um quadro do hero. */
-/** Mesmo módulo físico do capítulo técnico: inicia a flutuação junto à saída do letreiro,
- * permanece inteiriço e retorna ao telhado antes de "A célula" (T=2).
- * Apenas scroll, determinístico e completamente reversível. */
+/** Mesmo módulo 3D usado no capítulo técnico: sobe e desce sincronizado com
+ * SOLAR ENERGY, sem separar as camadas. Controlado exclusivamente pelo scroll. */
 export function heroPanelFloatAt(T: number, reducedMotion = false): number {
   if (reducedMotion || !Number.isFinite(T)) return 0;
-  return ramp(T, .885, 1.06) * (1 - ramp(T, 1.26, 1.52));
+  return ramp(T, .112, .305) * (1 - ramp(T, .934, .970));
 }
+
+/** Linha de base e escala do letreiro no mundo para um quadro do hero. */
 
 export function letteringPose(h: HeroFrame): { visible: boolean; base: number; scale: number; hollow: number; organic: number; charge: number; burst: number; shock: number; gold: number; heat: number } {
   const k = Math.max(0, Math.min(1, h.rise - h.sink));
