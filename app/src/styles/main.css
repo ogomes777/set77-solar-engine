@@ -382,34 +382,9 @@ html[data-hover-zone]:not([data-hover-zone='']) body { cursor: pointer; }
 /* ── SET77 SOLAR EDITORIAL HERO 1.2
    O Solar Energy nasce ATRÁS do galpão pelo depth buffer Three.js.
    Copy PT revelada, depois outline, por progresso nativo scroll/touch. */
-.hero-backtype-fallback {
-  position: absolute;
-  z-index: 2;
-  top: 18%;
-  left: 50%;
-  width: 100%;
-  transform: translate3d(-50%,0,0);
-  font-family: var(--font);
-  font-size: clamp(63px, 11.6vw, 214px);
-  line-height: .9;
-  font-weight: 600;
-  letter-spacing: -.077em;
-  white-space: nowrap;
-  text-align: center;
-  color: rgba(239, 249, 223, .43);
-  mix-blend-mode: soft-light;
-  opacity: 1;
-  pointer-events: none;
-  transition: opacity .5s ease, visibility 0s .5s;
-}
-.world[data-state='live'] .hero-backtype-fallback,
-html[data-film-act]:not([data-film-act='0']) .hero-backtype-fallback,
-html[data-mode='inspect'] .hero-backtype-fallback {
-  opacity: 0;
-  visibility: hidden;
-}
 .act-0 .cue-hero {
-  --hero-first: 1; --hero-second: 1; --hero-note: 1;
+  /* Começar literalmente sem headline: previne flash antes da inicialização JS. */
+  --hero-first: 0; --hero-second: 0; --hero-note: 0;
   --hero-outline: 0; --hero-exit: 1;
   align-self: end;
   justify-self: start;
@@ -474,15 +449,22 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
 @media(max-width:900px) {
   .act-0 .cue-hero { margin-bottom: clamp(22px,6svh,66px); }
   .act-0 .hero-headline { font-size: clamp(3.1rem, 9vw, 6.8rem); }
-  .hero-backtype-fallback { top: 23%; font-size: clamp(69px, 13vw, 125px); }
 }
 @media(max-width:640px) {
   .act-0 .cue-hero { max-width: calc(100vw - 2 * var(--gutter)); margin-bottom: 9svh; }
   .act-0 .hero-headline { font-size: clamp(2.15rem, 9.1vw, 3.55rem); letter-spacing: -.054em; max-width: 100%; }
   .act-0 .hero-strap { font-size: clamp(1.45rem, 6vw, 2.2rem); margin-top: 18px; }
-  .hero-backtype-fallback { top: 26%; font-size: 18.5vw; left: 52%; opacity: .78; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .act-0 .cue-hero { --hero-first:1 !important; --hero-second:1 !important; --hero-note:1 !important; --hero-outline:0 !important; --hero-exit:1 !important; }
+  /* A própria timeline faz a revelação estática; nada entra automaticamente. */
   .act-0 .hero-line, .act-0 .hero-strap { transform: none; will-change: auto; }
+}
+
+
+/* V1.3: empty first frame, sunlight-led storytelling, architectural lettering in WebGL only. */
+.act-0 .cue-hero { z-index: 5; }
+.act-0 .hero-headline { text-wrap: balance; }
+.act-0 .hero-strap { max-width: 22ch; }
+@media(max-width:640px) {
+  .act-0 .cue-hero { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 }
