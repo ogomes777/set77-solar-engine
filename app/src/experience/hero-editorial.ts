@@ -1,9 +1,9 @@
 /**
  * SET77 SOLAR | HERO V1.4
  * Única fonte de verdade é o progresso nativo do scroll/touch (T local do ato zero). Puro e reversível.
- * 00 galpão limpo → 01 copy PT → 02 copy em contorno fino e saída → 03 “SOLAR ENERGY” nasce atrás do telhado,
- * cresce levemente e se recolhe atrás do volume do galpão → 04 ato 01 sem resíduo.
- * O clímax editorial mantém headline e letreiro juntos como na direção de arte aprovada.
+ * 00 galpão limpo → 01 SOLAR ENERGY + módulo inteiro flutuante → 02 copy editorial
+ * → 03 clímax solar → 04 descida lenta, síncrona e reversível de ambos atrás do galpão.
+ * O capítulo técnico posterior é o único que desmonta a placa.
  */
 import { ramp } from './shots.ts';
 import { LETTERING } from './hero-lettering-plan.ts';
@@ -38,18 +38,18 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
     second: ramp(T, .63, .75),
     note: ramp(T, .70, .79),
     outline: 0,
-    exit: 1 - ramp(T, .923, .971),
-    backdrop: T >= .105 && T < .975 ? 1 : 0,
+    exit: 1 - ramp(T, .916, .992),
+    backdrop: T >= .105 && T < .995 ? 1 : 0,
     rise: ramp(T, .112, .305),
     growth: ramp(T, .14, .95),
-    sink: ramp(T, .934, .970),
+    sink: ramp(T, .904, .992),
     hollow: 0,
     organic: 0,
     charge: ramp(T, .856, .909) * (1 - ramp(T, .938, .965)),
     burst: ramp(T, .908, .929) * (1 - ramp(T, .940, .965)),
     shock: ramp(T, .916, .958),
     gold: ramp(T, .16, .895),
-    heat: ramp(T, .815, .908) * (1 - ramp(T, .940, .965)),
+    heat: ramp(T, .815, .908) * (1 - ramp(T, .946, .988)),
     warmth: .20 + .8 * ramp(T, .12, .72) * (1 - ramp(T, .94, 1.01)),
   };
 }
@@ -57,7 +57,7 @@ export function heroFrameAt(T: number, reducedMotion = false): HeroFrame {
  * SOLAR ENERGY, sem separar as camadas. Controlado exclusivamente pelo scroll. */
 export function heroPanelFloatAt(T: number, reducedMotion = false): number {
   if (reducedMotion || !Number.isFinite(T)) return 0;
-  return ramp(T, .112, .305) * (1 - ramp(T, .934, .970));
+  return ramp(T, .112, .305) * (1 - ramp(T, .904, .992));
 }
 
 /** Linha de base e escala do letreiro no mundo para um quadro do hero. */
