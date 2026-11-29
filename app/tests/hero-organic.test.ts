@@ -13,9 +13,9 @@ test('primeiro frame limpo, sem raízes visíveis e sem texto de fundo',()=>{
  assert.equal(letteringPose(h).visible,false);
 });
 test('crescimento orgânico sincronizado com scroll, depois desaparece antes do próximo capítulo',()=>{
- const before=heroFrameAt(.76),early=heroFrameAt(.81),peak=heroFrameAt(.895),late=heroFrameAt(.95),end=heroFrameAt(1);
+ const before=heroFrameAt(.735),early=heroFrameAt(.77),peak=heroFrameAt(.895),late=heroFrameAt(.95),end=heroFrameAt(1);
  assert.equal(before.organic,0);
- assert.ok(early.organic>0);
+ assert.ok(early.organic>.65, 'vegetação presente assim que o letreiro emerge');
  assert.ok(peak.organic>early.organic);
  assert.ok(late.organic<peak.organic);
  assert.equal(end.organic,0);
