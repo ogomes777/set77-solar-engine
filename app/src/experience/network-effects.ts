@@ -27,3 +27,16 @@ export function cameraBreath(T: number): [number, number, number] {
     a * Math.sin(T * 39) * 0.6,
   ];
 }
+
+/** Tempo REAL do campo luminoso. Independente do scroll: a corrente segue
+ * circulando mesmo quando a câmera está parada. Scroll/touch só intensificam.
+ * Período/fase cenográficos; não descrevem velocidade física da eletricidade. */
+export const conduitLiveSpeed = (activity: number): number =>
+  0.14 + 0.12 * clamp01(activity);
+/** Fase [0,1), reversível ao scroll e continuamente crescente com o relógio. */
+export function conduitLivePhase(T: number, elapsed: number, activity = 0): number {
+  const t = Number.isFinite(T) ? T : 4.17;
+  const seconds = Math.max(0, Number.isFinite(elapsed) ? elapsed : 0);
+  const phase = (t - 4.17) * 2.05 + seconds * conduitLiveSpeed(activity);
+  return ((phase % 1) + 1) % 1;
+}
