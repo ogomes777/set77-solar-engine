@@ -17,6 +17,7 @@ import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experi
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
 import { heroFrameAt, heroPanelFloatAt, letteringPose } from '../experience/hero-editorial.ts';
+import { SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt } from '../experience/service-gallery.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
 
@@ -62,6 +63,54 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   // ───────── legendas, véu, capítulos (DOM leve, só o que muda)
   const cues = ACTS.map((a) => $(`[data-act="${a.index}"] .cue`));
   const stages = ACTS.map((a) => $(`[data-act="${a.index}"] .act-stage`));
+  // O filme não ganha seção: durante parte do ato O CAMPO, o scroll
+  // passa a revelar miniaturas de serviços, uma de cada vez.
+  const serviceCinema=$<HTMLElement>('[data-service-cinema]');
+  const serviceDeck=$<HTMLElement>('[data-service-deck]');
+  const serviceCount=$<HTMLElement>('[data-service-count]');
+  const serviceProgress=$<HTMLElement>('[data-service-progress]');
+  const serviceCards=SERVICE_FRAMES.map((frame)=>{
+    const card=document.createElement('article');
+    card.className='service-frame';
+    card.setAttribute('aria-label',frame.title);
+    const media=document.createElement('div');
+    media.className='service-frame-art';
+    media.style.setProperty('--atlas-x',`${frame.atlasColumn*100/3}%`);
+    media.style.setProperty('--atlas-y',frame.atlasRow===0?'0%':'100%');
+    media.setAttribute('role','img');
+    media.setAttribute('aria-label',`Imagem conceitual: ${frame.title.toLowerCase()}`);
+    const copy=document.createElement('div');copy.className='service-frame-copy';
+    const eyebrow=document.createElement('span');eyebrow.textContent=frame.eyebrow;
+    const title=document.createElement('h3');title.textContent=frame.title;
+    const description=document.createElement('p');description.textContent=frame.description;
+    copy.append(eyebrow,title,description);card.append(media,copy);serviceDeck.append(card);
+    return card;
+  });
+  function paintServices(f:FilmFrame){
+    const s=serviceGalleryAt(f.T,opts.reducedMotion);
+    const active=s.active&&!inspecting&&f.mode==='film';
+    serviceCinema.dataset.active=String(active);
+    serviceCinema.setAttribute('aria-hidden',String(!active));
+    html.dataset.serviceGallery=String(active);
+    serviceCinema.style.setProperty('--service-show',active?s.sceneDim.toFixed(3):'0');
+    serviceCinema.style.setProperty('--service-progress',active?s.progress.toFixed(4):'0');
+    serviceProgress.style.transform=`scaleX(${active?s.progress.toFixed(4):0})`;
+    serviceCount.textContent=active?`${String(s.index+1).padStart(2,'0')} / 08`:'01 / 08';
+    const index=active?s.progress*SERVICE_FRAMES.length:-99;
+    for(let i=0;i<serviceCards.length;i++){
+      const delta=index-i;
+      const card=serviceCards[i];
+      // Entra de baixo, respira no centro e sai para cima conforme o scroll.
+      const inAmt=opts.reducedMotion?(delta>=0?1:0):ramp(delta,-.23,.16);
+      const outAmt=opts.reducedMotion?(delta<1?1:0):1-ramp(delta,.78,1.07);
+      const opacity=active?inAmt*outAmt:0;
+      card.style.opacity=opacity.toFixed(3);
+      const y=opts.reducedMotion?0:delta<.1?24*(1-inAmt):-22*(1-outAmt);
+      const scale=opts.reducedMotion?1:.95+.05*inAmt;
+      card.style.transform=`translate3d(0,${y.toFixed(2)}svh,0) scale(${scale.toFixed(4)})`;
+      card.setAttribute('aria-hidden',String(opacity<.3));
+    }
+  }
   const heroCopy = $('[data-hero-copy]');
   // Região transparente segue a projeção do módulo 3D; o restante da página mantém o scroll.
   const panelHit=document.createElement('div');
@@ -170,6 +219,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
   }
   function paintDom(f: FilmFrame) {
+    paintServices(f);
     paintStoryGlows(f);
     const h = heroFrameAt(f.T, opts.reducedMotion);
     const props = {
@@ -249,15 +299,16 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function shownFromState(): number { return modulesShownFor(estimateSolar(industrialKWp).panelCount, layout).shown; }
   function applyFilm(f: FilmFrame) {
     if (!stage || !rig || inspecting || liteMode) return;
-    rig.sample(f.ts, stage.aspect, pose);
+    const sceneT=galleryBackgroundTime(f.ts);
+    rig.sample(sceneT, stage.aspect, pose);
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts); pose.eye.x += breath[0]; pose.eye.y += breath[1]; pose.eye.z += breath[2]; }
     stage.setFilmPose(pose.eye, pose.target, pose.lens);
-    stage.setCinematicProgress(f.ts);
+    stage.setCinematicProgress(sceneT);
     const hero = heroFrameAt(f.T, opts.reducedMotion);
     stage.setHeroLettering(letteringPose(hero));
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHeroPreviewLift(heroPanelFloatAt(f.T, opts.reducedMotion));
-    stage.setHourFast(hourAt(f.ts));
+    stage.setHourFast(hourAt(sceneT));
     stage.setHeroSunAccent(f.act === 0 && !opts.reducedMotion ? hero.warmth : 0);
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
     const fl = flowAt(f.ts);
