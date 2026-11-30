@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { industrialCinemaAt } from '../experience/industrial-cinema.ts';
+import { industrialCinemaAt, cinemaBlendAt } from '../experience/industrial-cinema.ts';
 
 /** Dedicated 3D inserts use the same WebGL renderer as the territory. */
 export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   const room=new THREE.Scene(), light=new THREE.Scene();
-  room.background=new THREE.Color('#050910');light.background=new THREE.Color('#020710');
+  room.background=new THREE.Color('#060b12');light.background=new THREE.Color('#080603');
   const cam=new THREE.PerspectiveCamera(48,1,.08,100);
   const unit=new THREE.BoxGeometry(1,1,1);
   const material=(color:string,roughness=.45,metalness=.15)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -13,8 +13,9 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     const m=new THREE.Mesh(unit,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
   };
   room.add(new THREE.HemisphereLight('#7fa6dc','#343a48',1.1));
-  const overhead=new THREE.DirectionalLight('#c3e0ff',1.7);overhead.position.set(-5,8,5);room.add(overhead);
-  const blueLamp=new THREE.PointLight('#166dff',75,25,2);blueLamp.position.set(0,3.5,-8);room.add(blueLamp);
+  const overhead=new THREE.DirectionalLight('#deebff',2.15);overhead.position.set(-5,8,5);room.add(overhead);
+  const blueLamp=new THREE.PointLight('#278eff',115,25,2);blueLamp.position.set(0,3.5,-8);room.add(blueLamp);
+  const amberLamp=new THREE.PointLight('#ffbd55',48,19,2);amberLamp.position.set(0,3.9,3);room.add(amberLamp);
   addBox(room,floor,0,-.18,-2,20,.36,30);
   addBox(room,dark,0,3.2,-13,20,6.4,.3);
   for(const x of [-10,10])addBox(room,dark,x,3.2,-2,.3,6.4,24);
@@ -28,7 +29,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   for(let x=-3;x<=3;x+=1.5)addBox(room,strip,x,.014,-1,.022,.018,24);
   for(const x of [-9.6,9.6])for(let z=-11;z<11;z+=2.4)addBox(room,silver,x,3,z,.16,6,.12);
   // One shared CanvasTexture per wall, actual dashboard data updates at 12 Hz.
-  const screen=document.createElement('canvas');screen.width=quality==='high'?1536:1024;screen.height=screen.width/2;
+  const screen=document.createElement('canvas');screen.width=quality==='high'?2048:1024;screen.height=screen.width/2;
   const ctx=screen.getContext('2d')!;
   const tex=new THREE.CanvasTexture(screen);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;
   const display=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
@@ -67,7 +68,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     ctx.fillStyle='#10243a';ctx.fillRect(18,158,665,235);ctx.fillRect(700,158,306,235);
     ctx.strokeStyle='#254464';ctx.lineWidth=1;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(34,184+i*37);ctx.lineTo(667,184+i*37);ctx.stroke();}
     for(let i=0;i<12;i++){ctx.beginPath();ctx.moveTo(34+i*55,184);ctx.lineTo(34+i*55,370);ctx.stroke();}
-    for(const [color,offset,amp] of [['#35c8ff',0,59],['#ffc46c',2,36]] as const){ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.beginPath();for(let i=0;i<140;i++){const y=281+offset*23+Math.sin(i*.047+phase+offset)*amp+Math.sin(i*.21+phase)*8;const x=35+i*4.48;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}
+    for(const [color,offset,amp] of [['#35c8ff',0,59],['#ffc46c',2,36]] as const){ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=7;ctx.lineWidth=3.1;ctx.beginPath();for(let i=0;i<140;i++){const y=281+offset*23+Math.sin(i*.047+phase+offset)*amp+Math.sin(i*.21+phase)*8;const x=35+i*4.48;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();ctx.shadowBlur=0;}
     ctx.font='12px system-ui';ctx.fillStyle='#a8c8e0';ctx.fillText('GERAÇÃO / CARGA',34,176);
     for(let i=0;i<4;i++){ctx.fillStyle='#83b8da';ctx.fillText('STRING '+(i+1),718,190+i*48);ctx.fillStyle='#1b3d58';ctx.fillRect(718,200+i*48,260,10);ctx.fillStyle='#30baff';ctx.fillRect(718,200+i*48,230+15*Math.sin(phase+i),10);}
     for(let i=0;i<6;i++){ctx.fillStyle='#112b41';ctx.fillRect(18+i*166,411,150,77);ctx.fillStyle='#66dbe8';ctx.font='14px system-ui';ctx.fillText('● ONLINE',30+i*166,435);ctx.fillStyle='#d4e7fc';ctx.font='11px system-ui';ctx.fillText('INVERSOR '+(i+1),30+i*166,459);}
@@ -77,9 +78,10 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   // Multi-layer volumetric-looking light filaments: perspective tubes, emissive cores and soft additive shells.
   const ribbonRoot=new THREE.Group();light.add(ribbonRoot);
   const uniforms:Array<{time:{value:number};phase:{value:number}}>= [];
-  const segments=quality==='high'?112:64;
-  for(let i=0;i<9;i++){
-    const orange=i===3||i===4||i===8, color=new THREE.Color(orange?'#ff8d14':i===7?'#fff4dd':'#0bcaff');
+  const segments=quality==='high'?144:72;
+  const palette=['#ffc42b','#ff8d19','#ffeb78','#ffb52c','#249dff','#fff4c4','#ff7311','#ffdf49','#36d9ff','#ffb119','#ffdf8a'];
+  for(let i=0;i<(quality==='high'?11:9);i++){
+    const color=new THREE.Color(palette[i]);
     const points:THREE.Vector3[]=[];
     const lane=(i%3-1)*.22,angle=i*2.399;
     for(let j=0;j<=20;j++){const t=j/20,z=-36+t*59;
@@ -87,26 +89,71 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
       const y=Math.cos(t*4.8+angle*.7)*((1-t)*2.8+1.1)+Math.sin(t*8+angle)*.25;
       points.push(new THREE.Vector3(x,y,z));}
     const curve=new THREE.CatmullRomCurve3(points);
-    for(const [radius,alpha,core] of [[.032,.99,1],[.10,.35,0],[.28,.13,0],[.57,.048,0]] as const){
+    for(const [radius,alpha,core] of [[.045,.99,1],[.14,.52,0],[.37,.22,0],[.78,.075,0]] as const){
       const u={time:{value:0},phase:{value:0},tint:{value:color},alpha:{value:alpha},core:{value:core}};uniforms.push(u);
       const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide,toneMapped:false,
         vertexShader:'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){vUv=uv;vec4 p=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
-        fragmentShader:'uniform float time,phase,alpha,core; uniform vec3 tint; varying vec2 vUv; varying vec3 vN,vV; void main(){float facing=pow(max(0.0,dot(normalize(vN),normalize(vV))),2.1);float pulse=.65+.35*sin(vUv.x*39.0-time*5.0+phase*18.0);float a=alpha*(.35+.65*facing)*pulse;vec3 col=mix(tint,vec3(1.0,.98,.91),core*.8);gl_FragColor=vec4(col,a);}'});
+        fragmentShader:'uniform float time,phase,alpha,core; uniform vec3 tint; varying vec2 vUv; varying vec3 vN,vV; void main(){float facing=pow(max(0.0,dot(normalize(vN),normalize(vV))),2.1);float pulse=.77+.23*sin(vUv.x*39.0-time*5.0+phase*18.0);float a=alpha*(.40+.60*facing)*pulse;vec3 col=mix(tint,vec3(1.0,.99,.92),core*.72);gl_FragColor=vec4(col,a);}'});
       ribbonRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,quality==='high'?8:5,false),mat));
     }
   }
   let T=0;let state=industrialCinemaAt(T,reduced);
   function setProgress(t:number){if(t===T)return false;T=t;state=industrialCinemaAt(t,reduced);return true;}
   function tick(dt:number){elapsed+=dt;if(state.room>.04&&elapsed-lastDraw>.083){lastDraw=elapsed;paintDashboard();}for(const u of uniforms){u.time.value=elapsed;u.phase.value=state.progress;}}
-  const kind=()=>state.room>.25&&state.room>=Math.max(state.tunnel,state.dataTunnel)?'room':Math.max(state.tunnel,state.dataTunnel,state.analytics)>.06?'light':null;
-  function render(renderer:THREE.WebGLRenderer,aspect:number){
-    const k=kind();if(!k)return false;cam.aspect=aspect;cam.fov=aspect<.9?65:48;cam.updateProjectionMatrix();
-    const p=state.progress;
-    if(k==='room'){const q=THREE.MathUtils.clamp((p-.64)/.2,0,1);cam.position.set(Math.sin(q*Math.PI)*.7,2.25+.15*q,9-6.1*q);cam.lookAt(0,2.8,-12);renderer.render(room,cam);}
-    else{const second=p>.77;const q=THREE.MathUtils.clamp(second?(p-.78)/.22:(p-.52)/.17,0,1);
-      cam.position.set(.25*Math.sin(q*3),.25*Math.cos(q*4),15-32*q);cam.lookAt(second?1.7:0,second?-.65:0,cam.position.z-9);
-      ribbonRoot.rotation.z=second?.38+q*.45:Math.sin(q*2)*.2;renderer.render(light,cam);}
+  // Blend adjacent real 3D renders in a single compositor. No stills or CSS scene substitutes.
+  const targetA=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
+  const targetB=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
+  const composite=new THREE.Scene(),ortho=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  const mixUniforms={a:{value:targetA.texture},b:{value:targetB.texture},amount:{value:0},gold:{value:0}};
+  const mixMat=new THREE.ShaderMaterial({uniforms:mixUniforms,depthTest:false,depthWrite:false,toneMapped:false,
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:`uniform sampler2D a,b;uniform float amount,gold;varying vec2 vUv;
+      void main(){
+        vec2 p=vUv-.5;
+        float k=smoothstep(0.,1.,amount);
+        vec3 c=mix(texture2D(a,vUv).rgb,texture2D(b,vUv).rgb,k);
+        float sweep=exp(-pow((p.x+p.y*.42-(k-.5)*1.6)*4.,2.));
+        float envelope=sin(k*3.14159265);
+        c+=vec3(1.,.52,.10)*sweep*envelope*gold*.28;
+        gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`});
+  const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mixMat);quad.frustumCulled=false;composite.add(quad);
+  const size=new THREE.Vector2();
+  function renderRoom(renderer:THREE.WebGLRenderer){
+    const q=THREE.MathUtils.clamp((state.progress-.63)/.215,0,1);
+    cam.position.set(Math.sin(q*Math.PI)*.75,2.4+.22*q,8.5-11.8*q);
+    cam.lookAt(0,3.25,-12);renderer.render(room,cam);
+  }
+  function renderLight(renderer:THREE.WebGLRenderer){
+    const p=state.progress,second=p>.75;
+    const q=THREE.MathUtils.clamp(second?(p-.77)/.23:(p-.505)/.195,0,1);
+    cam.position.set(.25*Math.sin(q*3),.25*Math.cos(q*4),15-36*q);
+    cam.lookAt(second?1.7:0,second?-.65:0,cam.position.z-9);
+    ribbonRoot.rotation.z=second?.38+q*.45:Math.sin(q*2)*.2;
+    renderer.render(light,cam);
+  }
+  function render(renderer:THREE.WebGLRenderer,aspect:number,drawWorld:()=>void){
+    const w=cinemaBlendAt(T,reduced);if(w.world>=.99999)return false;
+    cam.aspect=aspect;cam.fov=aspect<.9?65:48;cam.updateProjectionMatrix();
+    const layers=[{weight:w.world,draw:drawWorld},{weight:w.room,draw:()=>renderRoom(renderer)},{weight:w.light,draw:()=>renderLight(renderer)}].filter(x=>x.weight>.00001);
+    if(layers.length===1){layers[0].draw();return true;}
+    renderer.getDrawingBufferSize(size);
+    const limit=quality==='high'?2560:1280,ratio=Math.min(1,limit/Math.max(size.x,size.y));
+    const width=Math.max(1,Math.round(size.x*ratio)),height=Math.max(1,Math.round(size.y*ratio));
+    if(targetA.width!==width||targetA.height!==height){targetA.setSize(width,height);targetB.setSize(width,height);}
+    // The timeline guarantees no three-way transition: world/light or light/room.
+    const previous=renderer.getRenderTarget();
+    try{
+      renderer.setRenderTarget(targetA);renderer.clear();layers[0].draw();
+      renderer.setRenderTarget(targetB);renderer.clear();layers[1].draw();
+      renderer.setRenderTarget(previous);
+      mixUniforms.amount.value=layers[1].weight/(layers[0].weight+layers[1].weight);
+      mixUniforms.gold.value=1;
+      renderer.render(composite,ortho);
+    }finally{renderer.setRenderTarget(previous);}
     return true;
   }
-  return {setProgress,tick,render,get active(){return !reduced&&kind()!==null}};
+  return {setProgress,tick,render,get active(){return !reduced&&cinemaBlendAt(T).world<.99999},dispose(){targetA.dispose();targetB.dispose();quad.geometry.dispose();mixMat.dispose();tex.dispose();}};
+
 }

@@ -19,3 +19,12 @@ export function industrialCinemaAt(T:number,reduced=false){
     progress:clamp(p)
   };
 }
+
+/** Continuous, reversible weights. Only adjacent shots overlap, never a hard scene cut. */
+export function cinemaBlendAt(T:number,reduced=false){
+  const p=T-1;
+  if(reduced)return {world:1,room:0,light:0};
+  const entry=easeRange(p,.505,.575), roomIn=easeRange(p,.63,.70), roomOut=easeRange(p,.775,.845), exit=easeRange(p,.945,1);
+  const insert=entry*(1-exit),room=insert*roomIn*(1-roomOut);
+  return {world:1-insert,room,light:insert-room};
+}

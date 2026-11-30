@@ -281,11 +281,11 @@ export function createStage(opts: StageOptions) {
       placeSun(controls.target, camera.position.distanceTo(controls.target));
       { const d = camera.position.distanceTo(controls.target); const fg = scene.fog as THREE.Fog; fg.near = Math.max(140, d * 0.7); fg.far = Math.max(950, d * 3.2); }
       fitNear();
-      if(mode!=='film'||!liveCinema.render(renderer,camera.aspect))renderer.render(scene,camera);
+      if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera);
       project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
       if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
-    } else if (!tweens.length && !flow.active && !cinematicNetwork.active && !sunCapture.active && !envPending && !((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
+    } else if (!liveCinema.active && !tweens.length && !flow.active && !cinematicNetwork.active && !sunCapture.active && !envPending && !((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
   }
 
   // ── projeção dos hotspots para HTML
@@ -565,10 +565,10 @@ export function createStage(opts: StageOptions) {
     orbitBy(dAz: number, dPolar: number) { controls.rotateLeft(dAz); controls.rotateUp(dPolar); controls.update(); invalidate(); },
     zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
     setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
-    renderNow() { fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); if(mode!=='film'||!liveCinema.render(renderer,camera.aspect))renderer.render(scene,camera); project(); },
+    renderNow() { fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera); project(); },
     stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, solarPhotonSamples: sunCapture.count, solarPhotonActive: sunCapture.active, heroSunlightSamples: 0, heroSunlightActive: false, heroSunlightIntensity: 0, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
-    dispose() { opts.onBeaconProject?.([]); opts.onHeroPanelProject?.({ x: 0, y: 0, width: 0, height: 0, visible: false }); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
+    dispose() { opts.onBeaconProject?.([]); opts.onHeroPanelProject?.({ x: 0, y: 0, width: 0, height: 0, visible: false }); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); liveCinema.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
   };
   return api;
 }
