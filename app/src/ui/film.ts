@@ -135,7 +135,10 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     }
   }
   const pathSteps = $$('[data-path-step]');
-  const layerItems = $$('[data-layer]');
+  const layerCount = $('[data-layer-count]');
+  const layerTitle = $('[data-layer-title]');
+  const layerDescription = $('[data-layer-description]');
+  const layerProgress = $('[data-layer-step]');
   const callout = $('[data-layer-callout]');
   let lastFocus: string | null | undefined;
   const lastVis: number[] = ACTS.map(() => -1);
@@ -185,9 +188,19 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const step = flowAt(f.ts).step ?? (f.ts >= 4.25 && f.ts < 5 ? 'consumo' : null);
     const ex = explodeAt(Math.min(1, Math.max(0, (opts.reducedMotion ? f.T : f.ts) - 2)));
     if (ex.focus !== lastFocus) {
-      lastFocus = ex.focus; layerItems.forEach((li) => (li.dataset.active = String(li.dataset.layer === ex.focus)));
-      const info = LAYERS.find((l) => l.key === ex.focus);
-      if (callout) { callout.hidden = !info; if (info) callout.innerHTML = `<b>${info.title}</b><span>${info.purpose}</span>`; }
+      lastFocus = ex.focus;
+      const idx = LAYERS.findIndex((l) => l.key === ex.focus);
+      const info = idx < 0 ? null : LAYERS[idx];
+      layerCount.textContent = info ? `${String(idx + 1).padStart(2, '0')} / 07` : '07 CAMADAS';
+      layerTitle.textContent = info ? info.title : 'Uma camada de cada vez.';
+      layerDescription.textContent = info ? info.purpose : 'Acompanhe a abertura do módulo.';
+      // Os sete traços acompanham a ordem física revelada pela desmontagem 3D.
+      layerProgress.forEach((step) => {
+        const index = LAYERS.findIndex((l) => l.key === step.dataset.layerStep);
+        step.dataset.active = String(info !== null && index === idx);
+        step.dataset.past = String(info !== null && index < idx);
+      });
+      if (callout) { callout.hidden = true; callout.dataset.anchored = 'false'; }
     }
     if (callout && !callout.hidden) {
       const pt = stage && !liteMode && !inspecting && ex.focus ? stage.heroLabel(ex.focus) : null;
