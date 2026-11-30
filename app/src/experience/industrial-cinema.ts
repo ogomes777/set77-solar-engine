@@ -28,12 +28,3 @@ export function cinemaBlendAt(T:number,reduced=false){
   const insert=entry*(1-exit),room=insert*roomIn*(1-roomOut);
   return {world:1-insert,room,light:insert-room};
 }
-
-/** Separate optical choreography for the convergence and analytics scenes. */
-export const CINEMA_RIBBON_PALETTES = {
-  convergence:['#ff7119','#ff9b24','#00c9ff','#188dff'],
-  analytics:['#ffcf63','#ff9c39','#39bdff','#fff1d1','#eaa654']
-} as const;
-export function cinemaRibbonShot(T:number):'convergence'|'analytics' {
-  return T<1.75?'convergence':'analytics';
-}
