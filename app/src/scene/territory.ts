@@ -361,7 +361,7 @@ export function buildTerritory(k: TerritoryKit): Territory {
     for (const x of [-2.95, 2.95]) cube(0.07, 0.75, 0.07, x, 3.78, -D / 2 - 3.05, metal);
     cube(6, 0.08, 0.08, 0, 4.15, -D / 2 - 3.05, metal);
     // Escadaria de acesso e dois jardins emolduram a casa sem ocupar a avenida.
-    for (let i = 0; i < 3; i++) cube(5.4 + i * 0.35, 0.14, 0.62, 0, 0.09 + i * 0.105, -D / 2 - 4.1 + i * 0.55, stone);
+    for (let i = 0; i < 3; i++) cube(5.4 + i * 0.35, 0.14, 0.62, 0, 0.09 + i * 0.105, -D / 2 - 3.4 + i * 0.42, stone);
     for (const x of [-W / 2 + 1.2, W / 2 - 1.2]) {
       cube(1.35, 0.55, 1.35, x, 0.46, -D / 2 - 2.25, stone);
       const crown = new THREE.Mesh(withOrder(new THREE.SphereGeometry(0.76, 12, 8), o), patchLife(std({ color: '#507043', roughness: 1 }), life));
