@@ -302,10 +302,11 @@ export function buildTerritory(k: TerritoryKit): Territory {
     }
   }
 
-  // ───────────────────────── CASA EXPLORÁVEL ─────────────────────────
-  { const g = new THREE.Group(); g.name = 'house_hero'; g.position.set(HOUSE.x, 0, HOUSE.z); root.add(g); zoneRoots.casa = g;
+  // ───────────────────────── MANSÃO SOLAR EXPLORÁVEL ─────────────────────────
+  { const g = new THREE.Group(); g.name = 'solar_mansion'; g.position.set(HOUSE.x, 0, HOUSE.z); root.add(g); zoneRoots.casa = g;
     const o = cityOrder(HOUSE.x, HOUSE.z);
-    const W = HOUSE.w, D = HOUSE.d, H = HOUSE.wallH, R = HOUSE.roofH;
+    // Só a residência protagonista recebe arquitetura de mansão. A malha urbana instanciada fica intacta.
+    const W = 17.5, D = 16, H = 6, R = 3.1;
     const wallM = patchLife(std({ color: '#efe6d6', roughness: 0.9 }), life, { windows: true, winMinY: 0.9 });
     const body = new THREE.Mesh(withOrder(new THREE.BoxGeometry(W, H, D).translate(0, H / 2 + 0.14, 0), o), wallM); g.add(shadow(body));
     const roofM = patchLife(std({ color: '#9b5139', roughness: 0.8 }), life);
@@ -313,6 +314,59 @@ export function buildTerritory(k: TerritoryKit): Territory {
     for (const s of [-1, 1]) { const r = new THREE.Mesh(withOrder(new THREE.BoxGeometry(W + 1, 0.12, sl), o), roofM); r.position.set(0, H + 0.14 + R / 2, s * (D / 4 + 0.25)); r.rotation.x = s * slope; g.add(shadow(r)); }
     const gable = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, R)]);
     for (const s of [-1, 1]) { const gm = new THREE.Mesh(withOrder(new THREE.ShapeGeometry(gable), o), wallM); gm.rotation.y = s * Math.PI / 2; gm.position.set(s * W / 2, H + 0.14, 0); g.add(gm); }
+
+    // Linguagem de mansão: dois pavimentos, embasamento em pedra, pórtico de entrada,
+    // janelas altas com caixilhos e varanda. Materiais usam a mesma onda luminosa da cidade.
+    const stone = patchLife(std({ color: '#c6bba7', roughness: 0.8 }), life);
+    const ivory = patchLife(std({ color: '#f6efe4', roughness: 0.77 }), life);
+    const glass = patchLife(std({ color: '#38596c', metalness: 0.32, roughness: 0.18 }), life, { windows: true });
+    const metal = patchLife(std({ color: '#b49b6c', roughness: 0.35, metalness: 0.58 }), life);
+    const cube = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.MeshStandardMaterial) => {
+      const mesh = new THREE.Mesh(withOrder(new THREE.BoxGeometry(w, h, d), o), mat);
+      mesh.position.set(x, y, z); g.add(shadow(mesh)); return mesh;
+    };
+    cube(W + 1.8, 0.38, D + 2, 0, 0.18, 0, stone); // base ampla
+    cube(W + 0.2, 0.34, D + 0.2, 0, H / 2 + 0.04, 0, stone); // friso entre andares
+    cube(W + 0.5, 0.32, D + 0.5, 0, H - 0.06, 0, ivory); // coroamento
+    for (const side of [-1, 1]) {
+      // Molduras que prolongam a silhueta, visíveis inclusive na aproximação aérea.
+      cube(0.46, H + 0.24, 0.46, side * (W / 2 - 0.5), H / 2, -D / 2 + 0.45, ivory);
+      cube(0.46, H + 0.24, 0.46, side * (W / 2 - 0.5), H / 2, D / 2 - 0.45, ivory);
+      // Janelas laterais em cada piso, deixando a lateral leste livre para o inversor.
+      for (const y of [1.95, 4.85]) for (const z of [-3.7, 3.5]) {
+        cube(0.08, 1.72, 1.62, side * (W / 2 + 0.065), y, z, glass);
+        cube(0.11, 0.1, 1.82, side * (W / 2 + 0.13), y + 0.89, z, ivory);
+        cube(0.11, 0.1, 1.82, side * (W / 2 + 0.13), y - 0.89, z, ivory);
+      }
+    }
+    // Fachada principal ao norte, com janelas simétricas em dois andares.
+    for (const y of [1.9, 4.8]) for (const x of [-6, -3.4, 3.4, 6]) {
+      cube(1.55, 1.8, 0.09, x, y, -D / 2 - 0.065, glass);
+      cube(1.68, 0.12, 0.16, x, y + 0.95, -D / 2 - 0.11, ivory);
+      cube(1.68, 0.12, 0.16, x, y - 0.95, -D / 2 - 0.11, ivory);
+      cube(0.1, 1.8, 0.13, x, y, -D / 2 - 0.13, ivory);
+    }
+    // Pórtico, colunas e varanda. Não altera o circuito solar nem as âncoras técnicas.
+    cube(7.0, 0.24, 3.4, 0, 0.28, -D / 2 - 1.5, stone);
+    cube(6.6, 0.34, 3.25, 0, 3.35, -D / 2 - 1.55, ivory);
+    cube(6.8, 0.22, 3.4, 0, 6.23, -D / 2 - 1.55, ivory);
+    for (const x of [-2.9, 2.9]) {
+      for (const z of [-D / 2 - 2.9, -D / 2 - 0.4]) {
+        cube(0.42, 2.9, 0.42, x, 1.85, z, ivory);
+        cube(0.66, 0.24, 0.66, x, 3.24, z, stone);
+      }
+    }
+    cube(2.5, 2.68, 0.12, 0, 1.66, -D / 2 - 0.15, metal);
+    cube(1.96, 2.3, 0.15, 0, 1.52, -D / 2 - 0.23, glass);
+    for (const x of [-2.95, 2.95]) cube(0.07, 0.75, 0.07, x, 3.78, -D / 2 - 3.05, metal);
+    cube(6, 0.08, 0.08, 0, 4.15, -D / 2 - 3.05, metal);
+    // Escadaria de acesso e dois jardins emolduram a casa sem ocupar a avenida.
+    for (let i = 0; i < 3; i++) cube(5.4 + i * 0.35, 0.14, 0.62, 0, 0.09 + i * 0.105, -D / 2 - 4.1 + i * 0.55, stone);
+    for (const x of [-W / 2 + 1.2, W / 2 - 1.2]) {
+      cube(1.35, 0.55, 1.35, x, 0.46, -D / 2 - 2.25, stone);
+      const crown = new THREE.Mesh(withOrder(new THREE.SphereGeometry(0.76, 12, 8), o), patchLife(std({ color: '#507043', roughness: 1 }), life));
+      crown.position.set(x, 1.18, -D / 2 - 2.25); g.add(shadow(crown));
+    }
     // FV na água norte (2 × 6 módulos, retrato), com trilhos
     const pvM = patchLife(pvMat(), life);
     const pv = new THREE.Mesh(withOrder(pvBox(6 * 1.134, 0.04, 2 * 2.278 * 0.72, 6, 2), o), pvM);
