@@ -4,7 +4,7 @@
  * Os efeitos são cenográficos, não simulação física de descarga elétrica.
  */
 import * as THREE from 'three';
-import { clamp01, smoothstep } from '../experience/network-effects.ts';
+import { clamp01, smoothstep, conduitLivePhase, conduitLiveSpeed } from '../experience/network-effects.ts';
 import type { WireRoute } from './wire-route.ts';
 type Quality = 'high' | 'low';
 const fract = (x:number) => x-Math.floor(x);
@@ -23,6 +23,56 @@ function radialTexture() {
 const lightMat=(color:string)=>new THREE.MeshBasicMaterial({
   color,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending
 });
+/** GPU-only traveling highlights on ALL blue strands.
+ * A texture-free procedural shader avoids uploads/geometry rebuild every frame,
+ * and follows the existing TubeGeometry UV along the actual cable route. */
+function livingFilament(color: string, lane: number, aura: boolean) {
+  return new THREE.ShaderMaterial({
+    name: aura ? 'solar_blue_live_aura' : 'solar_blue_live_core',
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uOpacity: { value: 0 },
+      uTime: { value: 0 },
+      uBoost: { value: 0 },
+      uLane: { value: lane },
+    },
+    vertexShader: `
+      uniform float uTime;
+      uniform float uBoost;
+      uniform float uLane;
+      varying vec2 vCableUv;
+      void main() {
+        vCableUv = uv;
+        float tremor = sin(uv.x * 109.0 - uTime * 5.1 + uLane * 1.31)
+                     * sin(uv.x * 36.0 + uTime * 1.85 + uLane);
+        vec3 lively = position + normal * (0.014 + uBoost * 0.010) * tremor;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(lively, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      uniform float uTime;
+      uniform float uBoost;
+      uniform float uLane;
+      varying vec2 vCableUv;
+      void main() {
+        // The wave front travels toward the city even if scroll T is fixed.
+        float along = vCableUv.x * 16.0 - uTime * (1.30 + 0.85 * uBoost) + uLane * 0.23;
+        float carrier = 0.5 + 0.5 * sin(along * 6.2831853);
+        float train = pow(carrier, 9.0);
+        float echo = pow(0.5 + 0.5 * sin(along * 6.2831853 - 1.25), 5.0);
+        float breathing = 0.92 + 0.08 * sin(uTime * 2.7 + uLane * 1.7);
+        float illumination = (0.50 + 0.78 * train + 0.22 * echo) * breathing;
+        float alpha = clamp(uOpacity * illumination, 0.0, 0.92);
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+    transparent: true, depthWrite: false, toneMapped: false,
+    blending: THREE.AdditiveBlending,
+  });
+}
+
 export function createEnergyField(quality:Quality,reducedMotion:boolean,route:WireRoute){
   /** Cada filamento é deslocamento radial pequeno NO fio real, nunca uma trajetória própria. */
   const pos = (u:number,lane:number) => {
@@ -36,15 +86,15 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
   const group=new THREE.Group();group.name='energia_viva_filamentos';
   const high=quality==='high';
   const lanes=high?9:5;
-  const beams: Array<{core:THREE.MeshBasicMaterial; aura:THREE.MeshBasicMaterial; i:number}> = [];
+  const beams: Array<{core:THREE.ShaderMaterial; aura:THREE.ShaderMaterial; i:number}> = [];
   for(let i=0;i<lanes;i++){
     const controls:THREE.Vector3[]=[];
     for(let j=0;j<=70;j++)controls.push(pos(j/70,i));
     const curve=new THREE.CatmullRomCurve3(controls,false,'centripetal');
     const geom=new THREE.TubeGeometry(curve,high?182:92,.045+(i%3)*.01,5,false);
     const hazy=new THREE.TubeGeometry(curve,high?182:92,.22+(i%2)*.05,5,false);
-    const aura=lightMat(i%3===0?'#91ddff':'#62bdec');
-    const core=lightMat(i%3===0?'#f0fcff':'#b1eaff');
+    const aura=livingFilament(i%3===0?'#91ddff':'#62bdec',i,true);
+    const core=livingFilament(i%3===0?'#f0fcff':'#b1eaff',i,false);
     const w=new THREE.Mesh(hazy,aura),c=new THREE.Mesh(geom,core);
     w.frustumCulled=false;c.frustumCulled=false;
     w.renderOrder=6;c.renderOrder=7;group.add(w,c);
@@ -84,11 +134,11 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
   glow.renderOrder=8;coreGlow.renderOrder=10;group.add(glow,coreGlow);
   const dynamicLight=new THREE.PointLight('#9cddff',0,37,2);
   dynamicLight.castShadow=false;group.add(dynamicLight);
-  let T=0,strength=0,time=0;
+  let T=0,strength=0,time=0,scrollKick=0,particleAccumulator=0;
   const placeParticles=()=>{
     for(let i=0;i<particleCount;i++){
-      // O progresso manda no deslocamento: scroll contrário inverte as centelhas.
-      const u=fract(i/particleCount+(T-4.17)*2.05+rnd(i+5)*.12);
+      // Relógio + scroll. Mesmo com T constante, o campo percorre o fio.
+      const u=fract(i/particleCount+conduitLivePhase(T,time,scrollKick)+rnd(i+5)*.12);
       const p=pos(u,i%lanes);p.y+=Math.sin(u*72+i*2.1)*.75;p.z+=Math.cos(u*58+i*1.6)*.75;
       dummy.position.copy(p);
       const s=.45+rnd(i+31)*1.9;
@@ -96,7 +146,7 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
       particles.setMatrixAt(i,dummy.matrix);
     }particles.instanceMatrix.needsUpdate=true;
     for(let i=0;i<pulseCount;i++){
-      const u=fract(i/pulseCount+(T-4.17)*2.7);
+      const u=fract(i/pulseCount+(T-4.17)*2.7+time*(.20+.16*scrollKick));
       dummy.position.copy(pos(u,i%lanes));
       const s=.65+1.8*Math.sin(Math.PI*u);
       dummy.scale.setScalar(s);dummy.updateMatrix();pulses.setMatrixAt(i,dummy.matrix);
@@ -104,9 +154,13 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
   };
   const shade=()=>{
     beams.forEach(({core,aura,i})=>{
-      const breath=.86+.14*Math.sin(time*2+i*1.3);
-      aura.opacity=strength*(.19+(i%3)*.027)*breath;
-      core.opacity=strength*(.46+(i%4)*.06)*breath;
+      const breath=.88+.12*Math.sin(time*2.1+i*1.3);
+      aura.uniforms.uOpacity.value=strength*(.20+(i%3)*.027)*breath;
+      core.uniforms.uOpacity.value=strength*(.49+(i%4)*.058)*breath;
+      core.uniforms.uTime.value=time;
+      aura.uniforms.uTime.value=time;
+      core.uniforms.uBoost.value=scrollKick;
+      aura.uniforms.uBoost.value=scrollKick;
     });
     const front=clamp01((T-4.22)/.58);
     arcs.forEach(({mat,i,u})=>{
@@ -114,13 +168,15 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
       const near=.35+.65*Math.max(0,1-Math.abs(u-front)*2.2);
       mat.opacity=strength*near*(.08+.52*flare);
     });
-    ptMat.opacity=strength*.76;
-    pulseMat.opacity=strength*(.55+.12*Math.sin(time*2.1));
+    ptMat.opacity=strength*(.70+.09*scrollKick);
+    pulseMat.opacity=strength*(.50+.15*Math.sin(time*2.1));
     (glow.material as THREE.SpriteMaterial).opacity=strength*(.43+.07*Math.sin(time*1.8));
-    (coreGlow.material as THREE.SpriteMaterial).opacity=strength*.7;
-    dynamicLight.intensity=strength*(high?0.9:0.35);
+    (coreGlow.material as THREE.SpriteMaterial).opacity=strength*(.66+.06*Math.sin(time*2.5));
+    dynamicLight.intensity=strength*(high?0.9:0.35)*(.92+.08*Math.sin(time*2.0));
   };
   const setProgress=(t:number,envelope:number)=>{
+    // A câmera continua sob o scroll; sua mudança apenas aumenta a vivacidade.
+    if (strength>.002) scrollKick=clamp01(scrollKick+Math.abs(t-T)*13);
     T=t; strength=reducedMotion?0:clamp01(envelope);
     group.visible=strength>.002;
     if(!group.visible)return;
@@ -135,6 +191,21 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
     group,
     get active(){return strength>.002&&!reducedMotion;},
     setProgress,
-    tick(dt:number){if(strength<=.002)return;time+=Math.min(.05,dt);shade();}
+    /** Cursor/touch add a short, bounded accent; never start the flow. */
+    nudge(amount=0.1){if(strength>.002&&!reducedMotion)scrollKick=clamp01(scrollKick+amount);},
+    tick(dt:number){
+      if(strength<=.002||reducedMotion)return;
+      const step=Math.min(.05,Math.max(0,dt));
+      time+=step;
+      scrollKick=Math.max(0,scrollKick-step*1.9);
+      // GPU strands animate every frame; on low-tier devices instance buffer
+      // updates are limited to ~30fps, preserving fluid beam motion.
+      particleAccumulator+=step;
+      if(high||particleAccumulator>=1/30){
+        placeParticles();
+        particleAccumulator=0;
+      }
+      shade();
+    }
   };
 }
