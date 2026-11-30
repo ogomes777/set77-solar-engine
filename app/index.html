@@ -96,14 +96,28 @@
       <div class="act-stage">
         <div class="cue cue-left">
           <h2 id="t-caminho" class="title">Da luz <em class="story-glow" data-glow="ao uso." data-glow-index="0">ao uso.</em></h2>
-          <ol class="path" data-path>
-            <li data-path-step="modulo"><span class="dc">CC</span>Os módulos convertem luz em corrente contínua.</li>
-            <li data-path-step="cc"><span class="dc">CC</span>As strings seguem pela eletrocalha até a proteção.</li>
-            <li data-path-step="inversor"><span class="ac">CA</span>Os inversores convertem CC em corrente alternada.</li>
-            <li data-path-step="consumo"><span class="ac">CA</span>Quadro, cargas internas e medição na entrada.</li>
-          </ol>
-          <div class="enter" role="group" aria-label="Explorar"><button type="button" data-enter-zone="industrial">Explorar a instalação</button></div>
-          <p class="note">Representação conceitual — não é diagrama unifilar</p>
+          <div class="flow-readout" data-flow-readout aria-label="Percurso da energia">
+            <div class="flow-readout-meta"><span>FLUXO ENERGÉTICO</span><span data-flow-count>04 ETAPAS</span></div>
+            <div class="flow-readout-active" aria-live="off">
+              <span class="flow-readout-type" data-flow-type data-phase="dc">GERAÇÃO · CC</span>
+              <strong data-flow-title>Da geração ao consumo.</strong>
+              <p data-flow-description>O percurso da energia, etapa por etapa.</p>
+            </div>
+            <div class="flow-readout-progress" aria-hidden="true">
+              <i data-path-step="modulo"></i><i data-path-step="cc"></i><i data-path-step="inversor"></i><i data-path-step="consumo"></i>
+            </div>
+            <div class="enter flow-readout-enter" role="group" aria-label="Explorar"><button type="button" data-enter-zone="industrial">Explorar a instalação</button></div>
+            <details class="flow-readout-details">
+              <summary>Entenda o percurso <span aria-hidden="true">+</span></summary>
+              <ol>
+                <li><b>CC</b> Os módulos convertem luz em corrente contínua.</li>
+                <li><b>CC</b> As strings seguem pela eletrocalha até a proteção.</li>
+                <li><b>CA</b> Os inversores convertem CC em corrente alternada.</li>
+                <li><b>CA</b> Quadro, cargas internas e medição na entrada.</li>
+              </ol>
+              <p>Representação conceitual. Não é diagrama unifilar.</p>
+            </details>
+          </div>
         </div>
       </div>
     </section>
