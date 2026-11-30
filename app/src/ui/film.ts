@@ -77,13 +77,22 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   miniatureHost.setAttribute('role','group');
   miniatureHost.setAttribute('aria-label','Miniatura 3D interativa. Arraste para girar o sistema.');
   miniatureHost.tabIndex=0;
-  let miniature:MiniatureController|null=null,miniatureLoading:Promise<void>|null=null,miniatureIndex=-1;
+  let miniature:MiniatureController|null=null,miniatureLoading:Promise<void>|null=null,miniatureIndex=-1,miniatureFailed=false;
   const ensureMiniature=()=>{
-    if(miniature||miniatureLoading||!webglAvailable()||params.has('nowebgl'))return;
+    if(miniature||miniatureLoading||miniatureFailed||!webglAvailable()||params.has('nowebgl'))return;
     miniatureLoading=import('../scene/service-miniatures.ts').then(({createServiceMiniature})=>{
       miniature=createServiceMiniature(miniatureHost,opts.reducedMotion);
       miniatureIndex=-1;
-    }).catch((error)=>{console.warn('[SET77] miniaturas WebGL:',error);})
+      // Bootstrap while scroll is stationary: no need to wait for another scroll event.
+      const frame=serviceGalleryAt(director.frame.T,opts.reducedMotion);
+      if(frame.active&&!inspecting&&!document.hidden){
+        miniatureIndex=frame.index;
+        serviceCards[frame.index].append(miniatureHost);
+        miniature.show(SERVICE_FRAMES[frame.index].id as MiniatureKind);
+        miniature.setBuild(Math.min(1,Math.max(0,(frame.panelPosition-.05)/.48)));
+        miniature.setVisible(true);
+      }
+    }).catch((error)=>{miniatureFailed=true;console.warn('[SET77] miniaturas WebGL:',error);})
       .finally(()=>{miniatureLoading=null;});
   };
   document.addEventListener('visibilitychange',()=>miniature?.setVisible(!document.hidden&&html.dataset.serviceGallery==='true'));
@@ -144,7 +153,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       card.style.transform=`translate3d(0,${y.toFixed(2)}svh,0) scale(${scale.toFixed(4)})`;
       card.setAttribute('aria-hidden',String(opacity<.3));
       // Gallery card is decorative; only its miniature accepts direct manipulation.
-      card.style.pointerEvents=opacity>.45?'auto':'none';
+      card.style.pointerEvents='none'; // only the transparent miniature allows gestures
     }
   }
   const heroCopy = $('[data-hero-copy]');
