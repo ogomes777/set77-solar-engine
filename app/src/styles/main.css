@@ -944,3 +944,85 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .layer-readout-progress i, .layer-readout-details summary span { transition: none; }
 }
+
+/* V3.4 | Caminho da energia: narrativa compacta, sem lista abaixo da headline.
+   Um estágio visível, progresso contínuo CC/CA, detalhes opcionais. */
+.act-3 .cue-left { max-width: min(38vw, 620px); }
+.flow-readout {
+  position: relative;
+  width: min(100%, 360px);
+  margin-top: clamp(22px, 3vh, 36px);
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 239, 196, .40);
+  text-shadow: 0 1px 14px rgba(6, 16, 30, .22);
+}
+.flow-readout-meta {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+  font-size: 10px; font-weight: 650; letter-spacing: .14em;
+  color: rgba(238, 245, 251, .70);
+}
+.flow-readout-meta > :last-child { color: #ffe371; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.flow-readout-active { margin-top: 14px; min-height: 82px; }
+.flow-readout-type {
+  display: block; margin-bottom: 5px;
+  font-size: 10px; font-weight: 650; letter-spacing: .12em; color: #ffe371;
+}
+.flow-readout-type[data-phase='ac'] { color: #9edcff; }
+.flow-readout-active strong {
+  display: block; color: #f9f7f0;
+  font-size: clamp(1.08rem, 1.38vw, 1.42rem); font-weight: 600;
+  letter-spacing: -.03em; line-height: 1.2;
+}
+.flow-readout-active p {
+  color: rgba(238, 245, 253, .84);
+  font-size: clamp(.76rem, .85vw, .9rem);
+  line-height: 1.45; max-width: 36ch; margin: 6px 0 0;
+}
+.flow-readout-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; max-width: 260px; margin-top: 16px; }
+.flow-readout-progress i { height: 2px; display: block; border-radius: 999px; background: rgba(245,245,243,.24); transition: background .24s ease, box-shadow .24s ease; }
+.flow-readout-progress i[data-past='true'] { background: rgba(255,226,108,.56); }
+.flow-readout-progress i[data-active='true'] { background: #ffe371; box-shadow: 0 0 10px rgba(255,226,125,.42); }
+.flow-readout-progress i[data-active='true']:nth-child(n+3) { background: #8fdcff; box-shadow: 0 0 10px rgba(143,220,255,.38); }
+.flow-readout-enter { margin-top: 14px; }
+.flow-readout-enter button { font-size: 13px; min-height: 40px; }
+.flow-readout-details { margin-top: 8px; }
+.flow-readout-details summary {
+  display: inline-flex; align-items: center; gap: 12px; min-height: 38px;
+  font-size: 11px; letter-spacing: .03em;
+  font-weight: 550; cursor: pointer;
+  color: rgba(236,245,251,.75); list-style: none;
+}
+.flow-readout-details summary::-webkit-details-marker { display: none; }
+.flow-readout-details summary span { color: #ffe371; font-size: 17px; font-weight: 300; transition: transform .24s ease; }
+.flow-readout-details[open] summary span { transform: rotate(45deg); }
+.flow-readout-details summary:focus-visible { outline: 2px solid #ffe371; outline-offset: 3px; border-radius: 3px; }
+.flow-readout-details ol {
+  list-style: decimal-leading-zero; margin: 8px 0 4px; padding-left: 24px;
+  color: rgba(235, 243, 250, .84); font-size: 12px; line-height: 1.55;
+}
+.flow-readout-details li { padding: 4px 0; }
+.flow-readout-details li::marker { color: rgba(255,227,113,.75); font-size: 10px; }
+.flow-readout-details li b { font-size: 10px; letter-spacing: .04em; font-weight: 700; color: #ffe371; }
+.flow-readout-details li:nth-child(n+3) b { color: #9edcff; }
+.flow-readout-details p { margin: 9px 0 0; font-size: 11px; color: rgba(230,239,247,.73); line-height: 1.45; }
+@media (max-width: 900px) {
+  .act-3 .cue-left { width: min(100%, 440px); max-width: 100%; }
+  .act-3 .title { font-size: clamp(2.15rem, 8.5vw, 3.7rem); max-width: 13ch; }
+  .flow-readout { width: min(100%, 350px); margin-top: 18px; padding-top: 12px; }
+  .flow-readout-active { min-height: 0; margin-top: 10px; }
+  .flow-readout-active strong { font-size: 1.02rem; }
+  .flow-readout-active p { font-size: .75rem; margin-top: 3px; }
+  .flow-readout-progress { margin-top: 12px; }
+  .flow-readout-enter { margin-top: 8px; }
+  .flow-readout-details { margin-top: 2px; }
+}
+@media (max-width: 480px) {
+  .act-3 .title { font-size: clamp(1.9rem, 8.5vw, 3rem); }
+  .flow-readout { width: min(100%, 310px); }
+  .flow-readout-meta { font-size: 9px; }
+  .flow-readout-active p { display: none; }
+  .flow-readout-progress { margin-top: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-readout-progress i, .flow-readout-details summary span { transition: none; }
+}
