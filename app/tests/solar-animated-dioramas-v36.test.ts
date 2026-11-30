@@ -14,7 +14,7 @@ test('eight actual independent photo files, not eight cropped regions of one mos
     const file=new URL('../public/media/services/'+f.id+'.jpg',import.meta.url);
     assert.ok(existsSync(file),'missing image '+f.id);
     assert.ok(statSync(file).size>150000,'image should be individual high detail: '+f.id);
-    assert.ok(film.includes("'/media/services/"));
+    assert.ok(film.includes('photo.src=`/media/services/${frame.id}.jpg`'));
   }
   for(const name of ['industria','carport','agro'])assert.ok(html.includes('/media/services/'+name+'.jpg'));
 });
@@ -55,10 +55,13 @@ test('floating gallery swaps sides and heights, without creating a dark chapter'
  assert.match(css,/\.service-cinema-shade,[\s\S]*?display: none !important/);
  assert.match(css,/\.service-frame:nth-child\(2n\)/);
  assert.match(css,/\.service-frame:nth-child\(4n \+ 4\)/);
- assert.match(css,/\.service-frame-art[\s\S]*?background-size: contain, 400% 200%/);
+ assert.match(css,/\.service-frame-photo \{/);
+ assert.match(css,/object-fit: contain/);
  assert.equal(galleryBackgroundTime(6.60),6.60);
  assert.ok(serviceGalleryAt(6.60).active);
  assert.match(film,/rig\.sample\(sceneT, stage\.aspect, pose\)/);
- assert.ok(film.includes("media.style.backgroundSize='contain,400% 200%';"));
+ assert.ok(!film.includes('solar-services-atlas.jpg'));
+ assert.ok(!film.includes('media.style.backgroundImage'));
+ assert.ok(film.includes('media.append(photo)'));
  assert.match(css,/\.service-frame-copy > span, \.service-frame-copy > p \{ display: none; \}/);
 });
