@@ -39,5 +39,5 @@ test('mobile conserva leitura 1 de 7 com detalhes colapsados, sem lista invasiva
  assert.match(css,/\.layer-readout-info p \{ display: none; \}/);
  assert.match(css,/\.layer-readout-progress \{ display: grid/);
  assert.match(css,/\.layer-readout-details summary:focus-visible/);
- assert.ok(!html.includes('data-layer-callout'));
+ assert.match(css,/\.layer-callout \{ display: none !important; \}/);
 });
