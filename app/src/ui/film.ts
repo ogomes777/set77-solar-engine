@@ -135,6 +135,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     }
   }
   const pathSteps = $$('[data-path-step]');
+  // Ordem de leitura do filme, não a ordem do cadastro técnico das peças.
+  const layerOrder = ['glass', 'eva_top', 'cells', 'eva_bottom', 'backsheet', 'frame', 'junction'];
   const layerCount = $('[data-layer-count]');
   const layerTitle = $('[data-layer-title]');
   const layerDescription = $('[data-layer-description]');
@@ -189,14 +191,14 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const ex = explodeAt(Math.min(1, Math.max(0, (opts.reducedMotion ? f.T : f.ts) - 2)));
     if (ex.focus !== lastFocus) {
       lastFocus = ex.focus;
-      const idx = LAYERS.findIndex((l) => l.key === ex.focus);
-      const info = idx < 0 ? null : LAYERS[idx];
+      const idx = ex.focus ? layerOrder.indexOf(ex.focus) : -1;
+      const info = ex.focus ? (LAYERS.find((l) => l.key === ex.focus) ?? null) : null;
       layerCount.textContent = info ? `${String(idx + 1).padStart(2, '0')} / 07` : '07 CAMADAS';
       layerTitle.textContent = info ? info.title : 'Uma camada de cada vez.';
       layerDescription.textContent = info ? info.purpose : 'Acompanhe a abertura do módulo.';
       // Os sete traços acompanham a ordem física revelada pela desmontagem 3D.
       layerProgress.forEach((step) => {
-        const index = LAYERS.findIndex((l) => l.key === step.dataset.layerStep);
+        const index = layerOrder.indexOf(step.dataset.layerStep ?? '');
         step.dataset.active = String(info !== null && index === idx);
         step.dataset.past = String(info !== null && index < idx);
       });
