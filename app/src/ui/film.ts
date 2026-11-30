@@ -6,6 +6,8 @@
  * - Sem WebGL: posters renderizados da MESMA cena por ato + ilustração 2.5D no modo explorar.
  */
 import type { Store } from '../core/store.ts';
+import { industrialCinemaAt, galleryStackAt } from '../experience/industrial-cinema.ts';
+import '../styles/cinematic-v2.css';
 import { ENERGY_FLOW, MODES, estimateSolar, formatNumber, powerFromRange, rangeFromPower } from '../core/solar-engine.ts';
 import { computeRooftopLayout, modulesShownFor } from '../core/industrial-layout.ts';
 import { TIME_PRESETS, formatHour } from '../core/time.ts';
@@ -18,7 +20,7 @@ import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experi
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
 import { heroFrameAt, heroPanelFloatAt, letteringPose } from '../experience/hero-editorial.ts';
-import { SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt, serviceFrameOpacity } from '../experience/service-gallery.ts';
+import { SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt } from '../experience/service-gallery.ts';
 import type { MiniatureController, MiniatureKind } from '../scene/service-miniatures.ts';
 import type { Stage, ProjectedHotspot, ProjectedBeacon } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
@@ -145,19 +147,15 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     } else miniature?.setVisible(false);
     for(let i=0;i<serviceCards.length;i++){
       const card=serviceCards[i];
-      // Only one photograph can be on-screen. The outgoing image fades fully
-      // into the original live 3D world before the next arrives on the other side.
-      const opacity=active?serviceFrameOpacity(s,i):0;
-      const current=active&&s.index===i;
+      const stack=galleryStackAt(active?s.index:-1,s.panelPosition,i,opts.reducedMotion);
+      const opacity=stack.visible?stack.opacity:0;
+      const current=stack.visible;
       card.style.visibility=current?'visible':'hidden';
       card.style.opacity=opacity.toFixed(3);
-      const inAmt=s.enter;
-      const outAmt=s.leave;
-      const y=opts.reducedMotion?0:((1-inAmt)*11-(1-outAmt)*11);
-      const drift=opts.reducedMotion?0:(i%2===0?1:-1)*1.4*Math.sin(Math.PI*s.panelPosition);
-      const scale=opts.reducedMotion?1:.955+.045*Math.min(inAmt,outAmt);
+      card.style.zIndex=String(stack.z);
+      const y=stack.y,drift=0,scale=stack.scale;
       card.style.transform=`translate3d(${drift.toFixed(2)}vw,${y.toFixed(2)}svh,0) scale(${scale.toFixed(4)})`;
-      card.setAttribute('aria-hidden',String(opacity<.3));
+      card.setAttribute('aria-hidden',String(!active||s.index!==i));
       card.style.pointerEvents='none';
     }
   }
@@ -268,8 +266,27 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (local < -0.05 || local > 1.05) return 0;
     return ramp(local, 0.04, 0.2) * (1 - ramp(local, 0.8, 0.97));
   }
+  const cinemaCopy=$<HTMLElement>('[data-industrial-cinema]');
+  const cinemaTitle=$<HTMLElement>('[data-cinema-title]');
+  const cinemaKicker=$<HTMLElement>('[data-cinema-kicker]');
+  const cinemaFlash=$<HTMLElement>('[data-cinema-flash]');
+  const analytics=$<HTMLElement>('[data-cinema-analytics]');
+  const cinemaTitles=['A energia conecta.','Por dentro da indústria.','Uma rede que ganha vida.','Da luz à célula.'];
+  const cinemaLabels=['01 / CAPTAÇÃO','02 / REVELAÇÃO','03 / CONEXÃO','04 / IMERSÃO'];
+  let cinemaPhase=-1;
   function paintDom(f: FilmFrame) {
     paintServices(f);
+    const ci=industrialCinemaAt(f.ts,opts.reducedMotion);
+    const enabled=!inspecting&&f.mode==='film'&&!liteMode&&world.dataset.state==='live';
+    const showing=enabled&&ci.active&&!opts.reducedMotion;
+    html.dataset.industrialCinema=String(showing);
+    cinemaCopy.style.opacity=showing?'1':'0';
+    cinemaCopy.setAttribute('aria-hidden',String(!showing));
+    if(cinemaPhase!==ci.phase){cinemaPhase=ci.phase;cinemaTitle.textContent=cinemaTitles[ci.phase];cinemaKicker.textContent=cinemaLabels[ci.phase];}
+    cinemaFlash.style.opacity=enabled?String(Math.max(ci.tunnel,ci.dataTunnel)):'0';
+    analytics.style.opacity=enabled?ci.analytics.toFixed(3):'0';
+    analytics.setAttribute('aria-hidden',String(!enabled||ci.analytics<.1));
+    html.dataset.cinemaAnalytics=String(enabled&&ci.analytics>.1);
     paintStoryGlows(f);
     const h = heroFrameAt(f.T, opts.reducedMotion);
     const props = {
@@ -351,6 +368,13 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (!stage || !rig || inspecting || liteMode) return;
     const sceneT=galleryBackgroundTime(f.ts);
     rig.sample(sceneT, stage.aspect, pose);
+    const ci=industrialCinemaAt(sceneT,opts.reducedMotion);
+    if(ci.camera>0){const p=sceneT-1, portrait=stage.aspect<.9;
+      const x=56-p*17,y=(portrait?54:37)+Math.sin(p*Math.PI)*11,z=portrait?77:52;
+      pose.eye.x+=(x-pose.eye.x)*ci.camera;pose.eye.y+=(y-pose.eye.y)*ci.camera;pose.eye.z+=(z-pose.eye.z)*ci.camera;
+      pose.target.x+=(0-pose.target.x)*ci.camera;pose.target.y+=(4.5-pose.target.y)*ci.camera;pose.target.z+=(-8-pose.target.z)*ci.camera;
+      pose.lens+=((portrait?27:34)-pose.lens)*ci.camera;
+    }
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts); pose.eye.x += breath[0]; pose.eye.y += breath[1]; pose.eye.z += breath[2]; }
     stage.setFilmPose(pose.eye, pose.target, pose.lens, f.T);
     stage.setCinematicProgress(sceneT);
@@ -424,7 +448,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   let revealedThrough = 0;
   function onBeaconProject(list: ProjectedBeacon[]) {
     revealedThrough = discoveredThrough(revealedThrough,director.frame.T);
-    const candidates = !inspecting && !liteMode ? list.filter(p => LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
+    const candidates = !inspecting && !liteMode && html.dataset.industrialCinema!=='true' && html.dataset.cinemaAnalytics!=='true' && html.dataset.serviceGallery!=='true' ? list.filter(p => LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
     const layout = layoutBeacons(candidates,canvas.clientWidth,canvas.clientHeight);
     for (const beacon of LIGHT_BEACONS) {
       const button = beaconButtons.get(beacon.id)!;

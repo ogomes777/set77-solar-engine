@@ -1,49 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GALLERY, SERVICE_FRAMES, serviceGalleryAt, serviceFrameOpacity } from '../src/experience/service-gallery.ts';
-
+import { GALLERY, SERVICE_FRAMES, serviceGalleryAt } from '../src/experience/service-gallery.ts';
+import { galleryStackAt } from '../src/experience/industrial-cinema.ts';
 const read=(p:string)=>readFileSync(new URL(p,import.meta.url),'utf8');
-const film=read('../src/ui/film.ts');
-const css=read('../src/styles/main.css');
-const count=SERVICE_FRAMES.length;
-
-test('exclusive card visibility: two photographs never share a scroll frame',()=>{
+test('scroll stack renders at most two bounded cards; old photographs never linger',()=>{
  for(let sample=0;sample<=2000;sample++){
-   const t=GALLERY.start+(GALLERY.end-GALLERY.start)*sample/2000;
-   const state=serviceGalleryAt(t);
-   const visible=SERVICE_FRAMES.map((_,i)=>serviceFrameOpacity(state,i)).filter(v=>v>0.0001);
-   assert.ok(visible.length<=1,'more than one image at scroll '+t+': '+visible);
-   assert.ok(visible.every(v=>v>=0&&v<=1&&Number.isFinite(v)));
- }
- const outside=serviceGalleryAt(GALLERY.start-.2);
- assert.ok(SERVICE_FRAMES.every((_,i)=>serviceFrameOpacity(outside,i)===0));
-});
-test('each photo fades in, stays, and fades entirely out before the next appears',()=>{
- const unit=(GALLERY.end-GALLERY.start)/count;
- for(let i=0;i<count;i++){
-   const start=GALLERY.start+i*unit;
-   const begin=serviceGalleryAt(start+.001*unit),middle=serviceGalleryAt(start+.50*unit),end=serviceGalleryAt(start+.999*unit);
-   assert.ok(serviceFrameOpacity(begin,i)<0.01,'should be hidden entering stage '+i);
-   assert.ok(serviceFrameOpacity(middle,i)>.99,'should be fully visible midstage '+i);
-   assert.ok(serviceFrameOpacity(end,i)<0.01,'should be hidden leaving stage '+i);
-   for(let j=0;j<count;j++)if(j!==i)assert.equal(serviceFrameOpacity(middle,j),0);
+  const s=serviceGalleryAt(GALLERY.start+(GALLERY.end-GALLERY.start)*sample/2000);
+  const cards=SERVICE_FRAMES.map((_,i)=>galleryStackAt(s.index,s.panelPosition,i));
+  assert.ok(cards.filter(c=>c.visible).length<=2);
+  if(s.active){assert.ok(cards[s.index].visible);assert.ok(cards.every(c=>c.y>=-5&&c.y<=105));}
  }
 });
-test('render loop uses exclusive opacity and hides inactive cards to prevent lateral ghosts',()=>{
- assert.match(film,/serviceFrameOpacity\(s,i\)/);
- assert.match(film,/card\.style\.visibility=current\?'visible':'hidden'/);
- assert.ok(!film.includes('const delta=index-i'));
- assert.ok(!film.includes('media.style.backgroundImage'));
+test('incoming card rises over the parked preceding card, then parks',()=>{
+ const a=galleryStackAt(2,0,2),b=galleryStackAt(2,.5,2);
+ assert.equal(a.y,105);assert.equal(b.y,0);
+ assert.equal(galleryStackAt(2,0,1).visible,true);
+ assert.equal(galleryStackAt(2,.5,1).visible,false);
+ assert.equal(galleryStackAt(2,0,0).visible,false);
+ assert.equal(galleryStackAt(2,0,1,true).visible,false);
+});
+test('stack uses original local photos and clips within deck',()=>{
+ const film=read('../src/ui/film.ts'),css=read('../src/styles/cinematic-v2.css');
+ assert.match(film,/galleryStackAt\(active\?s.index:-1/);
+ assert.match(css,/service-cinema-deck[^\n]*overflow:hidden/);
+ assert.match(css,/service-frame[^\n]*overflow:hidden/);
  assert.ok(!film.includes('solar-services-atlas.jpg'));
 });
 test('full bleed 16:9 photo without contain letterbox in final CSS rules',()=>{
- const last=css.lastIndexOf('/* V3.8');
- assert.ok(last>=0,'latest gallery fix must exist');
+ const css=read('../src/styles/main.css'),last=css.lastIndexOf('/* V3.8');
+ assert.ok(last>=0);
  const final=css.slice(last);
- assert.match(final,/\.service-frame-photo \{/);
  assert.match(final,/object-fit: cover/);
- assert.match(final,/background: transparent/);
  assert.match(final,/aspect-ratio: 16 \/ 9/);
  assert.ok(!/object-fit: contain/.test(final));
 });
