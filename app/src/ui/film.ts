@@ -134,7 +134,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       g.el.style.setProperty('--story-glow-alpha',valid?(Math.sin(Math.PI*p)*.92).toFixed(3):'0');
     }
   }
-  const pathSteps = $('[data-path-step]');
+  const pathSteps = $$('[data-path-step]');
   const pathOrder = ['modulo', 'cc', 'inversor', 'consumo'] as const;
   const pathInfo: Record<string, { title: string; description: string; type: string; phase: 'dc' | 'ac' }> = {
     modulo: { title: 'Captação solar', description: 'Os módulos convertem luz em corrente contínua.', type: 'GERAÇÃO · CC', phase: 'dc' },
