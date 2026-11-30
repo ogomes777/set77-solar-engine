@@ -140,7 +140,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const layerCount = $('[data-layer-count]');
   const layerTitle = $('[data-layer-title]');
   const layerDescription = $('[data-layer-description]');
-  const layerProgress = $('[data-layer-step]');
+  const layerProgress = $$('[data-layer-step]');
   const callout = $('[data-layer-callout]');
   let lastFocus: string | null | undefined;
   const lastVis: number[] = ACTS.map(() => -1);
