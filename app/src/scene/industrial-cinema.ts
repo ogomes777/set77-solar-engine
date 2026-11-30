@@ -74,11 +74,13 @@ export function createIndustrialCinema(world:World,reduced:boolean){
   // Routes on the physical floor, then branches to the BESS/PCS. One draw call per layer.
   const V=(x:number,y:number,z:number)=>new THREE.Vector3(x,y,z);
   const routes:THREE.Vector3[][]=[
-    [V(-L/2+1,.68,-W/2+1),V(L/2-1,.68,-W/2+1),V(L/2-1,.68,W/2-1),V(-L/2+1,.68,W/2-1),V(-L/2+1,.68,-W/2+1)],
-    [V(-L/2+1,.72,0),V(L/2-1,.72,0)], [V(-L/2+1,.72,-W/2+1),V(-L/2+1,.72,0)],
-    ...Array.from({length:6},(_,i)=>[V(15+i*1.7,.72,-W/2+1),V(15+i*1.7,.72,-5.8),V(15+i*1.7,2.9,-5.8)]),
-    ...Array.from({length:3},(_,i)=>[V(17+i*2.8,.72,0),V(17+i*2.8,.72,4),V(17+i*2.8,2,4)]),
-    ...[-18,-9,0,9].map(x=>[V(x,.72,-W/2+1),V(x,.72,0),V(x,.72,W/2-1)]),
+    [V(-L/2-1,.24,-W/2-2),V(L/2+1,.24,-W/2-2),V(L/2+1,.24,W/2+2),V(-L/2-1,.24,W/2+2),V(-L/2-1,.24,-W/2-2)],
+    [V(-L/2-1,.24,W/2+2),V(-L/2-1,H+.2,W/2+2),V(-L/2-1,H+.2,0),V(-L/2-1,H+world.layout.ridgeHeightM+.42,0),V(L/2-1,H+world.layout.ridgeHeightM+.42,0)],
+    [V(-L/2+1,1.04,-W/2+1),V(L/2-1,1.04,-W/2+1),V(L/2-1,1.04,W/2-1),V(-L/2+1,1.04,W/2-1),V(-L/2+1,1.04,-W/2+1)],
+    [V(-L/2+1,1.08,0),V(L/2-1,1.08,0)], [V(-L/2+1,1.08,-W/2+1),V(-L/2+1,1.08,0)],
+    ...Array.from({length:6},(_,i)=>[V(15+i*1.7,1.08,-W/2+1),V(15+i*1.7,1.08,-5.8),V(15+i*1.7,2.9,-5.8)]),
+    ...Array.from({length:3},(_,i)=>[V(17+i*2.8,1.08,0),V(17+i*2.8,1.08,4),V(17+i*2.8,2,4)]),
+    ...[-18,-9,0,9].map(x=>[V(x,1.08,-W/2+1),V(x,1.08,0),V(x,1.08,W/2-1)]),
     [V(-L/2+.2,1,0),V(-L/2+.2,H+.45,0),V(18,H+.45,0)]
   ];
   const segments=routes.flatMap(r=>r.slice(1).map((p,i)=>[r[i],p] as const));
@@ -91,7 +93,7 @@ export function createIndustrialCinema(world:World,reduced:boolean){
     mesh.instanceMatrix.needsUpdate=true;root.add(mesh);return mat;
   };
   const gold=makeLines('#ffbd32',.10),goldHalo=makeLines('#ff981d',.25),blue=makeLines('#51deff',.08),blueHalo=makeLines('#0e84ff',.23);
-  const paths=routes.map(r=>new THREE.CurvePath<THREE.Vector3>());
+  const paths=routes.map(()=>new THREE.CurvePath<THREE.Vector3>());
   routes.forEach((r,i)=>r.slice(1).forEach((p,j)=>paths[i].add(new THREE.LineCurve3(r[j],p))));
   const dotsGeo=new THREE.BufferGeometry();const pos=new Float32Array(paths.length*3*3);dotsGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const dotMat=new THREE.PointsMaterial({color:'#d3f8ff',size:.44,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});
