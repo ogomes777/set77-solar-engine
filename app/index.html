@@ -73,16 +73,20 @@
       <div class="act-stage">
         <div class="cue cue-right">
           <h2 id="t-celula" class="title">Precisão, módulo <em class="story-glow" data-glow="por módulo." data-glow-index="0">por módulo.</em></h2>
-          <ol class="layers" data-layers>
-            <li data-layer="glass">Vidro frontal</li>
-            <li data-layer="eva_top">Encapsulante</li>
-            <li data-layer="cells">Células de silício</li>
-            <li data-layer="eva_bottom">Encapsulante</li>
-            <li data-layer="backsheet">Filme traseiro</li>
-            <li data-layer="frame">Moldura</li>
-            <li data-layer="junction">Caixa de junção e cabos CC</li>
-          </ol>
-          <p class="note">2,278 × 1,134 m · classe 580 Wp — premissa didática, não especificação de fabricante</p>
+          <div class="layer-readout" data-layer-readout aria-label="Estrutura interna do módulo solar">
+            <div class="layer-readout-meta"><span>ESTRUTURA INTERNA</span><span data-layer-count>07 CAMADAS</span></div>
+            <div class="layer-readout-info" aria-live="off">
+              <strong data-layer-title>Uma camada de cada vez.</strong>
+              <p data-layer-description>Acompanhe a abertura do módulo.</p>
+            </div>
+            <div class="layer-readout-progress" aria-hidden="true">
+              <i data-layer-step="glass"></i><i data-layer-step="eva_top"></i><i data-layer-step="cells"></i><i data-layer-step="eva_bottom"></i><i data-layer-step="backsheet"></i><i data-layer-step="frame"></i><i data-layer-step="junction"></i>
+            </div>
+            <details class="layer-readout-details">
+              <summary>Detalhes técnicos <span aria-hidden="true">+</span></summary>
+              <p>2,278 × 1,134 m · classe 580 Wp. Premissa didática, não especificação de fabricante.</p>
+            </details>
+          </div>
         </div>
       </div>
     </section>
