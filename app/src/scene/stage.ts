@@ -12,6 +12,7 @@ import { createHeroBacktype } from './hero-backtype.ts';
 import { createCinematicNetwork } from './cinematic-network.ts';
 import { HOTSPOTS, type PartKey } from './hotspots.ts';
 import { LIGHT_BEACONS } from './light-beacons.ts';
+import { applyFilmOrbit, dragOrbit, resumeOrbit, type FilmOrbitOffset } from '../experience/film-orbit.ts';
 import { ZONES, type ZoneId } from '../experience/territory-plan.ts';
 import { lightAt, sunDirection } from './daylight.ts';
 import { glowTexture } from './textures.ts';
@@ -186,6 +187,12 @@ export function createStage(opts: StageOptions) {
   let mode: StageMode = 'inspect';
   let lockedFov = false; // em modo filme a lente vem do diretor
   let returning = false;
+  const filmEye = new THREE.Vector3(), filmTarget = new THREE.Vector3();
+  let filmOffset: FilmOrbitOffset = {yaw:0,pitch:0}, filmProgress: number | null = null, filmDragging = false;
+  function poseFilmOrbit() {
+    applyFilmOrbit(filmEye, filmTarget, filmOffset, camera.position);
+    controls.target.copy(filmTarget); camera.lookAt(filmTarget); invalidate();
+  }
   let lastExplode = -1;
   let zone: ZoneId = 'industrial';
   let glowBase = 1, cityBurst = 0; let heroPose: ReturnType<typeof explodeAt> | null = null;
@@ -275,6 +282,7 @@ export function createStage(opts: StageOptions) {
 
   // ── projeção dos hotspots para HTML
   const tmp = new THREE.Vector3();
+  const beaconView = new THREE.Vector3();
   function project() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (opts.onProject) opts.onProject(HOTSPOTS.filter((hs) => hs.zone === zone && world.anchors[hs.id]).map((hs) => {
@@ -285,12 +293,19 @@ export function createStage(opts: StageOptions) {
     // Descoberta da cidade: a lâmpada segue a mesma âncora 3D usada na inspeção.
     // Sem raycast adicional nem loop de animação WebGL dedicado aos marcadores.
     if (opts.onBeaconProject) opts.onBeaconProject(mode === 'film' ? LIGHT_BEACONS.flatMap((b) => {
-      const a = world.anchors[b.anchor];
+      const a = world.anchors[b.projectAnchor ?? b.anchor];
       if (!a) return [];
       tmp.set(a.x, a.y + b.lift, a.z);
       const distance = tmp.distanceTo(camera.position);
+      beaconView.copy(tmp).applyMatrix4(camera.matrixWorldInverse);
+      const behind = beaconView.z >= -.01;
       tmp.project(camera);
-      const visible = tmp.z > -1 && tmp.z < 1 && Math.abs(tmp.x) < 0.93 && Math.abs(tmp.y) < 0.88;
+      const visible = !behind && tmp.z > -1 && tmp.z < 1 && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 1;
+      // Behind the camera, projection mirrors the direction; use the view-space vector instead.
+      if (behind || !Number.isFinite(tmp.x) || !Number.isFinite(tmp.y)) {
+        const angle = Math.atan2(-beaconView.y, beaconView.x || .00001);
+        return [{id:b.id,x:w/2+Math.cos(angle)*w*2,y:h/2+Math.sin(angle)*h*2,distance,visible:false}];
+      }
       return [{ id: b.id, x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, distance, visible }];
     }) : []);
     if (!opts.onHeroPanelProject) return;
@@ -515,19 +530,28 @@ export function createStage(opts: StageOptions) {
     get mode() { return mode; },
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
-    /** Modo filme: o diretor dirige a câmera; controles desligados. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
-    setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number) {
+    /** O diretor mantém o progresso; o gesto de órbita é uma camada sobre a câmera do filme. */
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
+    setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number, progress: number) {
       if (mode !== 'film' || returning) return;
-      camera.position.copy(eye); controls.target.copy(target); camera.lookAt(target);
+      if (filmProgress !== null) filmOffset = resumeOrbit(filmOffset,filmProgress,progress,filmDragging);
+      filmProgress = progress; filmEye.copy(eye); filmTarget.copy(target);
       if (Math.abs(camera.getFocalLength() - lens) > 0.01) camera.setFocalLength(lens);
-      invalidate();
+      poseFilmOrbit();
+    },
+    setFilmOrbitDragging(dragging: boolean) { filmDragging = dragging; },
+    orbitFilm(dx: number, dy: number) {
+      if (mode !== 'film' || returning || filmProgress === null) return;
+      filmOffset = dragOrbit(filmOffset,dx,dy,canvas.clientWidth,canvas.clientHeight);
+      poseFilmOrbit();
     },
     /** Luz por quadro do filme (ambiente PMREM com throttle interno). */
     setHourFast(h: number) { if (Math.abs(h - hour) > 1e-4) applyLighting(h); },
     /** Retorna a câmera de forma interpolada para uma pose exata (fim do modo explorar). */
     returnTo(eye: THREE.Vector3, target: THREE.Vector3, lens: number, done?: () => void) {
       controls.enabled = false; mode = 'film'; lockedFov = true; returning = true;
+      filmEye.copy(eye); filmTarget.copy(target);
+      eye = applyFilmOrbit(filmEye,filmTarget,filmOffset,new THREE.Vector3());
       const finish = () => { returning = false; done?.(); };
       const f0 = camera.getFocalLength();
       if (reducedMotion) { camera.position.copy(eye); controls.target.copy(target); camera.setFocalLength(lens); invalidate(); finish(); return; }
