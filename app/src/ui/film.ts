@@ -100,15 +100,18 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const card=document.createElement('article');
     card.className='service-frame';
     card.setAttribute('aria-label',frame.title);
+    // A single independent image. No background atlas or second layer: fixes
+    // the neighboring photos bleeding through the edges of the previous cards.
     const media=document.createElement('div');
     media.className='service-frame-art';
-    media.style.setProperty('--atlas-x',`${frame.atlasColumn*100/3}%`);
-    media.style.setProperty('--atlas-y',frame.atlasRow===0?'0%':'100%');
-    // Progressive photo: per-service source replaces the cropped master atlas.
-    media.style.backgroundImage=`url('/media/services/${frame.id}.jpg'),url('/media/solar-services-atlas.jpg')`;
-    media.style.backgroundSize='contain,400% 200%';
-    media.setAttribute('role','img');
-    media.setAttribute('aria-label',`Imagem conceitual: ${frame.title.toLowerCase()}`);
+    const photo=document.createElement('img');
+    photo.className='service-frame-photo';
+    photo.src=`/media/services/${frame.id}.jpg`;
+    photo.alt=`Conceito ilustrativo de ${frame.title.toLowerCase()}`;
+    photo.width=1600; photo.height=900;
+    photo.decoding='async';
+    photo.loading=frame.id==='industria' || frame.id==='usina'?'eager':'lazy';
+    media.append(photo);
     const copy=document.createElement('div');copy.className='service-frame-copy';
     const eyebrow=document.createElement('span');eyebrow.textContent=frame.eyebrow;
     const title=document.createElement('h3');title.textContent=frame.title;
@@ -144,13 +147,16 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       const delta=index-i;
       const card=serviceCards[i];
       // Entra de baixo, respira no centro e sai para cima conforme o scroll.
-      const inAmt=opts.reducedMotion?(delta>=0?1:0):ramp(delta,-.23,.16);
-      const outAmt=opts.reducedMotion?(delta<1?1:0):1-ramp(delta,.78,1.07);
+      const inAmt=opts.reducedMotion?(delta>=0?1:0):ramp(delta,-.19,.18);
+      const outAmt=opts.reducedMotion?(delta<1?1:0):1-ramp(delta,.76,1.12);
       const opacity=active?inAmt*outAmt:0;
       card.style.opacity=opacity.toFixed(3);
-      const y=opts.reducedMotion?0:delta<.1?18*(1-inAmt):-19*(1-outAmt);
-      const scale=opts.reducedMotion?1:.95+.05*inAmt;
-      card.style.transform=`translate3d(0,${y.toFixed(2)}svh,0) scale(${scale.toFixed(4)})`;
+      // Alternating photographic reveals are floating over the existing WebGL
+      // environment. Their gentle Z/parallax timing is independent of time FPS.
+      const y=opts.reducedMotion?0:delta<.12?15*(1-inAmt):-16*(1-outAmt);
+      const drift=opts.reducedMotion?0:((i%2===0?1:-1)*2.0*Math.sin(Math.PI*Math.max(0,Math.min(1,delta))));
+      const scale=opts.reducedMotion?1:.94+.06*Math.min(inAmt,outAmt);
+      card.style.transform=`translate3d(${drift.toFixed(2)}vw,${y.toFixed(2)}svh,0) scale(${scale.toFixed(4)})`;
       card.setAttribute('aria-hidden',String(opacity<.3));
       // Gallery card is decorative; only its miniature accepts direct manipulation.
       card.style.pointerEvents='none'; // only the transparent miniature allows gestures
