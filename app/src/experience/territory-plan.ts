@@ -70,7 +70,7 @@ export type ZoneId = 'industrial' | 'casa' | 'estadio' | 'carport' | 'posto' | '
 export interface ZoneDef { id: ZoneId; label: string; center: [number, number, number]; view: { pos: [number, number, number]; target: [number, number, number] }; minDist: number; maxDist: number; radius: number }
 export const ZONES: Readonly<Record<ZoneId, ZoneDef>> = Object.freeze({
   industrial: { id: 'industrial', label: 'Instalação industrial', center: [0, 0, -4], view: { pos: [-78, 46, 66], target: [-2, 3, -2] }, minDist: 16, maxDist: 175, radius: 46 },
-  casa: { id: 'casa', label: 'Residência', center: [HOUSE.x, 2.5, HOUSE.z], view: { pos: [HOUSE.x + 16, 13, HOUSE.z + 20], target: [HOUSE.x, 2.6, HOUSE.z] }, minDist: 7, maxDist: 70, radius: 18 },
+  casa: { id: 'casa', label: 'Mansão solar', center: [HOUSE.x, 4.2, HOUSE.z], view: { pos: [HOUSE.x + 27, 23, HOUSE.z - 32], target: [HOUSE.x, 4.2, HOUSE.z] }, minDist: 10, maxDist: 85, radius: 28 },
   estadio: { id: 'estadio', label: 'Estádio', center: [STADIUM.x, 8, STADIUM.z], view: { pos: [STADIUM.x + 120, 95, STADIUM.z + 120], target: [STADIUM.x, 6, STADIUM.z] }, minDist: 40, maxDist: 320, radius: 70 },
   carport: { id: 'carport', label: 'Carport e recarga', center: [CARPORT.x, 2, CARPORT.z], view: { pos: [CARPORT.x + 34, 22, CARPORT.z + 38], target: [CARPORT.x, 2.2, CARPORT.z] }, minDist: 10, maxDist: 120, radius: 30 },
   posto: { id: 'posto', label: 'Posto com recarga', center: [POSTO.x, 3, POSTO.z - 4], view: { pos: [POSTO.x + 26, 16, POSTO.z + 30], target: [POSTO.x, 3, POSTO.z - 4] }, minDist: 8, maxDist: 110, radius: 30 },
