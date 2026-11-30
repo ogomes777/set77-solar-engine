@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cinemaOpticsAt,cinemaBlendAt,CINEMA_OPTICAL_BUDGET,CINEMA_V5_ORANGE} from '../src/experience/industrial-cinema.ts';
+import {cinemaOpticsAt,cinemaBlendAt,CINEMA_OPTICAL_BUDGET,CINEMA_V5_ORANGE,cinemaClimax,dataLightReveal} from '../src/experience/industrial-cinema.ts';
 test('V5 first camera path, orange palette, separate data shot and bounded draw budget',()=>{
  assert.equal(cinemaOpticsAt(1.6).analytics,false);
  assert.equal(cinemaOpticsAt(1.9).analytics,true);
@@ -16,11 +16,23 @@ test('consistent light color pipeline, local emission and live motion without ca
  assert.match(s,/layers.length===1&&layers\[0\].kind!=='light'/);
  assert.match(s,/mixUniforms.b.value=layers.length===2\?targetB.texture:targetA.texture/);
  assert.match(s,/smoothstep\(\.16,1.25,vDepth\)/);
- assert.match(s,/motion\*\(\.23\*sin\(wave\)/);
+ assert.match(s,/dataUniforms.time.value=elapsed/);
  assert.ok(!s.includes('sweep*envelope*gold'));
  assert.ok(!s.includes('paintOptics'));
  const css=readFileSync(new URL('../src/styles/cinematic-v2.css',import.meta.url),'utf8');
- assert.match(css,/backdrop-filter:blur\(9px\)/);
+ assert.match(css,/backdrop-filter:blur\(4px\)/);
  assert.match(css,/backdrop-filter:none/);
  assert.match(css,/data-cinema-analytics='true'/);
+});
+
+test('climax accelerates without jumps and diagonal reveals from top right to bottom left',()=>{
+ assert.equal(cinemaClimax(0).travel,0);assert.equal(cinemaClimax(1).travel,1);
+ assert.ok(cinemaClimax(.95).travel-cinemaClimax(.85).travel>cinemaClimax(.15).travel-cinemaClimax(.05).travel);
+ assert.equal(dataLightReveal(0),0);assert.equal(dataLightReveal(.6),1);
+ assert.ok(cinemaClimax(.9).energy>cinemaClimax(.5).energy);
+ const s=readFileSync(new URL('../src/scene/cinema-live.ts',import.meta.url),'utf8');
+ assert.match(s,/float along=\(1.-uv.x\+uv.y\)\*\.5/);
+ assert.match(s,/renderer.render\(dataScene,dataCamera\)/);
+ assert.match(s,/dataUniforms.reveal.value=dataLightReveal\(q\)/);
+ assert.ok(!s.includes('dataRoot'));
 });
