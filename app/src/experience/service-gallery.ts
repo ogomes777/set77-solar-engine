@@ -49,6 +49,15 @@ export function serviceGalleryAt(T:number, reducedMotion=false):GalleryState {
   return {active:true,index,count,sceneDim:envelope*.86,
     panelPosition:within,progress:t,enter,leave};
 }
+/** Only the current frame can be visible. The old floating-card animation
+ * allowed two opposite-side photographs to overlap during crossfades, producing
+ * the illusion of an uncropped strip of a neighboring image at either edge.
+ * This enforces a one-photo-at-a-time transition through the world itself. */
+export function serviceFrameOpacity(state:GalleryState, frameIndex:number):number {
+  if(!state.active || state.index!==frameIndex)return 0;
+  return state.enter*state.leave;
+}
+
 /** The scroll never freezes the world. Photographs and 3D miniature are
  * overlays within the existing field scene, not a separate cinematic chapter. */
 export function galleryBackgroundTime(T:number):number { return T; }
