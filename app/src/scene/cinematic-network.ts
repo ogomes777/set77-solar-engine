@@ -80,6 +80,8 @@ export function createCinematicNetwork(quality: Quality, reducedMotion: boolean,
       T = value; update(); return true;
     },
     setPointer(p: THREE.Vector3 | null) {
+      // Input is an accent only. Without pointer/scroll the cables stay alive.
+      if (p && tunnelK > 0.002 && !reducedMotion) energyField.nudge(0.055);
       ptrHalo.visible = !!p && T >= 4.95 && T <= 6.08 && !reducedMotion;
       if (p) ptrHalo.position.set(p.x, 0.42, p.z);
       ptrMat.opacity = ptrHalo.visible ? 0.26 : 0;
