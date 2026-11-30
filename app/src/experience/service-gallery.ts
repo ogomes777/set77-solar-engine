@@ -51,10 +51,6 @@ export function serviceGalleryAt(T:number, reducedMotion=false):GalleryState {
   return {active:true,index,count,sceneDim:envelope*.86,
     panelPosition:within,progress:t,enter,leave};
 }
-/** During gallery, the WebGL camera drifts only slightly: scroll belongs to cards.
- * Transition to next act happens underneath a full-width crossfade. */
-export function galleryBackgroundTime(T:number):number {
-  if(!Number.isFinite(T)||T<=GALLERY.start||T>=7.01)return T;
-  if(T<=GALLERY.end) return GALLERY.start+.12*smooth((T-GALLERY.start)/(GALLERY.end-GALLERY.start));
-  return GALLERY.start+.12+(7.01-GALLERY.start-.12)*smooth((T-GALLERY.end)/(7.01-GALLERY.end));
-}
+/** The scroll never freezes the world. Photographs and 3D miniature are
+ * overlays within the existing field scene, not a separate cinematic chapter. */
+export function galleryBackgroundTime(T:number):number { return T; }
