@@ -18,6 +18,7 @@ import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
 import { heroFrameAt, heroPanelFloatAt, letteringPose } from '../experience/hero-editorial.ts';
 import { SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt } from '../experience/service-gallery.ts';
+import type { MiniatureController, MiniatureKind } from '../scene/service-miniatures.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
 
@@ -69,6 +70,23 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const serviceDeck=$<HTMLElement>('[data-service-deck]');
   const serviceCount=$<HTMLElement>('[data-service-count]');
   const serviceProgress=$<HTMLElement>('[data-service-progress]');
+  // Single transparent 3D canvas is moved between floating service illustrations.
+  // Never allocate eight WebGL contexts or a background GPU animation.
+  const miniatureHost=document.createElement('div');
+  miniatureHost.className='service-mini-host';
+  miniatureHost.setAttribute('role','group');
+  miniatureHost.setAttribute('aria-label','Miniatura 3D interativa. Arraste para girar o sistema.');
+  miniatureHost.tabIndex=0;
+  let miniature:MiniatureController|null=null,miniatureLoading:Promise<void>|null=null,miniatureIndex=-1;
+  const ensureMiniature=()=>{
+    if(miniature||miniatureLoading||!webglAvailable()||params.has('nowebgl'))return;
+    miniatureLoading=import('../scene/service-miniatures.ts').then(({createServiceMiniature})=>{
+      miniature=createServiceMiniature(miniatureHost,opts.reducedMotion);
+      miniatureIndex=-1;
+    }).catch((error)=>{console.warn('[SET77] miniaturas WebGL:',error);})
+      .finally(()=>{miniatureLoading=null;});
+  };
+  document.addEventListener('visibilitychange',()=>miniature?.setVisible(!document.hidden&&html.dataset.serviceGallery==='true'));
   const serviceCards=SERVICE_FRAMES.map((frame)=>{
     const card=document.createElement('article');
     card.className='service-frame';
@@ -77,6 +95,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     media.className='service-frame-art';
     media.style.setProperty('--atlas-x',`${frame.atlasColumn*100/3}%`);
     media.style.setProperty('--atlas-y',frame.atlasRow===0?'0%':'100%');
+    // Progressive photo: per-service source replaces the cropped master atlas.
+    media.style.backgroundImage=`url('/media/services/${frame.id}.jpg'),url('/media/solar-services-atlas.jpg')`;
+    media.style.backgroundSize='cover,400% 200%';
     media.setAttribute('role','img');
     media.setAttribute('aria-label',`Imagem conceitual: ${frame.title.toLowerCase()}`);
     const copy=document.createElement('div');copy.className='service-frame-copy';
@@ -92,11 +113,24 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     serviceCinema.dataset.active=String(active);
     serviceCinema.setAttribute('aria-hidden',String(!active));
     html.dataset.serviceGallery=String(active);
-    serviceCinema.style.setProperty('--service-show',active?s.sceneDim.toFixed(3):'0');
+    serviceCinema.style.setProperty('--service-show',active?'1':'0');
     serviceCinema.style.setProperty('--service-progress',active?s.progress.toFixed(4):'0');
     serviceProgress.style.transform=`scaleX(${active?s.progress.toFixed(4):0})`;
     serviceCount.textContent=active?`${String(s.index+1).padStart(2,'0')} / 08`:'01 / 08';
     const index=active?s.progress*SERVICE_FRAMES.length:-99;
+    if(active){
+      ensureMiniature();
+      if(miniatureIndex!==s.index){
+        miniatureIndex=s.index;
+        serviceCards[s.index].append(miniatureHost);
+        miniature?.show(SERVICE_FRAMES[s.index].id as MiniatureKind);
+      }
+      if(miniature){
+        if(miniatureIndex===s.index)miniature.show(SERVICE_FRAMES[s.index].id as MiniatureKind);
+        miniature.setBuild(Math.min(1,Math.max(0,(s.panelPosition-.05)/.48)));
+        miniature.setVisible(!document.hidden);
+      }
+    } else miniature?.setVisible(false);
     for(let i=0;i<serviceCards.length;i++){
       const delta=index-i;
       const card=serviceCards[i];
@@ -105,10 +139,12 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       const outAmt=opts.reducedMotion?(delta<1?1:0):1-ramp(delta,.78,1.07);
       const opacity=active?inAmt*outAmt:0;
       card.style.opacity=opacity.toFixed(3);
-      const y=opts.reducedMotion?0:delta<.1?24*(1-inAmt):-22*(1-outAmt);
+      const y=opts.reducedMotion?0:delta<.1?18*(1-inAmt):-19*(1-outAmt);
       const scale=opts.reducedMotion?1:.95+.05*inAmt;
       card.style.transform=`translate3d(0,${y.toFixed(2)}svh,0) scale(${scale.toFixed(4)})`;
       card.setAttribute('aria-hidden',String(opacity<.3));
+      // Gallery card is decorative; only its miniature accepts direct manipulation.
+      card.style.pointerEvents=opacity>.45?'auto':'none';
     }
   }
   const heroCopy = $('[data-hero-copy]');
@@ -493,7 +529,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   };
   addEventListener('pointermove', cityPtr, { passive: true }); addEventListener('pointerdown', cityPtr, { passive: true });
   // clique direto num lugar do filme (casa, estádio, carport, posto, usina, curral, galpão) → mesma exploração completa
-  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit]');
+  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],.service-mini-host');
   let hoverT = 0;
   addEventListener('pointermove', (e) => {
     if (!stage || inspecting || liteMode || e.pointerType !== 'mouse' || performance.now() - hoverT < 120) return; hoverT = performance.now();
