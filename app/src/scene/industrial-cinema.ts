@@ -59,18 +59,31 @@ export function createIndustrialCinema(world:World,reduced:boolean){
     boxes.forEach(([x,y,z,w,h,d],i)=>im.setMatrixAt(i,m.compose(v.set(x,y,z),q,sc.set(w,h,d))));
     im.instanceMatrix.needsUpdate=true;im.receiveShadow=true; im.castShadow=false;lit.add(im);
   }
-  // Exterior shell moves together with solar modules; no ghost roof or floating bare rails.
-  const moving:Array<{o:THREE.Object3D,p:THREE.Vector3,delta:THREE.Vector3}>=[];
-  const remember=(o:THREE.Object3D,dx:number,dy:number,dz:number)=>moving.push({o,p:o.position.clone(),delta:new THREE.Vector3(dx,dy,dz)});
+  // A partial cutaway: a front corner opens progressively, without moving the entire roof.
+  const clipX=new THREE.Plane(new THREE.Vector3(1,0,0),L/2+2);
+  const clipZ=new THREE.Plane(new THREE.Vector3(0,0,-1),z0+W/2+2);
+  const shell:Array<{mesh:THREE.Mesh,original:THREE.Material|THREE.Material[],cut:THREE.Material|THREE.Material[]}>= [];
+  const cutMaterial=(m:THREE.Material)=>{const c=m.clone();c.clippingPlanes=[clipX,clipZ];c.clipIntersection=true;c.clipShadows=true;return c;};
+  const attach=(mesh:THREE.Mesh)=>{
+    const original=mesh.material,cut=Array.isArray(original)?original.map(cutMaterial):cutMaterial(original);
+    shell.push({mesh,original,cut});
+  };
   for(const o of bldg.children){
+    if(!(o instanceof THREE.Mesh))continue;
     const p=o.position;
-    if(o.name==='roof'||(p.y>H-.4&&Math.abs(p.x)<L/2+1))remember(o,0,13,-W*.72);
-    else if(o.name==='walls') {
-      if(Math.abs(p.x)>L/2-.5)remember(o,Math.sign(p.x)*13,0,0);
-      else remember(o,0,0,Math.sign(p.z)*13);
-    }else if(Math.abs(p.z)>=W/2-.25&&p.y>.65&&Math.abs(p.x)<L/2+.5)remember(o,0,0,Math.sign(p.z)*13);
+    if(o.name==='roof'||o.name==='walls'||(Math.abs(p.x)<L/2+.6&&(p.y>H-.4||Math.abs(p.z)>W/2-.3)))attach(o);
+    // Cream metal exterior and warm roof, retaining the existing industrial dimensions.
+    if(o.name==='roof'||o.name==='walls'){
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      for(const m of mats)if(m instanceof THREE.MeshStandardMaterial){m.color.set(o.name==='roof'?'#d5c7a4':'#6d777a');m.roughness=.53;m.metalness=.37;}
+      const entry=shell.find(s=>s.mesh===o);if(entry){for(const m of Array.isArray(entry.cut)?entry.cut:[entry.cut])if(m instanceof THREE.MeshStandardMaterial){m.color.set(o.name==='roof'?'#d5c7a4':'#6d777a');m.roughness=.53;m.metalness=.37;}}
+    }
   }
-  for(const o of [world.modules,world.rails,world.macro.group])remember(o,0,13,-W*.72);
+  attach(world.modules);attach(world.rails);
+  const panelMat=world.modules.material;
+  const moduleTop=Array.isArray(panelMat)?panelMat[2]:panelMat;
+  const baseEmission=moduleTop instanceof THREE.MeshStandardMaterial?moduleTop.emissive.clone():new THREE.Color();
+  const baseIntensity=moduleTop instanceof THREE.MeshStandardMaterial?moduleTop.emissiveIntensity:0;
   // Routes on the physical floor, then branches to the BESS/PCS. One draw call per layer.
   const V=(x:number,y:number,z:number)=>new THREE.Vector3(x,y,z);
   const routes:THREE.Vector3[][]=[
@@ -101,13 +114,17 @@ export function createIndustrialCinema(world:World,reduced:boolean){
   let state=industrialCinemaAt(0,reduced),last=-1;
   function setProgress(T:number){
     if(T===last)return false;last=T;state=industrialCinemaAt(T,reduced);
-    for(const {o,p,delta} of moving)o.position.copy(p).addScaledVector(delta,state.opening);
+    clipX.constant=L/2+2-(L*.54+2)*state.opening;
+    clipZ.constant=z0+W/2+2-(W*.83+2)*state.opening;
+    for(const s of shell){const mat=state.opening>.001?s.cut:s.original;if(s.mesh.material!==mat)s.mesh.material=mat;}
+    const ms=Array.isArray(world.modules.material)?world.modules.material[2]:world.modules.material;
+    if(ms instanceof THREE.MeshStandardMaterial){ms.emissive.copy(baseEmission);if(state.active)ms.emissive.lerp(new THREE.Color(state.blue>state.amber?'#078eff':'#ffad23'),Math.max(state.amber,state.blue));ms.emissiveIntensity=baseIntensity+Math.max(state.amber,state.blue)*.42;}
     root.visible=state.active&&(state.opening>.001||state.amber>.001||state.blue>.001);
     lit.visible=state.opening>.001;
     tick(0);return true;
   }
   let clock=0;
-  function tick(dt:number){if(!root.visible)return;clock+=dt;const pulse=.84+.16*Math.sin(clock*3.5);
+  function tick(dt:number){if(!root.visible)return;clock+=dt;const pulse=.88+.12*Math.sin(clock*3.5);
     gold.opacity=state.amber*.92*pulse;goldHalo.opacity=state.amber*.20;
     blue.opacity=state.blue*.96*pulse;blueHalo.opacity=state.blue*.23;
     dotMat.opacity=Math.max(state.amber,state.blue)*.95;dotMat.color.set(state.blue>state.amber?'#c7f7ff':'#fff1aa');

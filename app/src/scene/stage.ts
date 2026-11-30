@@ -55,6 +55,7 @@ interface Tween { start: number; dur: number; fn: (k: number) => void; ease: (t:
 export function createStage(opts: StageOptions) {
   const { canvas, quality, reducedMotion } = opts;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: false });
+  renderer.localClippingEnabled=true;
   const dprCap = quality === 'high' ? 1.75 : 1.25;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
