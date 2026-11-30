@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { ACTS } from '../src/experience/shots.ts';
+import { GALLERY, SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt } from '../src/experience/service-gallery.ts';
+const read=(p:string)=>readFileSync(new URL(p,import.meta.url),'utf8');
+const html=read('../index.html');
+const film=read('../src/ui/film.ts');
+const css=read('../src/styles/main.css');
+
+test('8 reais assets visuais gerados e armazenados localmente; nenhum case inventado',()=>{
+ const asset=new URL('../public/media/solar-services-atlas.jpg',import.meta.url);
+ assert.ok(existsSync(asset));
+ assert.ok(statSync(asset).size>45000, 'media should be an actual compressed photographic image');
+ assert.equal(SERVICE_FRAMES.length,8);
+ assert.equal(ACTS.length,8,'must not introduce a ninth site section');
+ assert.equal((html.match(/data-act="/g)||[]).length,8);
+ assert.match(html,/VISUAIS CONCEITUAIS/);
+ assert.match(html,/Projetos reais serão publicados mediante autorização/);
+ assert.ok(!html.includes('2,3 MWp gerenciados'));
+ assert.ok(!html.includes('Universidade de Murcia'));
+});
+test('gallery lives inside O CAMPO, not as an independent page or section',()=>{
+ const from=html.indexOf('id="campo"'),to=html.indexOf('id="decidir"');
+ assert.ok(from>=0&&to>from);
+ const part=html.slice(from,to);
+ assert.match(part,/data-service-cinema/);
+ assert.match(part,/data-service-deck/);
+ assert.ok(!part.includes('<section class="service-'));
+ const caseStart=html.indexOf('class="application-stories"');
+ assert.ok(caseStart>to);
+ assert.match(html,/Saiba mais/);
+});
+test('one-by-one vertical reveal scrubs reversibly and remains independent of timer',()=>{
+ assert.ok(!serviceGalleryAt(GALLERY.start-.01).active);
+ assert.ok(serviceGalleryAt(GALLERY.start+.01).active);
+ assert.ok(!serviceGalleryAt(GALLERY.end+.01).active);
+ for(let i=0;i<SERVICE_FRAMES.length;i++){
+   const T=GALLERY.start+(i+.50)/SERVICE_FRAMES.length*(GALLERY.end-GALLERY.start);
+   const f=serviceGalleryAt(T);assert.equal(f.index,i);
+   assert.ok(f.sceneDim>.6 || i===0);
+   assert.deepEqual(serviceGalleryAt(T),serviceGalleryAt(T));
+ }
+ const frame=serviceGalleryAt(6.6);
+ assert.ok(frame.index>=0);
+ assert.ok(frame.progress>0&&frame.progress<1);
+ assert.ok(galleryBackgroundTime(6.6)<6.6-.1);
+ assert.equal(galleryBackgroundTime(6.15),6.15);
+ assert.equal(galleryBackgroundTime(7.02),7.02);
+});
+test('stage links scroll and backgrounds, while preserving native touch and FPS',()=>{
+ assert.match(film,/serviceGalleryAt\(f.T,opts.reducedMotion\)/);
+ assert.match(film,/paintServices\(f\);/);
+ assert.match(film,/const sceneT=galleryBackgroundTime\(f.ts\)/);
+ assert.match(film,/rig\.sample\(sceneT, stage\.aspect, pose\)/);
+ assert.match(film,/stage\.setCinematicProgress\(sceneT\)/);
+ assert.match(film,/translate3d\(0,/);
+ assert.match(css,/\.service-cinema \{/);
+ assert.match(css,/\.service-frame-art \{/);
+ assert.match(css,/background-size: 400% 200%/);
+ assert.match(css,/\.act-6 \{ height: 860svh; \}/);
+ assert.match(css,/\.act-6 \{ height: 930svh; \}/);
+ assert.match(css,/pointer-events: none/);
+});
