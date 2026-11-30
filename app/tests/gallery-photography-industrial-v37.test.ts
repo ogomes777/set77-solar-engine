@@ -16,7 +16,7 @@ test('gallery has isolated original images without any cropped mosaic or layered
   assert.match(film,/media\.append\(photo\)/);
   assert.match(film,/photo\.loading=/);
   assert.match(css,/\.service-frame-photo \{/);
-  assert.match(css,/object-fit: contain/);
+  assert.match(css,/object-fit: cover/);
   assert.match(css,/background: none !important/);
   assert.match(css,/\.service-frame-art[\s\S]*?overflow: hidden/);
   assert.ok(!film.includes('solar-services-atlas.jpg'),'must not paint old atlas behind photos');
