@@ -298,6 +298,63 @@ html[data-mode='inspect'] .layer-callout { display: none; }
 .inspector-nav { margin-top: auto; display: flex; gap: 8px; justify-content: flex-end; padding-top: 6px; }
 .hotspots { position: fixed; inset: 0; z-index: 19; pointer-events: none; display: none; }
 html[data-mode='inspect'] .hotspots { display: block; }
+
+/* Faróis de descoberta: sobre a cena 3D, sem exigir que o visitante adivinhe onde clicar. */
+.light-beacons { position: fixed; inset: 0; z-index: 18; pointer-events: none; visibility: hidden; }
+.world[data-state='live'] ~ .light-beacons { visibility: visible; }
+html[data-mode='inspect'] .light-beacons { display: none; }
+.light-beacon {
+  position: absolute; top: 0; left: 0; margin: -67px 0 0 -28px;
+  width: 56px; height: 67px; pointer-events: auto; touch-action: manipulation;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  isolation: isolate; color: #ffe171; cursor: pointer; overflow: visible;
+}
+.light-beacon::before {
+  content: ''; position: absolute; z-index: -1; width: 47px; height: 47px;
+  border-radius: 50%; top: 9px; left: 4px;
+  background: radial-gradient(circle, rgba(255, 226, 97, .42) 0%, rgba(255, 195, 48, .17) 40%, transparent 75%);
+  box-shadow: 0 0 22px 9px rgba(255, 209, 59, .16);
+  animation: beacon-radiance 2.3s ease-in-out infinite;
+}
+.beacon-emblem {
+  display: block; width: 42px; height: 47px;
+  transform-origin: 50% 85%;
+  transform: scale(var(--distance-scale, 1));
+  filter: drop-shadow(0 0 9px rgba(255, 212, 64, .86)) drop-shadow(0 0 19px rgba(247, 177, 28, .40));
+  animation: beacon-hover 2.5s ease-in-out infinite;
+}
+.beacon-emblem svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.beacon-label {
+  position: absolute; bottom: 69px; left: 50%; transform: translate(-50%, 5px);
+  white-space: nowrap; color: #fff7d4; font-size: 12px; font-weight: 750;
+  letter-spacing: .01em; padding: 7px 11px; border-radius: 10px;
+  background: rgba(23, 19, 12, .91); border: 1px solid rgba(255, 218, 75, .46);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .25);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.light-beacon:hover .beacon-label, .light-beacon:focus-visible .beacon-label { opacity: 1; transform: translate(-50%, 0); }
+.light-beacon:hover .beacon-emblem, .light-beacon:focus-visible .beacon-emblem { filter: drop-shadow(0 0 14px #ffe77a) drop-shadow(0 0 26px #ffcd3d); }
+.light-beacon:focus-visible { outline: 2px solid #ffe77a; outline-offset: 0; border-radius: 12px; }
+@keyframes beacon-hover {
+  0%, 100% { transform: translateY(0) scale(var(--distance-scale, 1)); }
+  50% { transform: translateY(-9px) scale(calc(var(--distance-scale, 1) * 1.08)); }
+}
+@keyframes beacon-radiance {
+  0%, 100% { opacity: .6; transform: scale(.78); }
+  50% { opacity: 1; transform: scale(1.35); }
+}
+@media (max-width: 700px) {
+  .light-beacon { margin-left: -23px; width: 46px; }
+  .beacon-emblem { width: 36px; height: 42px; }
+  .light-beacon::before { left: 0; }
+  .beacon-label { max-width: 160px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beacon-emblem, .light-beacon::before { animation: none; }
+  .beacon-emblem { transform: scale(var(--distance-scale, 1)); }
+  .light-beacon::before { opacity: .85; transform: scale(1); }
+}
+
 .hotspot { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; transition: opacity .3s; }
 .hotspot::before { content: ''; position: absolute; inset: 12px; border-radius: 50%; background: rgba(22, 17, 11, .7); box-shadow: 0 0 0 1.5px var(--lime); transition: transform .3s var(--ease), background .25s; }
 .hotspot span { position: relative; font-size: 9.5px; font-weight: 750; color: var(--lime); }
