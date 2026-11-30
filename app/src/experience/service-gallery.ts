@@ -10,18 +10,16 @@ export interface ServiceFrame {
   eyebrow: string;
   title: string;
   description: string;
-  atlasColumn: number;
-  atlasRow: number;
 }
 export const SERVICE_FRAMES: readonly ServiceFrame[] = Object.freeze([
-  {id:'industria',eyebrow:'01 · INDÚSTRIA',title:'Grandes coberturas',description:'Geração distribuída em centros logísticos e operações industriais.',atlasColumn:0,atlasRow:0},
-  {id:'usina',eyebrow:'02 · UTILITY SCALE',title:'Usinas em solo',description:'Infraestrutura fotovoltaica para grandes áreas e geração em escala.',atlasColumn:1,atlasRow:0},
-  {id:'residencia',eyebrow:'03 · RESIDENCIAL',title:'Energia em casa',description:'Autoconsumo com módulos integrados à arquitetura.',atlasColumn:2,atlasRow:0},
-  {id:'carport',eyebrow:'04 · CARPORT',title:'Estacionamentos solares',description:'Sombras que protegem os veículos e produzem energia.',atlasColumn:3,atlasRow:0},
-  {id:'recarga',eyebrow:'05 · MOBILIDADE',title:'Recarga elétrica',description:'Infraestrutura de recarga conectada a uma nova matriz energética.',atlasColumn:0,atlasRow:1},
-  {id:'bess',eyebrow:'06 · ARMAZENAMENTO',title:'Sistemas de baterias',description:'Armazenamento BESS para apoiar a flexibilidade e continuidade operacional.',atlasColumn:1,atlasRow:1},
-  {id:'operacao',eyebrow:'07 · OPERAÇÃO',title:'Monitoramento e manutenção',description:'Inspeção, limpeza e acompanhamento do desempenho das instalações.',atlasColumn:2,atlasRow:1},
-  {id:'agro',eyebrow:'08 · AGRONEGÓCIO',title:'Soluções para o campo',description:'Coberturas rurais com geração solar integrada à atividade produtiva.',atlasColumn:3,atlasRow:1},
+  {id:'industria',eyebrow:'01 · INDÚSTRIA',title:'Grandes coberturas',description:'Geração distribuída em centros logísticos e operações industriais.'},
+  {id:'usina',eyebrow:'02 · UTILITY SCALE',title:'Usinas em solo',description:'Infraestrutura fotovoltaica para grandes áreas e geração em escala.'},
+  {id:'residencia',eyebrow:'03 · RESIDENCIAL',title:'Energia em casa',description:'Autoconsumo com módulos integrados à arquitetura.'},
+  {id:'carport',eyebrow:'04 · CARPORT',title:'Estacionamentos solares',description:'Sombras que protegem os veículos e produzem energia.'},
+  {id:'recarga',eyebrow:'05 · MOBILIDADE',title:'Recarga elétrica',description:'Infraestrutura de recarga conectada a uma nova matriz energética.'},
+  {id:'bess',eyebrow:'06 · ARMAZENAMENTO',title:'Sistemas de baterias',description:'Armazenamento BESS para apoiar a flexibilidade e continuidade operacional.'},
+  {id:'operacao',eyebrow:'07 · OPERAÇÃO',title:'Monitoramento e manutenção',description:'Inspeção, limpeza e acompanhamento do desempenho das instalações.'},
+  {id:'agro',eyebrow:'08 · AGRONEGÓCIO',title:'Soluções para o campo',description:'Coberturas rurais com geração solar integrada à atividade produtiva.'},
 ]);
 export const GALLERY = Object.freeze({ start: 6.24, end: 6.97, stageCount: SERVICE_FRAMES.length });
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
