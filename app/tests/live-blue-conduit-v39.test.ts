@@ -27,7 +27,7 @@ test('animated GPU filaments send actual traveling luminous waves along tube UV'
   assert.match(field,/function livingFilament\(/);
   assert.match(field,/new THREE\.ShaderMaterial\(/);
   assert.match(field,/vCableUv = uv;/);
-  assert.match(field,/float along = vCableUv\.x \* 16\.0 - uTime/);
+  assert.match(field,/float along = vCableUv\.x \* 16\.0 - uTravel/);
   assert.match(field,/float train = pow\(carrier, 9\.0\)/);
   assert.match(field,/float tremor = sin\(uv\.x \* 109\.0/);
   assert.match(field,/uniforms\.uTime\.value=time/);
@@ -40,9 +40,12 @@ test('animated GPU filaments send actual traveling luminous waves along tube UV'
 });
 
 test('particle positions also advance with elapsed seconds independently of scroll',()=>{
-  assert.match(field,/conduitLivePhase\(T,time,scrollKick\)/);
-  assert.match(field,/\+time\*\(\.20\+\.16\*scrollKick\)/);
+  assert.match(field,/conduitLivePhase\(T,time,0\)\+scrollDistance/);
+  assert.match(field,/pulseDistance\+=step\*\(\.20\+\.16\*scrollKick\)/);
   assert.match(field,/time\+=step;/);
+  assert.match(field,/beamTravel\+=step\*\(1\.30\+\.85\*scrollKick\)/);
+  assert.match(field,/scrollDistance\+=step\*\.12\*scrollKick/);
+  assert.match(field,/core\.uniforms\.uTravel\.value=beamTravel/);
   assert.match(field,/placeParticles\(\);/);
   assert.match(field,/particleAccumulator>=1\/30/);
   assert.match(field,/scrollKick=Math\.max\(0,scrollKick-step\*1\.9\)/);
