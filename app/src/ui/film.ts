@@ -17,7 +17,7 @@ import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experi
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
 import { heroFrameAt, heroPanelFloatAt, letteringPose } from '../experience/hero-editorial.ts';
-import { SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt } from '../experience/service-gallery.ts';
+import { SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt, serviceFrameOpacity } from '../experience/service-gallery.ts';
 import type { MiniatureController, MiniatureKind } from '../scene/service-miniatures.ts';
 import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
@@ -129,7 +129,6 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     serviceCinema.style.setProperty('--service-progress',active?s.progress.toFixed(4):'0');
     serviceProgress.style.transform=`scaleX(${active?s.progress.toFixed(4):0})`;
     serviceCount.textContent=active?`${String(s.index+1).padStart(2,'0')} / 08`:'01 / 08';
-    const index=active?s.progress*SERVICE_FRAMES.length:-99;
     if(active){
       ensureMiniature();
       if(miniatureIndex!==s.index){
@@ -144,22 +143,21 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       }
     } else miniature?.setVisible(false);
     for(let i=0;i<serviceCards.length;i++){
-      const delta=index-i;
       const card=serviceCards[i];
-      // Entra de baixo, respira no centro e sai para cima conforme o scroll.
-      const inAmt=opts.reducedMotion?(delta>=0?1:0):ramp(delta,-.19,.18);
-      const outAmt=opts.reducedMotion?(delta<1?1:0):1-ramp(delta,.76,1.12);
-      const opacity=active?inAmt*outAmt:0;
+      // Only one photograph can be on-screen. The outgoing image fades fully
+      // into the original live 3D world before the next arrives on the other side.
+      const opacity=active?serviceFrameOpacity(s,i):0;
+      const current=active&&s.index===i;
+      card.style.visibility=current?'visible':'hidden';
       card.style.opacity=opacity.toFixed(3);
-      // Alternating photographic reveals are floating over the existing WebGL
-      // environment. Their gentle Z/parallax timing is independent of time FPS.
-      const y=opts.reducedMotion?0:delta<.12?15*(1-inAmt):-16*(1-outAmt);
-      const drift=opts.reducedMotion?0:((i%2===0?1:-1)*2.0*Math.sin(Math.PI*Math.max(0,Math.min(1,delta))));
-      const scale=opts.reducedMotion?1:.94+.06*Math.min(inAmt,outAmt);
+      const inAmt=s.enter;
+      const outAmt=s.leave;
+      const y=opts.reducedMotion?0:((1-inAmt)*11-(1-outAmt)*11);
+      const drift=opts.reducedMotion?0:(i%2===0?1:-1)*1.4*Math.sin(Math.PI*s.panelPosition);
+      const scale=opts.reducedMotion?1:.955+.045*Math.min(inAmt,outAmt);
       card.style.transform=`translate3d(${drift.toFixed(2)}vw,${y.toFixed(2)}svh,0) scale(${scale.toFixed(4)})`;
       card.setAttribute('aria-hidden',String(opacity<.3));
-      // Gallery card is decorative; only its miniature accepts direct manipulation.
-      card.style.pointerEvents='none'; // only the transparent miniature allows gestures
+      card.style.pointerEvents='none';
     }
   }
   const heroCopy = $('[data-hero-copy]');
