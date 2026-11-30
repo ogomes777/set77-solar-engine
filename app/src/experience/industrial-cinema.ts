@@ -28,3 +28,11 @@ export function cinemaBlendAt(T:number,reduced=false){
   const insert=entry*(1-exit),room=insert*roomIn*(1-roomOut);
   return {world:1-insert,room,light:insert-room};
 }
+
+// V5 retains its spatial choreography; only the second insert changes character.
+export function cinemaOpticsAt(T:number) {
+  const p=clamp(T-1), analytics=p>=.75;
+  return {analytics, progress:analytics?clamp((p-.77)/.23):clamp((p-.505)/.195)};
+}
+export const CINEMA_OPTICAL_BUDGET={high:{ribbons:8,segments:108,target:2560},low:{ribbons:6,segments:64,target:1280}} as const;
+export const CINEMA_V5_ORANGE=['#ff741b','#ff8d19','#ff9e39','#ff5c18','#249dff','#ffb45f','#ff7311','#36d9ff'] as const;

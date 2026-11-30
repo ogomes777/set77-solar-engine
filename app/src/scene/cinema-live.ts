@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { industrialCinemaAt, cinemaBlendAt } from '../experience/industrial-cinema.ts';
+import { industrialCinemaAt, cinemaBlendAt, cinemaOpticsAt, CINEMA_OPTICAL_BUDGET, CINEMA_V5_ORANGE } from '../experience/industrial-cinema.ts';
 
 /** Dedicated 3D inserts use the same WebGL renderer as the territory. */
 export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
@@ -75,28 +75,70 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     tex.needsUpdate=true;
   }
   paintDashboard();
-  // Multi-layer volumetric-looking light filaments: perspective tubes, emissive cores and soft additive shells.
-  const ribbonRoot=new THREE.Group();light.add(ribbonRoot);
+  // Preserve the V5 three-dimensional curves, but keep the emitter and optical halo separate.
+  // No canvas upload, per-frame geometry rebuild, postprocessing blur or full-screen flare.
+  const ribbonRoot=new THREE.Group(), dataRoot=new THREE.Group();light.add(ribbonRoot,dataRoot);
+  const budget=CINEMA_OPTICAL_BUDGET[quality];
   const uniforms:Array<{time:{value:number};phase:{value:number}}>= [];
-  const segments=quality==='high'?144:72;
-  const palette=['#ffc42b','#ff8d19','#ffeb78','#ffb52c','#249dff','#fff4c4','#ff7311','#ffdf49','#36d9ff','#ffb119','#ffdf8a'];
-  for(let i=0;i<(quality==='high'?11:9);i++){
-    const color=new THREE.Color(palette[i]);
+  const makeRibbon=(root:THREE.Group,points:THREE.Vector3[],color:string,analytics:boolean,index:number)=>{
+    const curve=new THREE.CatmullRomCurve3(points), tint=new THREE.Color(color);
+    // V5's fourth, very broad shell was the principal source of milky, overlapping highlights.
+    const layers=analytics?[[.085,.96,1],[.19,.32,0],[.42,.065,0]]:[[.065,.98,1],[.14,.38,0],[.34,.095,0]];
+    for(const [radius,alpha,core] of layers){
+      const u={time:{value:0},phase:{value:0},tint:{value:tint},alpha:{value:alpha},core:{value:core},motion:{value:analytics?1:0},lane:{value:index}};
+      uniforms.push(u);
+      const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide,toneMapped:false,
+        vertexShader:`
+          uniform float time,motion,lane;
+          varying vec2 vUv;varying vec3 vN,vV;varying float vDepth;
+          void main(){
+            vUv=uv;vec3 pos=position;
+            // Small coherent spatial motion persists while the visitor stops scrolling.
+            float wave=uv.x*5.2-time*.9+lane*.49;
+            pos.y+=motion*(.23*sin(wave)+.09*sin(wave*1.7+time*.3));
+            pos.x+=motion*.14*cos(wave*.77);
+            vec4 p=modelViewMatrix*vec4(pos,1.);
+            vDepth=-p.z;vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);
+            gl_Position=projectionMatrix*p;
+          }`,
+        fragmentShader:`
+          uniform float time,phase,alpha,core,motion,lane;
+          uniform vec3 tint;varying vec2 vUv;varying vec3 vN,vV;varying float vDepth;
+          void main(){
+            float facing=max(0.,dot(normalize(vN),normalize(vV)));
+            float wave=.5+.5*sin(vUv.x*26.-time*(3.2+motion*1.4)+phase*9.+lane*.6);
+            float pulse=mix(.90+.10*wave,.78+.22*wave,motion);
+            // Preserve a saturated, sharply readable emitter. Only the halo softens near the lens.
+            float nearFade=smoothstep(.16,1.25,vDepth);
+            float profile=mix(pow(facing,2.2)*.78,.94+.06*facing,core);
+            float opacity=alpha*profile*pulse*mix(nearFade,smoothstep(.075,.25,vDepth),core);
+            vec3 col=mix(tint,vec3(1.,.91,.78),core*.26);
+            gl_FragColor=vec4(col,opacity);
+            #include <colorspace_fragment>
+          }`});
+      root.add(new THREE.Mesh(new THREE.TubeGeometry(curve,budget.segments,radius,quality==='high'?8:6,false),mat));
+    }
+  };
+  // Exact V5 path equations and camera flight, with a more restrained orange/cyan palette.
+  for(let i=0;i<budget.ribbons;i++){
     const points:THREE.Vector3[]=[];
     const lane=(i%3-1)*.22,angle=i*2.399;
     for(let j=0;j<=20;j++){const t=j/20,z=-36+t*59;
       const x=Math.sin(t*5.4+angle)*((1-t)*5+1.6)+lane+t*lane*4;
       const y=Math.cos(t*4.8+angle*.7)*((1-t)*2.8+1.1)+Math.sin(t*8+angle)*.25;
       points.push(new THREE.Vector3(x,y,z));}
-    const curve=new THREE.CatmullRomCurve3(points);
-    for(const [radius,alpha,core] of [[.045,.99,1],[.14,.52,0],[.37,.22,0],[.78,.075,0]] as const){
-      const u={time:{value:0},phase:{value:0},tint:{value:color},alpha:{value:alpha},core:{value:core}};uniforms.push(u);
-      const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide,toneMapped:false,
-        vertexShader:'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){vUv=uv;vec4 p=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
-        fragmentShader:'uniform float time,phase,alpha,core; uniform vec3 tint; varying vec2 vUv; varying vec3 vN,vV; void main(){float facing=pow(max(0.0,dot(normalize(vN),normalize(vV))),2.1);float pulse=.77+.23*sin(vUv.x*39.0-time*5.0+phase*18.0);float a=alpha*(.40+.60*facing)*pulse;vec3 col=mix(tint,vec3(1.0,.99,.92),core*.72);gl_FragColor=vec4(col,a);}'});
-      ribbonRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,quality==='high'?8:5,false),mat));
-    }
+    // On low quality keep both cyan paths, not just the warm subset.
+    const color=CINEMA_V5_ORANGE[i===5&&quality==='low'?7:i];
+    makeRibbon(ribbonRoot,points,color,false,i);
   }
+  const dataPalette=['#ffb34c','#ff8a27','#ffde8c','#249dff','#65dcff','#ffc66d'];
+  for(let i=0;i<(quality==='high'?6:4);i++){
+    const d=(i-2.5)*.34;
+    const points=[[-19,-8+d,-4],[-10,-5+d,-8],[-5,-3+d,-13],[.5,-3+d,-17],[6,-1+d,-20],[11,4+d,-24],[18,8+d,-29]]
+      .map(p=>new THREE.Vector3(p[0],p[1],p[2]));
+    makeRibbon(dataRoot,points,dataPalette[quality==='low'&&i===3?4:i],true,i);
+  }
+  dataRoot.visible=false;
   let T=0;let state=industrialCinemaAt(T,reduced);
   function setProgress(t:number){if(t===T)return false;T=t;state=industrialCinemaAt(t,reduced);return true;}
   function tick(dt:number){elapsed+=dt;if(state.room>.04&&elapsed-lastDraw>.083){lastDraw=elapsed;paintDashboard();}for(const u of uniforms){u.time.value=elapsed;u.phase.value=state.progress;}}
@@ -104,17 +146,23 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   const targetA=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const targetB=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const composite=new THREE.Scene(),ortho=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  const mixUniforms={a:{value:targetA.texture},b:{value:targetB.texture},amount:{value:0},gold:{value:0}};
+  const mixUniforms={a:{value:targetA.texture},b:{value:targetB.texture},amount:{value:0},lightSide:{value:0}};
   const mixMat=new THREE.ShaderMaterial({uniforms:mixUniforms,depthTest:false,depthWrite:false,toneMapped:false,
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`uniform sampler2D a,b;uniform float amount,gold;varying vec2 vUv;
+    fragmentShader:`uniform sampler2D a,b;uniform float amount,lightSide;varying vec2 vUv;
       void main(){
-        vec2 p=vUv-.5;
+        vec3 A=texture2D(a,vUv).rgb,B=texture2D(b,vUv).rgb;
         float k=smoothstep(0.,1.,amount);
-        vec3 c=mix(texture2D(a,vUv).rgb,texture2D(b,vUv).rgb,k);
-        float sweep=exp(-pow((p.x+p.y*.42-(k-.5)*1.6)*4.,2.));
-        float envelope=sin(k*3.14159265);
-        c+=vec3(1.,.52,.10)*sweep*envelope*gold*.28;
+        vec3 c=mix(A,B,k);
+        // Transition follows local light, not a full-screen artificial wash.
+        if(abs(lightSide)>.5){
+          vec3 beam=lightSide>0.?B:A,other=lightSide>0.?A:B;
+          float w=lightSide>0.?k:1.-k;
+          float peak=max(beam.r,max(beam.g,beam.b));
+          float highlight=smoothstep(.16,.82,peak);
+          float resolved=clamp(w+.18*sin(w*3.14159265)*highlight,0.,1.);
+          c=mix(other,beam,resolved);
+        }
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`});
@@ -126,34 +174,45 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     cam.lookAt(0,3.25,-12);renderer.render(room,cam);
   }
   function renderLight(renderer:THREE.WebGLRenderer){
-    const p=state.progress,second=p>.75;
-    const q=THREE.MathUtils.clamp(second?(p-.77)/.23:(p-.505)/.195,0,1);
-    cam.position.set(.25*Math.sin(q*3),.25*Math.cos(q*4),15-36*q);
-    cam.lookAt(second?1.7:0,second?-.65:0,cam.position.z-9);
-    ribbonRoot.rotation.z=second?.38+q*.45:Math.sin(q*2)*.2;
+    const {analytics:second,progress:q}=cinemaOpticsAt(T);
+    ribbonRoot.visible=!second;dataRoot.visible=second;
+    if(second){
+      // A more animated background behind the data, independent of scroll velocity.
+      cam.position.set(-.45+q*1.4+.16*Math.sin(elapsed*.57),.2+.16*Math.cos(elapsed*.7),12-q*3);
+      cam.lookAt(1.3,-.4,-17);
+      dataRoot.rotation.z=.045*Math.sin(elapsed*.63);
+      dataRoot.position.y=.24*Math.sin(elapsed*.72);
+    }else{
+      cam.position.set(.25*Math.sin(q*3),.25*Math.cos(q*4),15-36*q);
+      cam.lookAt(0,0,cam.position.z-9);
+      ribbonRoot.rotation.z=Math.sin(q*2)*.2;
+    }
     renderer.render(light,cam);
   }
   function render(renderer:THREE.WebGLRenderer,aspect:number,drawWorld:()=>void){
     const w=cinemaBlendAt(T,reduced);if(w.world>=.99999)return false;
     cam.aspect=aspect;cam.fov=aspect<.9?65:48;cam.updateProjectionMatrix();
-    const layers=[{weight:w.world,draw:drawWorld},{weight:w.room,draw:()=>renderRoom(renderer)},{weight:w.light,draw:()=>renderLight(renderer)}].filter(x=>x.weight>.00001);
-    if(layers.length===1){layers[0].draw();return true;}
+    const layers=[{kind:'world',weight:w.world,draw:drawWorld},{kind:'room',weight:w.room,draw:()=>renderRoom(renderer)},{kind:'light',weight:w.light,draw:()=>renderLight(renderer)}].filter(x=>x.weight>.00001);
+    // Render the light layer through the same color pipeline even when it is the only shot.
+    // This avoids a visible gamma/brightness jump at the first and last transition frames.
+    if(layers.length===1&&layers[0].kind!=='light'){layers[0].draw();return true;}
     renderer.getDrawingBufferSize(size);
-    const limit=quality==='high'?2560:1280,ratio=Math.min(1,limit/Math.max(size.x,size.y));
+    const limit=budget.target,ratio=Math.min(1,limit/Math.max(size.x,size.y));
     const width=Math.max(1,Math.round(size.x*ratio)),height=Math.max(1,Math.round(size.y*ratio));
     if(targetA.width!==width||targetA.height!==height){targetA.setSize(width,height);targetB.setSize(width,height);}
     // The timeline guarantees no three-way transition: world/light or light/room.
     const previous=renderer.getRenderTarget();
     try{
       renderer.setRenderTarget(targetA);renderer.clear();layers[0].draw();
-      renderer.setRenderTarget(targetB);renderer.clear();layers[1].draw();
+      if(layers.length===2){renderer.setRenderTarget(targetB);renderer.clear();layers[1].draw();}
       renderer.setRenderTarget(previous);
-      mixUniforms.amount.value=layers[1].weight/(layers[0].weight+layers[1].weight);
-      mixUniforms.gold.value=1;
+      mixUniforms.b.value=layers.length===2?targetB.texture:targetA.texture;
+      mixUniforms.amount.value=layers.length===2?layers[1].weight/(layers[0].weight+layers[1].weight):0;
+      mixUniforms.lightSide.value=layers.length===2?(layers[1].kind==='light'?1:layers[0].kind==='light'?-1:0):0;
       renderer.render(composite,ortho);
     }finally{renderer.setRenderTarget(previous);}
     return true;
   }
-  return {setProgress,tick,render,get active(){return !reduced&&cinemaBlendAt(T).world<.99999},dispose(){targetA.dispose();targetB.dispose();quad.geometry.dispose();mixMat.dispose();tex.dispose();}};
+  return {setProgress,tick,render,get active(){return !reduced&&cinemaBlendAt(T).world<.99999},dispose(){targetA.dispose();targetB.dispose();quad.geometry.dispose();mixMat.dispose();tex.dispose();for(const root of [ribbonRoot,dataRoot])root.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(o.material as THREE.Material).dispose();}});}};
 
 }
