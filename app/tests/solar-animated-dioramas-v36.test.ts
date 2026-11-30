@@ -56,7 +56,7 @@ test('floating gallery swaps sides and heights, without creating a dark chapter'
  assert.match(css,/\.service-frame:nth-child\(2n\)/);
  assert.match(css,/\.service-frame:nth-child\(4n \+ 4\)/);
  assert.match(css,/\.service-frame-photo \{/);
- assert.match(css,/object-fit: contain/);
+ assert.match(css,/object-fit: cover/);
  assert.equal(galleryBackgroundTime(6.60),6.60);
  assert.ok(serviceGalleryAt(6.60).active);
  assert.match(film,/rig\.sample\(sceneT, stage\.aspect, pose\)/);
