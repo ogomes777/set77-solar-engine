@@ -279,7 +279,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const enabled=!inspecting&&f.mode==='film'&&!liteMode&&world.dataset.state==='live'&&!opts.reducedMotion;
     html.dataset.industrialCinema=String(enabled&&ci.active);
     html.dataset.cinemaAnalytics=String(enabled&&ci.analytics>.01);
-    const flash=enabled?Math.max(ci.tunnel,ci.dataTunnel):0;
+    const flash=enabled?ci.tunnel:0;
     cinemaFlash.style.opacity=flash.toFixed(3);
     cinemaFlash.style.setProperty('--flight',String(ci.progress));
     cinemaFlash.dataset.second=String(ci.progress>=.77);
@@ -372,15 +372,15 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const ci=industrialCinemaAt(sceneT,opts.reducedMotion);
     if(ci.camera>0){
       const portrait=stage.aspect<.9, p=ci.progress, k=ci.camera;
-      // Same exterior composition through amber, cutaway and blue. Only then travel through the opening.
+      // Keep advancing the camera through the cutaway, before the interior push.
       const entry=Math.max(0,Math.min(1,(p-.40)/.15)), t=entry*entry*(3-2*entry);
-      const x=(portrait?72:79)*(1-t)+(-13)*t;
-      const y=(portrait?48:36)*(1-t)+3.3*t;
-      const z=(portrait?112:83)*(1-t)+(-5)*t;
+      const x=((portrait?72:79)-35*p)*(1-t)+(-13)*t;
+      const y=((portrait?48:36)-14*p)*(1-t)+3.3*t;
+      const z=((portrait?112:83)-52*p)*(1-t)+(-5)*t;
       const exit=Math.max(0,Math.min(1,(p-.92)/.08));
       const k2=k*(1-exit*exit);
       pose.eye.x+=(x-pose.eye.x)*k2;pose.eye.y+=(y-pose.eye.y)*k2;pose.eye.z+=(z-pose.eye.z)*k2;
-      pose.target.x+=((-6+20*t)-pose.target.x)*k2;
+      pose.target.x+=((-6+10*p+20*t)-pose.target.x)*k2;
       pose.target.y+=((4.7-2.5*t)-pose.target.y)*k2;
       pose.target.z+=((-8)-pose.target.z)*k2;
       pose.lens+=((portrait?26:34)-pose.lens)*k2;
