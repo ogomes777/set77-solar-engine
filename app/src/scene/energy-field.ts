@@ -34,6 +34,7 @@ function livingFilament(color: string, lane: number, aura: boolean) {
       uOpacity: { value: 0 },
       uTime: { value: 0 },
       uBoost: { value: 0 },
+      uTravel: { value: 0 },
       uLane: { value: lane },
     },
     vertexShader: `
@@ -54,11 +55,12 @@ function livingFilament(color: string, lane: number, aura: boolean) {
       uniform float uOpacity;
       uniform float uTime;
       uniform float uBoost;
+      uniform float uTravel;
       uniform float uLane;
       varying vec2 vCableUv;
       void main() {
-        // The wave front travels toward the city even if scroll T is fixed.
-        float along = vCableUv.x * 16.0 - uTime * (1.30 + 0.85 * uBoost) + uLane * 0.23;
+        // Accumulated phase is continuous as the scroll boost decays.
+        float along = vCableUv.x * 16.0 - uTravel + uLane * 0.23;
         float carrier = 0.5 + 0.5 * sin(along * 6.2831853);
         float train = pow(carrier, 9.0);
         float echo = pow(0.5 + 0.5 * sin(along * 6.2831853 - 1.25), 5.0);
@@ -135,10 +137,11 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
   const dynamicLight=new THREE.PointLight('#9cddff',0,37,2);
   dynamicLight.castShadow=false;group.add(dynamicLight);
   let T=0,strength=0,time=0,scrollKick=0,particleAccumulator=0;
+  let scrollDistance=0,pulseDistance=0,beamTravel=0;
   const placeParticles=()=>{
     for(let i=0;i<particleCount;i++){
       // Relógio + scroll. Mesmo com T constante, o campo percorre o fio.
-      const u=fract(i/particleCount+conduitLivePhase(T,time,scrollKick)+rnd(i+5)*.12);
+      const u=fract(i/particleCount+conduitLivePhase(T,time,0)+scrollDistance+rnd(i+5)*.12);
       const p=pos(u,i%lanes);p.y+=Math.sin(u*72+i*2.1)*.75;p.z+=Math.cos(u*58+i*1.6)*.75;
       dummy.position.copy(p);
       const s=.45+rnd(i+31)*1.9;
@@ -146,7 +149,7 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
       particles.setMatrixAt(i,dummy.matrix);
     }particles.instanceMatrix.needsUpdate=true;
     for(let i=0;i<pulseCount;i++){
-      const u=fract(i/pulseCount+(T-4.17)*2.7+time*(.20+.16*scrollKick));
+      const u=fract(i/pulseCount+(T-4.17)*2.7+pulseDistance);
       dummy.position.copy(pos(u,i%lanes));
       const s=.65+1.8*Math.sin(Math.PI*u);
       dummy.scale.setScalar(s);dummy.updateMatrix();pulses.setMatrixAt(i,dummy.matrix);
@@ -159,6 +162,8 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
       core.uniforms.uOpacity.value=strength*(.49+(i%4)*.058)*breath;
       core.uniforms.uTime.value=time;
       aura.uniforms.uTime.value=time;
+      core.uniforms.uTravel.value=beamTravel;
+      aura.uniforms.uTravel.value=beamTravel;
       core.uniforms.uBoost.value=scrollKick;
       aura.uniforms.uBoost.value=scrollKick;
     });
@@ -197,6 +202,10 @@ export function createEnergyField(quality:Quality,reducedMotion:boolean,route:Wi
       if(strength<=.002||reducedMotion)return;
       const step=Math.min(.05,Math.max(0,dt));
       time+=step;
+      // Integrated distances never decrease, even as cursor/scroll boost fades.
+      scrollDistance+=step*.12*scrollKick;
+      pulseDistance+=step*(.20+.16*scrollKick);
+      beamTravel+=step*(1.30+.85*scrollKick);
       scrollKick=Math.max(0,scrollKick-step*1.9);
       // GPU strands animate every frame; on low-tier devices instance buffer
       // updates are limited to ~30fps, preserving fluid beam motion.
