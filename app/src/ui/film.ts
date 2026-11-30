@@ -413,8 +413,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     b.title = `Explorar ${beacon.label}`;
     const emblem = document.createElement('span'); emblem.className = 'beacon-emblem'; emblem.innerHTML = bulbSvg(beacon.id);
     const tip = document.createElement('span'); tip.className = 'beacon-label'; tip.textContent = beacon.label;
-    const direction = document.createElement('span'); direction.className = 'beacon-direction'; direction.setAttribute('aria-hidden','true');
-    b.append(emblem, direction, tip);
+    b.append(emblem, tip);
     b.addEventListener('click', (event) => {
       event.preventDefault(); event.stopPropagation();
       lastEnter = b;
@@ -430,12 +429,17 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     for (const beacon of LIGHT_BEACONS) {
       const button = beaconButtons.get(beacon.id)!;
       const p = layout.find(v => v.id === beacon.id);
-      button.hidden = !p; button.tabIndex = p ? 0 : -1;
+      const hidden = !p;
+      if (button.hidden !== hidden) { button.hidden = hidden; button.tabIndex = hidden ? -1 : 0; }
       if (p) {
-        button.dataset.edge = String(p.edge);
-        button.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
-        button.style.setProperty('--direction',p.angle+'rad');
-        button.style.setProperty('--distance-scale',p.edge?'0.76':String(Math.max(.9,Math.min(1.15,1.18-p.distance/850))));
+        const transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+        if (button.style.transform !== transform) button.style.transform = transform;
+        const opacity = p.opacity.toFixed(2), scale = Math.max(.72,Math.min(1.15,1.18-p.distance/850)).toFixed(2);
+        if (button.style.getPropertyValue('--beacon-opacity') !== opacity) button.style.setProperty('--beacon-opacity',opacity);
+        if (button.style.getPropertyValue('--distance-scale') !== scale) button.style.setProperty('--distance-scale',scale);
+        const clickable = p.opacity >= .18;
+        button.tabIndex = clickable ? 0 : -1;
+        button.disabled = !clickable;
       }
     }
   }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIGHT_BEACONS, discoveredThrough, layoutBeacons } from '../src/scene/light-beacons.ts';
+import { LIGHT_BEACONS, discoveredThrough, layoutBeacons, beaconOpacity, beaconRange } from '../src/scene/light-beacons.ts';
 import { HOTSPOTS } from '../src/scene/hotspots.ts';
 import { ZONES } from '../src/experience/territory-plan.ts';
 
@@ -31,12 +31,26 @@ test('revelação permanente e todos os marcadores têm espaço até o fim do fi
   assert.ok(LIGHT_BEACONS.every(b=>b.to===8 && b.from<=max));
   assert.equal(LIGHT_BEACONS.find(b=>b.id==='futebol')?.projectAnchor,'estadio_campo');
 });
-test('dez lâmpadas sobrepostas ou fora da câmera nunca são descartadas em desktop/mobile',()=>{
+test('distância e enquadramento ocultam apenas a apresentação, nunca a descoberta',()=>{
   for(const [w,h] of [[1440,900],[390,844],[320,568]]){
-    const points=LIGHT_BEACONS.map((b,i)=>({id:b.id,x:i%2?10000:-10000,y:h/2,visible:false,distance:100+i}));
-    const p=layoutBeacons(points,w,h);
-    assert.equal(p.length,10); assert.equal(new Set(p.map(x=>x.id)).size,10);
-    assert.equal(new Set(p.map(x=>x.x+','+x.y)).size,10);
-    assert.ok(p.every(x=>x.edge&&x.x>=0&&x.x<=w&&x.y>=0&&x.y<=h));
+    const point={id:'mansao',x:w/2,y:h/2,visible:true,distance:100};
+    assert.equal(layoutBeacons([point],w,h).length,1);
+    assert.equal(layoutBeacons([{...point,distance:450}],w,h).length,0);
+    assert.equal(layoutBeacons([{...point,visible:false}],w,h).length,0);
+    assert.equal(layoutBeacons([{...point,x:-100}],w,h).length,0);
+    assert.equal(layoutBeacons([point],w,h)[0].opacity,1,'retorno reexibe o mesmo marcador');
   }
+  for(const b of LIGHT_BEACONS){
+    const [near,far]=beaconRange(b.id);
+    assert.equal(beaconOpacity(b.id,near),1);
+    assert.ok(Math.abs(beaconOpacity(b.id,(near+far)/2)-.5)<1e-6);
+    assert.equal(beaconOpacity(b.id,far),0);
+  }
+});
+test('dois equipamentos próximos mantêm alvos distintos sem marcadores na borda',()=>{
+  const points=[{id:'posto',x:180,y:300,visible:true,distance:80},{id:'recarga_posto',x:182,y:301,visible:true,distance:85}];
+  const p=layoutBeacons(points,390,844);
+  assert.equal(p.length,2);
+  assert.ok(Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)>=42);
+  assert.ok(Math.hypot(p[1].x-182,p[1].y-301)<65);
 });
