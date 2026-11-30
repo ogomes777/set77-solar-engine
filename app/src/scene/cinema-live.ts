@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { industrialCinemaAt, cinemaBlendAt } from '../experience/industrial-cinema.ts';
+import { paintOptics } from './optical-field.ts';
 
 /** Dedicated 3D inserts use the same WebGL renderer as the territory. */
 export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
@@ -75,31 +76,19 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     tex.needsUpdate=true;
   }
   paintDashboard();
-  // Multi-layer volumetric-looking light filaments: perspective tubes, emissive cores and soft additive shells.
-  const ribbonRoot=new THREE.Group();light.add(ribbonRoot);
-  const uniforms:Array<{time:{value:number};phase:{value:number}}>= [];
-  const segments=quality==='high'?144:72;
-  const palette=['#ffc42b','#ff8d19','#ffeb78','#ffb52c','#249dff','#fff4c4','#ff7311','#ffdf49','#36d9ff','#ffb119','#ffdf8a'];
-  for(let i=0;i<(quality==='high'?11:9);i++){
-    const color=new THREE.Color(palette[i]);
-    const points:THREE.Vector3[]=[];
-    const lane=(i%3-1)*.22,angle=i*2.399;
-    for(let j=0;j<=20;j++){const t=j/20,z=-36+t*59;
-      const x=Math.sin(t*5.4+angle)*((1-t)*5+1.6)+lane+t*lane*4;
-      const y=Math.cos(t*4.8+angle*.7)*((1-t)*2.8+1.1)+Math.sin(t*8+angle)*.25;
-      points.push(new THREE.Vector3(x,y,z));}
-    const curve=new THREE.CatmullRomCurve3(points);
-    for(const [radius,alpha,core] of [[.045,.99,1],[.14,.52,0],[.37,.22,0],[.78,.075,0]] as const){
-      const u={time:{value:0},phase:{value:0},tint:{value:color},alpha:{value:alpha},core:{value:core}};uniforms.push(u);
-      const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide,toneMapped:false,
-        vertexShader:'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){vUv=uv;vec4 p=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
-        fragmentShader:'uniform float time,phase,alpha,core; uniform vec3 tint; varying vec2 vUv; varying vec3 vN,vV; void main(){float facing=pow(max(0.0,dot(normalize(vN),normalize(vV))),2.1);float pulse=.77+.23*sin(vUv.x*39.0-time*5.0+phase*18.0);float a=alpha*(.40+.60*facing)*pulse;vec3 col=mix(tint,vec3(1.0,.99,.92),core*.72);gl_FragColor=vec4(col,a);}'});
-      ribbonRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,quality==='high'?8:5,false),mat));
-    }
-  }
+  // The optical insert is authored and rendered as an independent live layer.
+  // Only its image is sampled by the existing GPU scene compositor.
+  const optics=document.createElement('canvas'); optics.width=1;optics.height=1;
+  const opticsCtx=optics.getContext('2d',{alpha:false})!;
+  const opticsTex=new THREE.CanvasTexture(optics);opticsTex.colorSpace=THREE.SRGBColorSpace;
+  opticsTex.generateMipmaps=false;opticsTex.minFilter=THREE.LinearFilter;
+  const opticsMat=new THREE.MeshBasicMaterial({map:opticsTex,toneMapped:false,depthTest:false,depthWrite:false});
+  const opticsQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),opticsMat);opticsQuad.frustumCulled=false;light.add(opticsQuad);
+  const opticsCamera=new THREE.OrthographicCamera(-1,1,1,-1,.01,10);opticsCamera.position.z=1;
+  let lastOpticsTime=-1,lastOpticsProgress=-1,lastOpticsKind='',lastWidth=0,lastHeight=0;
   let T=0;let state=industrialCinemaAt(T,reduced);
   function setProgress(t:number){if(t===T)return false;T=t;state=industrialCinemaAt(t,reduced);return true;}
-  function tick(dt:number){elapsed+=dt;if(state.room>.04&&elapsed-lastDraw>.083){lastDraw=elapsed;paintDashboard();}for(const u of uniforms){u.time.value=elapsed;u.phase.value=state.progress;}}
+  function tick(dt:number){elapsed+=dt;if(state.room>.04&&elapsed-lastDraw>.083){lastDraw=elapsed;paintDashboard();}}
   // Blend adjacent real 3D renders in a single compositor. No stills or CSS scene substitutes.
   const targetA=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const targetB=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
@@ -126,12 +115,18 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     cam.lookAt(0,3.25,-12);renderer.render(room,cam);
   }
   function renderLight(renderer:THREE.WebGLRenderer){
-    const p=state.progress,second=p>.75;
-    const q=THREE.MathUtils.clamp(second?(p-.77)/.23:(p-.505)/.195,0,1);
-    cam.position.set(.25*Math.sin(q*3),.25*Math.cos(q*4),15-36*q);
-    cam.lookAt(second?1.7:0,second?-.65:0,cam.position.z-9);
-    ribbonRoot.rotation.z=second?.38+q*.45:Math.sin(q*2)*.2;
-    renderer.render(light,cam);
+    const p=state.progress,second=p>.75,kind=second?'analytics':'convergence';
+    const q=THREE.MathUtils.clamp(second?(p-.775)/.225:(p-.505)/.195,0,1);
+    renderer.getDrawingBufferSize(size);
+    const limit=quality==='high'?1920:1024,scale=Math.min(1,limit/Math.max(1,size.x,size.y));
+    const w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
+    const resize=w!==lastWidth||h!==lastHeight;
+    if(resize){optics.width=w;optics.height=h;lastWidth=w;lastHeight=h;}
+    if(resize||kind!==lastOpticsKind||Math.abs(q-lastOpticsProgress)>.003||elapsed-lastOpticsTime>=1/30){
+      paintOptics(opticsCtx,w,h,kind,q,elapsed);opticsTex.needsUpdate=true;
+      lastOpticsTime=elapsed;lastOpticsProgress=q;lastOpticsKind=kind;
+    }
+    renderer.render(light,opticsCamera);
   }
   function render(renderer:THREE.WebGLRenderer,aspect:number,drawWorld:()=>void){
     const w=cinemaBlendAt(T,reduced);if(w.world>=.99999)return false;
@@ -149,11 +144,11 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
       renderer.setRenderTarget(targetB);renderer.clear();layers[1].draw();
       renderer.setRenderTarget(previous);
       mixUniforms.amount.value=layers[1].weight/(layers[0].weight+layers[1].weight);
-      mixUniforms.gold.value=1;
+      mixUniforms.gold.value=.28;
       renderer.render(composite,ortho);
     }finally{renderer.setRenderTarget(previous);}
     return true;
   }
-  return {setProgress,tick,render,get active(){return !reduced&&cinemaBlendAt(T).world<.99999},dispose(){targetA.dispose();targetB.dispose();quad.geometry.dispose();mixMat.dispose();tex.dispose();}};
+  return {setProgress,tick,render,get active(){return !reduced&&cinemaBlendAt(T).world<.99999},dispose(){targetA.dispose();targetB.dispose();quad.geometry.dispose();mixMat.dispose();tex.dispose();opticsQuad.geometry.dispose();opticsMat.dispose();opticsTex.dispose();}};
 
 }
