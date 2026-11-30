@@ -44,7 +44,7 @@ test('one-by-one vertical reveal scrubs reversibly and remains independent of ti
  const frame=serviceGalleryAt(6.6);
  assert.ok(frame.index>=0);
  assert.ok(frame.progress>0&&frame.progress<1);
- assert.ok(galleryBackgroundTime(6.6)<6.6-.1);
+ assert.equal(galleryBackgroundTime(6.6),6.6); // cenário 3D nunca congela
  assert.equal(galleryBackgroundTime(6.15),6.15);
  assert.equal(galleryBackgroundTime(7.02),7.02);
 });
