@@ -13,13 +13,14 @@ import { ACTS, flowAt, hourAt, modulesFollowStateAt, ramp, veilAt } from '../exp
 import { createFilmDirector, type FilmFrame } from '../experience/film-director.ts';
 import { explodeAt, LAYERS } from '../experience/exploded.ts';
 import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
+import { LIGHT_BEACONS } from '../scene/light-beacons.ts';
 import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
 import { heroFrameAt, heroPanelFloatAt, letteringPose } from '../experience/hero-editorial.ts';
 import { SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt, serviceFrameOpacity } from '../experience/service-gallery.ts';
 import type { MiniatureController, MiniatureKind } from '../scene/service-miniatures.ts';
-import type { Stage, ProjectedHotspot } from '../scene/stage.ts';
+import type { Stage, ProjectedHotspot, ProjectedBeacon } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
@@ -379,6 +380,51 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     img.decode().catch(() => {}).finally(() => { posterSrc.srcset = nextP; posterImg.src = next; posterImg.style.opacity = '1'; });
   }
 
+
+  // Lâmpadas de descoberta: presas a âncoras WebGL existentes, clicáveis no filme.
+  const beaconLayer = document.createElement('div');
+  beaconLayer.className = 'light-beacons';
+  beaconLayer.setAttribute('role', 'group');
+  beaconLayer.setAttribute('aria-label', 'Locais com sistemas solares interativos');
+  hsLayer.insertAdjacentElement('afterend', beaconLayer);
+  const beaconButtons = new Map<string, HTMLButtonElement>();
+  const bulbSvg = '<svg viewBox="0 0 40 44" focusable="false" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 2v4M5.8 8l3 3M34.2 8l-3 3M1.5 22h4M34.5 22h4M8 35l3-3M32 35l-3-3"/></g><path d="M20 10c-7.2 0-12 5.1-12 11.7 0 4.7 2.8 7.1 5.6 10.4l1.2 3.8h10.4l1.2-3.8C29.2 28.8 32 26.4 32 21.7 32 15.1 27.2 10 20 10Z" fill="#ffda4b" stroke="#fff5b5" stroke-width="1.4"/><path d="M15.8 37.2h8.4M16.7 40.3h6.6" stroke="#ffe17a" stroke-width="3" stroke-linecap="round"/><path d="M14 21c.3-3.2 2.1-5.4 5.1-5.8" fill="none" stroke="#fffce3" stroke-width="2.7" stroke-linecap="round"/></svg>';
+  for (const beacon of LIGHT_BEACONS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'light-beacon'; b.hidden = true; b.tabIndex = -1;
+    b.dataset.beacon = beacon.id;
+    b.setAttribute('aria-label', `Explorar: ${beacon.label}`);
+    b.title = `Explorar ${beacon.label}`;
+    const emblem = document.createElement('span'); emblem.className = 'beacon-emblem'; emblem.innerHTML = bulbSvg;
+    const tip = document.createElement('span'); tip.className = 'beacon-label'; tip.textContent = beacon.label;
+    b.append(emblem, tip);
+    b.addEventListener('click', (event) => {
+      event.preventDefault(); event.stopPropagation();
+      lastEnter = b;
+      void enterInspect(beacon.focus, beacon.zone);
+    });
+    beaconLayer.append(b); beaconButtons.set(beacon.id, b);
+  }
+  function onBeaconProject(list: ProjectedBeacon[]) {
+    const t = director.frame.ts;
+    const candidates = LIGHT_BEACONS.flatMap((b) => {
+      const p = list.find((v) => v.id === b.id);
+      return !inspecting && !liteMode && p?.visible && t >= b.from && t <= b.to ? [{ b, p }] : [];
+    });
+    const occupied: Array<{ x: number; y: number }> = [];
+    for (const b of LIGHT_BEACONS) {
+      const button = beaconButtons.get(b.id)!;
+      const hit = candidates.find((c) => c.b.id === b.id);
+      const show = !!hit && !occupied.some((p) => Math.hypot(p.x - hit.p.x, p.y - hit.p.y) < 60);
+      button.hidden = !show; button.tabIndex = show ? 0 : -1;
+      if (show && hit) {
+        occupied.push({ x: hit.p.x, y: hit.p.y });
+        button.style.transform = `translate3d(${hit.p.x.toFixed(1)}px, ${hit.p.y.toFixed(1)}px, 0)`;
+        button.style.setProperty('--distance-scale', String(Math.max(0.84, Math.min(1.12, 1.17 - hit.p.distance / 780)).toFixed(3)));
+      }
+    }
+  }
+
   // ───────── hotspots e componentes (modo explorar)
   const hsButtons = new Map<string, HTMLButtonElement>();
   for (const h of HOTSPOTS) {
@@ -477,6 +523,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   }
   function enterLite(reason: string) {
     liteMode = true; stage?.setActive(false); world.dataset.state = 'lite'; status.textContent = reason;
+    onBeaconProject([]);
     liteToggle.setAttribute('aria-pressed', 'true'); hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
     swapPoster(director.frame.act);
     if (inspecting) drawLite();
@@ -503,7 +550,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const target = z ?? (focusId ? hotspotById(focusId)?.zone : undefined) ?? zoneForT(director.frame.ts);
     if (inspecting) { if (target !== zone) { select(null); applyZone(target); stage?.setZone(target); stage?.setCityWave(1); if (liteMode) drawLite(); } if (focusId) select(focusId); return; }
     await ensureLoaded();
-    inspecting = true; director.pause();
+    inspecting = true; director.pause(); onBeaconProject([]);
     applyZone(target);
     html.dataset.mode = 'inspect'; panel.hidden = false;
     if (stage && !liteMode) { stage.setExplode(0); stage.setMode('inspect'); stage.setActive(true); stage.setCityPointer(null); stage.setCityWave(1); stage.setZone(target); }
@@ -579,7 +626,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
           rig = createCameraRig();
           stage = createStage({
             canvas, quality: (params.get('q') as 'high' | 'low') || detectQuality(), reducedMotion: opts.reducedMotion, hour: hourAt(director.frame.ts),
-            onProject, onHeroPanelProject: updatePanelHit, onPick: (id) => { if (inspecting) select(id); },
+            onProject, onBeaconProject, onHeroPanelProject: updatePanelHit, onPick: (id) => { if (inspecting) select(id); },
             onContextLost: () => enterLite('contexto WebGL perdido · imagens da mesma cena'),
             onFirstFrame: () => {
               world.dataset.state = 'live';
