@@ -11,7 +11,7 @@ import { buildSunCapture } from './sun-capture.ts';
 import { createHeroBacktype } from './hero-backtype.ts';
 import { createCinematicNetwork } from './cinematic-network.ts';
 import { HOTSPOTS, type PartKey } from './hotspots.ts';
-import { LIGHT_BEACONS } from './light-beacons.ts';
+import { LIGHT_BEACONS, beaconRange } from './light-beacons.ts';
 import { applyFilmOrbit, dragOrbit, resumeOrbit, type FilmOrbitOffset } from '../experience/film-orbit.ts';
 import { ZONES, type ZoneId } from '../experience/territory-plan.ts';
 import { lightAt, sunDirection } from './daylight.ts';
@@ -282,7 +282,6 @@ export function createStage(opts: StageOptions) {
 
   // ── projeção dos hotspots para HTML
   const tmp = new THREE.Vector3();
-  const beaconView = new THREE.Vector3();
   function project() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (opts.onProject) opts.onProject(HOTSPOTS.filter((hs) => hs.zone === zone && world.anchors[hs.id]).map((hs) => {
@@ -297,15 +296,10 @@ export function createStage(opts: StageOptions) {
       if (!a) return [];
       tmp.set(a.x, a.y + b.lift, a.z);
       const distance = tmp.distanceTo(camera.position);
-      beaconView.copy(tmp).applyMatrix4(camera.matrixWorldInverse);
-      const behind = beaconView.z >= -.01;
+      if (distance >= beaconRange(b.id)[1]) return [];
       tmp.project(camera);
-      const visible = !behind && tmp.z > -1 && tmp.z < 1 && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 1;
-      // Behind the camera, projection mirrors the direction; use the view-space vector instead.
-      if (behind || !Number.isFinite(tmp.x) || !Number.isFinite(tmp.y)) {
-        const angle = Math.atan2(-beaconView.y, beaconView.x || .00001);
-        return [{id:b.id,x:w/2+Math.cos(angle)*w*2,y:h/2+Math.sin(angle)*h*2,distance,visible:false}];
-      }
+      const visible = Number.isFinite(tmp.x) && Number.isFinite(tmp.y) && tmp.z > -1 && tmp.z < 1 && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 1;
+      if(!visible) return [];
       return [{ id: b.id, x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, distance, visible }];
     }) : []);
     if (!opts.onHeroPanelProject) return;

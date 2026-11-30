@@ -309,6 +309,12 @@ html[data-mode='inspect'] .light-beacons { display: none; }
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   isolation: isolate; color: #ffe171; cursor: pointer; overflow: visible;
 }
+.light-beacon { opacity:var(--beacon-opacity,1); transition:opacity .15s linear; }
+.light-beacon[hidden] { display:none !important; }
+.light-beacon:disabled { pointer-events:none; }
+html[data-mode='film'] main, html[data-mode='film'] .world { touch-action: pan-y; }
+html[data-film-orbit-dragging='true'], html[data-film-orbit-dragging='true'] * { cursor:grabbing !important; user-select:none; }
+@media(prefers-reduced-motion:reduce){.light-beacon{transition:none;}}
 .light-beacon::before {
   content: ''; position: absolute; z-index: -1; width: 47px; height: 47px;
   border-radius: 50%; top: 9px; left: 4px;

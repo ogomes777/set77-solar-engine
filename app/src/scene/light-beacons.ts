@@ -36,40 +36,37 @@ export function discoveredThrough(previous: number, current: number): number {
   return Math.max(previous, current);
 }
 export interface BeaconScreenPoint { id: string; x: number; y: number; distance: number; visible: boolean }
-export interface BeaconPlacement extends BeaconScreenPoint { edge: boolean; angle: number }
-/** Pack rather than cull. Every discovered point gets a distinct tappable position.
- * A location outside the camera frustum becomes a directional edge indicator.
+export interface BeaconPlacement extends BeaconScreenPoint { opacity: number }
+/** Distâncias em metros do mundo 3D; equipamentos pequenos desaparecem antes dos grandes complexos. */
+export function beaconRange(id: string): readonly [number,number] {
+  if (id==='empresa') return [145,260];
+  if (id==='recarga'||id==='recarga_posto'||id==='baterias') return [165,300];
+  if (id==='futebol'||id==='usina') return [325,490];
+  return [235,395];
+}
+/** Smoothstep de distância: o marcador deixa de existir visualmente antes de sair do orçamento. */
+export function beaconOpacity(id: string, distance: number): number {
+  const [near,far]=beaconRange(id);
+  const t=Math.max(0,Math.min(1,(distance-near)/(far-near)));
+  return 1-t*t*(3-2*t);
+}
+/** Só locais próximos e realmente enquadrados. Nenhum marcador fantasma na borda.
+ * Desempate local e limitado para evitar sobreposição sem deslocar para outro bairro.
  */
 export function layoutBeacons(points: readonly BeaconScreenPoint[], width: number, height: number): BeaconPlacement[] {
-  const left = Math.min(35, width / 4), right = Math.max(left, width - left);
-  const top = Math.min(106, height * .24), bottom = Math.max(top, height - Math.min(76, height * .15));
-  const midX = (left + right) / 2, midY = (top + bottom) / 2;
-  const gap = Math.min(62, Math.max(30, (right - left) / 3), Math.max(30, (bottom - top) / 3));
-  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-  const placed: BeaconPlacement[] = [];
-  const grid: Array<{x: number; y: number}> = [];
-  for (let y = top; y <= bottom + .01; y += gap) for (let x = left; x <= right + .01; x += gap) grid.push({x,y});
-  // Prefer visible locations, then nearest locations, so the field-center marker stays at the field.
-  const sorted = [...points].sort((a,b) => Number(b.visible) - Number(a.visible) || a.distance - b.distance);
-  for (const point of sorted) {
-    let dx = point.x - midX, dy = point.y - midY;
-    if (Math.abs(dx) + Math.abs(dy) < .01) dy = 1;
-    const angle = Math.atan2(dy, dx);
-    const edge = !point.visible || point.x < left || point.x > right || point.y < top || point.y > bottom;
-    const stretch = Math.min((right-midX)/Math.max(Math.abs(dx), .001), (bottom-midY)/Math.max(Math.abs(dy), .001));
-    const desired = edge ? {x: clamp(midX+dx*stretch,left,right), y: clamp(midY+dy*stretch,top,bottom)} : {x: point.x, y: point.y};
-    const free = (x: number,y: number) => placed.every(p => Math.hypot(x-p.x,y-p.y) >= gap-.1);
-    let pos = desired;
-    if (!free(pos.x,pos.y)) {
-      const candidates = grid.filter(p => free(p.x,p.y)).sort((a,b) => Math.hypot(a.x-desired.x,a.y-desired.y)-Math.hypot(b.x-desired.x,b.y-desired.y));
-      if (candidates.length) pos = candidates[0];
-      else {
-        // Tiny viewport: maximize separation without ever deleting a marker.
-        const best = [...grid].sort((a,b) => Math.min(...placed.map(p=>Math.hypot(b.x-p.x,b.y-p.y)))-Math.min(...placed.map(p=>Math.hypot(a.x-p.x,a.y-p.y))));
-        if (best.length) pos = best[0];
-      }
-    }
-    placed.push({...point,...pos,edge,angle});
+  if(width<=0||height<=0) return [];
+  const left=26,right=width-26,top=48,bottom=height-35;
+  const gap=width<700?43:52;
+  const placed: BeaconPlacement[]=[];
+  const offsets=[[0,0],[-gap,0],[gap,0],[0,-gap],[0,gap],[-gap,-gap],[gap,-gap],[-gap,gap],[gap,gap]];
+  for(const point of [...points].sort((a,b)=>a.distance-b.distance)){
+    if(!point.visible||!Number.isFinite(point.x)||!Number.isFinite(point.y)) continue;
+    if(point.x<left||point.x>right||point.y<top||point.y>bottom) continue;
+    const opacity=beaconOpacity(point.id,point.distance);
+    if(opacity<=.015) continue;
+    const pos=offsets.map(([dx,dy])=>({x:point.x+dx,y:point.y+dy})).find(p=>p.x>=left&&p.x<=right&&p.y>=top&&p.y<=bottom&&placed.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>=gap-.1));
+    if(!pos) continue; // só em aglomeração real; volta assim que o enquadramento abre
+    placed.push({...point,...pos,opacity});
   }
   return placed;
 }
