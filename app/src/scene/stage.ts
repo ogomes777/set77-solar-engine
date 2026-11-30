@@ -11,6 +11,7 @@ import { buildSunCapture } from './sun-capture.ts';
 import { createHeroBacktype } from './hero-backtype.ts';
 import { createCinematicNetwork } from './cinematic-network.ts';
 import { HOTSPOTS, type PartKey } from './hotspots.ts';
+import { LIGHT_BEACONS } from './light-beacons.ts';
 import { ZONES, type ZoneId } from '../experience/territory-plan.ts';
 import { lightAt, sunDirection } from './daylight.ts';
 import { glowTexture } from './textures.ts';
@@ -22,6 +23,7 @@ export type Quality = 'high' | 'low';
 export type ViewPreset = 'overview' | 'roof' | 'equipment' | 'aerial';
 export type StageMode = 'film' | 'inspect';
 export interface ProjectedHotspot { id: string; x: number; y: number; visible: boolean }
+export interface ProjectedBeacon { id: string; x: number; y: number; distance: number; visible: boolean }
 export interface ProjectedHeroPanel { x: number; y: number; width: number; height: number; visible: boolean }
 export interface StageOptions {
   canvas: HTMLCanvasElement;
@@ -29,6 +31,7 @@ export interface StageOptions {
   reducedMotion: boolean;
   hour: number;
   onProject?: (list: ProjectedHotspot[]) => void;
+  onBeaconProject?: (list: ProjectedBeacon[]) => void;
   onHeroPanelProject?: (panel: ProjectedHeroPanel) => void;
   onPick?: (hotspotId: string) => void;
   onContextLost?: () => void;
@@ -279,6 +282,17 @@ export function createStage(opts: StageOptions) {
       const visible = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
       return { id: hs.id, x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, visible };
     }));
+    // Descoberta da cidade: a lâmpada segue a mesma âncora 3D usada na inspeção.
+    // Sem raycast adicional nem loop de animação WebGL dedicado aos marcadores.
+    if (opts.onBeaconProject) opts.onBeaconProject(mode === 'film' ? LIGHT_BEACONS.flatMap((b) => {
+      const a = world.anchors[b.anchor];
+      if (!a) return [];
+      tmp.set(a.x, a.y + b.lift, a.z);
+      const distance = tmp.distanceTo(camera.position);
+      tmp.project(camera);
+      const visible = tmp.z > -1 && tmp.z < 1 && Math.abs(tmp.x) < 0.93 && Math.abs(tmp.y) < 0.88;
+      return [{ id: b.id, x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, distance, visible }];
+    }) : []);
     if (!opts.onHeroPanelProject) return;
     const unavailable = { x: 0, y: 0, width: 0, height: 0, visible: false };
     if (mode !== 'film' || reducedMotion || heroPreviewLift < .19 || !world.macro.group.visible) {
@@ -528,7 +542,7 @@ export function createStage(opts: StageOptions) {
     renderNow() { fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); renderer.render(scene, camera); project(); },
     stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, solarPhotonSamples: sunCapture.count, solarPhotonActive: sunCapture.active, heroSunlightSamples: 0, heroSunlightActive: false, heroSunlightIntensity: 0, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
-    dispose() { opts.onHeroPanelProject?.({ x: 0, y: 0, width: 0, height: 0, visible: false }); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
+    dispose() { opts.onBeaconProject?.([]); opts.onHeroPanelProject?.({ x: 0, y: 0, width: 0, height: 0, visible: false }); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
   };
   return api;
 }
