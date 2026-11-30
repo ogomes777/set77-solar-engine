@@ -14,7 +14,7 @@ const C = {
   yellow: 0xffd832, green: 0x5b8654, asphalt: 0x3d4850, black: 0x233037,
   amber: 0xffd38b, red: 0xb75a44,
 } as const;
-const mix = (a:number,b:number,t:number) => a+(b-a)*t;
+
 const clamp01=(v:number)=>Math.min(1,Math.max(0,Number.isFinite(v)?v:0));
 const smooth=(v:number)=>{const t=clamp01(v);return t*t*(3-2*t)};
 const standard=(hex:number,metalness=0,roughness=.68)=>new THREE.MeshStandardMaterial({color:hex,metalness,roughness});
@@ -157,7 +157,7 @@ export function createMiniatureModel(kind:MiniatureKind):MiniModel{
      const p=solar(groundPanels,-2.7+col*1.7,.75,-2.0+row*1.5,1.48,1.08);p.rotation.x=-.17;
    }register(m,groundPanels,1.7);
    const people=group(root);technician(people,2.85,2.0);technician(people,-2.9,2.0);register(m,people,2.4);
-   const drone=group(root);const body=block(drone,.56,.12,.30,0,0,0,C.black,.55);
+   const drone=group(root);block(drone,.56,.12,.30,0,0,0,C.black,.55);
    for(const [x,z] of [[-.45,-.36],[.45,-.36],[-.45,.36],[.45,.36]]){
      block(drone,.70,.038,.07,x,0,z,C.frame,.5);
      const rotor=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.018,12),standard(C.steel,.5));
