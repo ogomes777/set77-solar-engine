@@ -1339,3 +1339,25 @@ html[data-service-gallery='true'] .act-6 .cue { opacity: 0 !important; pointer-e
   .service-mini-host { width: 37vw; height: 37vw; min-width: 132px; min-height: 132px; }
   .service-frame:first-child .service-mini-host {width: 43vw;height: 43vw;min-width: 150px;min-height: 150px;}
 }
+
+/* V3.8 | Full-bleed photography. Exact 16:9 native crop for all service
+   photos, no letterbox side gutters, no second image, no competing cards. */
+.service-frame-art {
+  background: transparent !important;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-color: rgba(255,255,255,.11);
+}
+.service-frame-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center;
+  background: transparent;
+}
+@media (max-width:620px) {
+  .service-frame-photo { object-fit: cover; }
+}
