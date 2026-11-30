@@ -4,7 +4,7 @@
  * Os efeitos são cenográficos, não simulação física de descarga elétrica.
  */
 import * as THREE from 'three';
-import { clamp01, smoothstep, conduitLivePhase, conduitLiveSpeed } from '../experience/network-effects.ts';
+import { clamp01, smoothstep, conduitLivePhase } from '../experience/network-effects.ts';
 import type { WireRoute } from './wire-route.ts';
 type Quality = 'high' | 'low';
 const fract = (x:number) => x-Math.floor(x);
