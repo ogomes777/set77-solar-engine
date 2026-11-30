@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { buildWorld, BZ, type World } from './world.ts';
 import { buildFlow } from './flow.ts';
+import { createIndustrialCinema } from './industrial-cinema.ts';
 import { buildSunCapture } from './sun-capture.ts';
 import { createHeroBacktype } from './hero-backtype.ts';
 import { createCinematicNetwork } from './cinematic-network.ts';
@@ -65,6 +66,7 @@ export function createStage(opts: StageOptions) {
   scene.environmentIntensity = 0.3; // o Sky de Preetham tem radiância alta; IBL só complementa o sol
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.3, 4000);
   const world: World = buildWorld(quality);
+  const industrialCinema=createIndustrialCinema(world,reducedMotion);
   scene.add(world.root);
   // Letreiro 3D preso ao galpão, com máscara visual limitada ao plano do telhado.
   const heroBackdrop = createHeroBacktype(quality === 'high' ? 1000 : 680, renderer.capabilities.maxTextureSize);
@@ -260,6 +262,7 @@ export function createStage(opts: StageOptions) {
     sunCapture.setCamera(camera.position);
     if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }
     if (flow.active) { flow.tick(dt); needsRender = true; }
+    if (industrialCinema.active) { industrialCinema.tick(dt); needsRender = true; }
     if (cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
     if ((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion) {
       const k = (now - t0) / 1000; const h = world.macro;
@@ -411,7 +414,7 @@ export function createStage(opts: StageOptions) {
       moveCamera(pos, target, animate ? 1700 : 0); invalidate();
     },
     /** Explosão de luz quando a cidade termina de acender (0..1, dirigida pelo scroll). */
-    setCinematicProgress(T: number) { if (cinematicNetwork.setProgress(T)) invalidate(); },
+    setCinematicProgress(T: number) { if (cinematicNetwork.setProgress(T)) invalidate(); if(industrialCinema.setProgress(T))invalidate(); },
     /** Letreiro “SOLAR ENERGY”: linha de base e escala no mundo (oclusão real pelo galpão; ver hero-backtype.ts). */
     setHeroLettering(f: { visible: boolean; base: number; scale: number; hollow?: number; organic?: number; charge?: number; burst?: number; shock?: number; gold?: number; heat?: number }) { heroBackdrop.setFrame(f); invalidate(); },
     letteringInfo() { return heroBackdrop.info(); },
@@ -525,7 +528,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** O diretor mantém o progresso; o gesto de órbita é uma camada sobre a câmera do filme. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { industrialCinema.setProgress(0); filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number, progress: number) {
       if (mode !== 'film' || returning) return;
       if (filmProgress !== null) filmOffset = resumeOrbit(filmOffset,filmProgress,progress,filmDragging);
