@@ -59,5 +59,6 @@ test('floating gallery swaps sides and heights, without creating a dark chapter'
  assert.equal(galleryBackgroundTime(6.60),6.60);
  assert.ok(serviceGalleryAt(6.60).active);
  assert.match(film,/rig\.sample\(sceneT, stage\.aspect, pose\)/);
+ assert.ok(film.includes("media.style.backgroundSize='contain,400% 200%';"));
  assert.match(css,/\.service-frame-copy > span, \.service-frame-copy > p \{ display: none; \}/);
 });
