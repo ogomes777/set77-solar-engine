@@ -37,7 +37,7 @@ export const HOTSPOTS: HotspotDef[] = [
 
   // ── casa
   { id: 'casa_pv', zone: 'casa', index: '01', name: 'Módulos na cobertura', tag: 'GERAÇÃO · CC', part: ['casa_pv'], flow: 'cc',
-    body: 'Doze módulos em retrato sobre a água norte do telhado cerâmico, presos por ganchos e trilhos. Sombra de chaminé, árvore ou prédio vizinho reduz a geração de toda a string.',
+    body: 'Trinta e seis módulos em retrato distribuídos sobre a água norte da cobertura da mansão, presos por estruturas de fixação. Sombra de chaminé, árvore ou prédio vizinho reduz a geração de toda a string.',
     safety: DIDATICO, view: { offset: [6, 7, -9] } },
   { id: 'casa_inversor', zone: 'casa', index: '02', name: 'Inversor', tag: 'CC → CA', part: ['casa_inversor'], flow: 'inversor',
     body: 'Instalado na parede sombreada, com proteções CC e CA próximas. Converte a corrente contínua dos módulos em alternada, sincronizada com a rede.',

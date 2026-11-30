@@ -309,7 +309,7 @@ export function buildTerritory(k: TerritoryKit): Territory {
     const W = 17.5, D = 16, H = 6, R = 3.1;
     const wallM = patchLife(std({ color: '#efe6d6', roughness: 0.9 }), life, { windows: true, winMinY: 0.9 });
     const body = new THREE.Mesh(withOrder(new THREE.BoxGeometry(W, H, D).translate(0, H / 2 + 0.14, 0), o), wallM); g.add(shadow(body));
-    const roofM = patchLife(std({ color: '#9b5139', roughness: 0.8 }), life);
+    const roofM = patchLife(std({ color: '#3e4144', roughness: 0.67, metalness: 0.18 }), life);
     const slope = Math.atan2(R, D / 2 + 0.5); const sl = Math.hypot(R, D / 2 + 0.5);
     for (const s of [-1, 1]) { const r = new THREE.Mesh(withOrder(new THREE.BoxGeometry(W + 1, 0.12, sl), o), roofM); r.position.set(0, H + 0.14 + R / 2, s * (D / 4 + 0.25)); r.rotation.x = s * slope; g.add(shadow(r)); }
     const gable = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, R)]);
@@ -346,20 +346,29 @@ export function buildTerritory(k: TerritoryKit): Territory {
       cube(1.68, 0.12, 0.16, x, y - 0.95, -D / 2 - 0.11, ivory);
       cube(0.1, 1.8, 0.13, x, y, -D / 2 - 0.13, ivory);
     }
-    // Pórtico, colunas e varanda. Não altera o circuito solar nem as âncoras técnicas.
-    cube(7.0, 0.24, 3.4, 0, 0.28, -D / 2 - 1.5, stone);
-    cube(6.6, 0.34, 3.25, 0, 3.35, -D / 2 - 1.55, ivory);
-    cube(6.8, 0.22, 3.4, 0, 6.23, -D / 2 - 1.55, ivory);
-    for (const x of [-2.9, 2.9]) {
-      for (const z of [-D / 2 - 2.9, -D / 2 - 0.4]) {
-        cube(0.42, 2.9, 0.42, x, 1.85, z, ivory);
-        cube(0.66, 0.24, 0.66, x, 3.24, z, stone);
-      }
+    // A varanda nasce da laje do segundo pavimento; sem cobertura solta ou pilares duplicados.
+    const front = -D/2;
+    cube(6.1,.22,1.85,0,3.2,front-.86,stone);
+    cube(4.4,2.25,.11,0,4.57,front-.07,metal);
+    cube(4.12,2.04,.13,0,4.57,front-.13,glass);
+    for(const x of [-1.38,0,1.38]) cube(.055,2.08,.17,x,4.57,front-.2,metal);
+    // Guarda-corpo contínuo em vidro, com laterais e corrimão fino.
+    const railGlass = std({color:'#a6c8d5',roughness:.13,metalness:.12,transparent:true,opacity:.52,depthWrite:false});
+    cube(5.96,.93,.07,0,3.8,front-1.75,railGlass);
+    for(const x of [-2.98,2.98]){
+      cube(.07,.93,1.69,x,3.8,front-.89,railGlass);
+      cube(.07,.08,1.75,x,4.27,front-.89,metal);
+      cube(.065,.98,.065,x,3.8,front-1.75,metal);
     }
-    cube(2.5, 2.68, 0.12, 0, 1.66, -D / 2 - 0.15, metal);
-    cube(1.96, 2.3, 0.15, 0, 1.52, -D / 2 - 0.23, glass);
-    for (const x of [-2.95, 2.95]) cube(0.07, 0.75, 0.07, x, 3.78, -D / 2 - 3.05, metal);
-    cube(6, 0.08, 0.08, 0, 4.15, -D / 2 - 3.05, metal);
+    cube(6.02,.075,.08,0,4.27,front-1.75,metal);
+    // Entrada contemporânea: moldura de pedra, porta envidraçada e acesso junto à fachada.
+    cube(3.8,.24,1.65,0,.27,front-.76,stone);
+    cube(.29,2.86,.32,-1.58,1.65,front-.13,stone);
+    cube(.29,2.86,.32,1.58,1.65,front-.13,stone);
+    cube(3.44,.3,.35,0,2.98,front-.14,stone);
+    cube(2.8,2.62,.13,0,1.58,front-.10,metal);
+    cube(2.55,2.42,.15,0,1.58,front-.18,glass);
+    cube(.075,2.38,.20,0,1.58,front-.24,metal);
     // Escadaria de acesso e dois jardins emolduram a casa sem ocupar a avenida.
     for (let i = 0; i < 3; i++) cube(5.4 + i * 0.35, 0.14, 0.62, 0, 0.09 + i * 0.105, -D / 2 - 3.4 + i * 0.42, stone);
     for (const x of [-W / 2 + 1.2, W / 2 - 1.2]) {
@@ -367,9 +376,9 @@ export function buildTerritory(k: TerritoryKit): Territory {
       const crown = new THREE.Mesh(withOrder(new THREE.SphereGeometry(0.76, 12, 8), o), patchLife(std({ color: '#507043', roughness: 1 }), life));
       crown.position.set(x, 1.18, -D / 2 - 2.25); g.add(shadow(crown));
     }
-    // FV na água norte (2 × 6 módulos, retrato), com trilhos
+    // FV na água norte: 36 módulos de tamanho real (3 × 12), com margem de manutenção.
     const pvM = patchLife(pvMat(), life);
-    const pv = new THREE.Mesh(withOrder(pvBox(6 * 1.134, 0.04, 2 * 2.278 * 0.72, 6, 2), o), pvM);
+    const pv = new THREE.Mesh(withOrder(pvBox(12 * 1.134, 0.04, 3 * 2.278, 12, 3), o), pvM);
     pv.position.set(0, H + 0.14 + R / 2 + 0.12, -(D / 4 + 0.25)); pv.rotation.x = -slope; g.add(shadow(pv)); part('casa_pv', pv);
     // inversor e string box na parede leste (sombreada), medidor na frente, ramal até o poste
     const inv = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.5), hl({ color: '#e8ebe8', roughness: 0.4 })); inv.position.set(W / 2 + 0.12, 1.6, 1.5); g.add(shadow(inv)); part('casa_inversor', inv);
@@ -380,10 +389,10 @@ export function buildTerritory(k: TerritoryKit): Territory {
     const ac = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.55, 0.3), loadM); ac.position.set(-W / 2 - 0.2, 2.2, 2.5); g.add(shadow(ac)); part('casa_cargas', ac);
     const cab = std({ color: '#2a2d2e', roughness: 0.6 });
     const wp = (x: number, y: number, z: number) => V(HOUSE.x + x, y, HOUSE.z + z);
-    const roofEdge = wp(W / 2 - 0.3, H + 0.3, -1.2);
+    const roofEdge = wp(W / 2 + .56, H + .14 + R/2 + .1, -(D/4+.25));
     const tube = (pts: THREE.Vector3[], r: number) => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; const len = a.distanceTo(b); const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 5), cab); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); root.add(m); } };
-    const dcPts = [wp(1.8, H + 0.14 + R / 2 + 0.05, -(D / 4 + 0.25) + 0.9), roofEdge, wp(W / 2 + 0.08, H, -1.2), wp(W / 2 + 0.08, 1.9, 1.5), wp(W / 2 + 0.12, 1.85, 1.5)];
-    tube(dcPts.slice(1, 4), 0.025);
+    const dcPts = [wp(6.4,H+.14+R/2+.1,-(D/4+.25)), roofEdge, wp(W/2+.56,H,-(D/4+.25)), wp(W/2+.08,H,-(D/4+.25)), wp(W/2+.08,1.9,1.5), wp(W/2+.12,1.85,1.5)];
+    tube(dcPts.slice(1, 5), 0.025);
     conductors.push({ id: 'dc_house', kind: 'dc', steps: ['cc'], pts: dcPts });
     const acPts = [wp(W / 2 + 0.12, 1.35, 1.5), wp(W / 2 + 0.08, 0.35, 1.5), wp(W / 2 + 0.08, 0.35, -D / 2 - 0.08), wp(-2.4, 0.35, -D / 2 - 0.08), wp(-2.4, 1.05, -D / 2 - 0.12)];
     tube(acPts.slice(1, 4), 0.02);

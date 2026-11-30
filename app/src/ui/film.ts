@@ -13,7 +13,7 @@ import { ACTS, flowAt, hourAt, modulesFollowStateAt, ramp, veilAt } from '../exp
 import { createFilmDirector, type FilmFrame } from '../experience/film-director.ts';
 import { explodeAt, LAYERS } from '../experience/exploded.ts';
 import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
-import { LIGHT_BEACONS } from '../scene/light-beacons.ts';
+import { LIGHT_BEACONS, discoveredThrough, layoutBeacons } from '../scene/light-beacons.ts';
 import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
@@ -352,7 +352,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const sceneT=galleryBackgroundTime(f.ts);
     rig.sample(sceneT, stage.aspect, pose);
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts); pose.eye.x += breath[0]; pose.eye.y += breath[1]; pose.eye.z += breath[2]; }
-    stage.setFilmPose(pose.eye, pose.target, pose.lens);
+    stage.setFilmPose(pose.eye, pose.target, pose.lens, f.T);
     stage.setCinematicProgress(sceneT);
     const hero = heroFrameAt(f.T, opts.reducedMotion);
     stage.setHeroLettering(letteringPose(hero));
@@ -388,16 +388,33 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   beaconLayer.setAttribute('aria-label', 'Locais com sistemas solares interativos');
   hsLayer.insertAdjacentElement('afterend', beaconLayer);
   const beaconButtons = new Map<string, HTMLButtonElement>();
-  const bulbSvg = '<svg viewBox="0 0 40 44" focusable="false" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 2v4M5.8 8l3 3M34.2 8l-3 3M1.5 22h4M34.5 22h4M8 35l3-3M32 35l-3-3"/></g><path d="M20 10c-7.2 0-12 5.1-12 11.7 0 4.7 2.8 7.1 5.6 10.4l1.2 3.8h10.4l1.2-3.8C29.2 28.8 32 26.4 32 21.7 32 15.1 27.2 10 20 10Z" fill="#ffda4b" stroke="#fff5b5" stroke-width="1.4"/><path d="M15.8 37.2h8.4M16.7 40.3h6.6" stroke="#ffe17a" stroke-width="3" stroke-linecap="round"/><path d="M14 21c.3-3.2 2.1-5.4 5.1-5.8" fill="none" stroke="#fffce3" stroke-width="2.7" stroke-linecap="round"/></svg>';
+  // Original glass bulb: warm internal filament, transparent shell and a machined brass screw base.
+  const bulbSvg = (id: string) => `<svg viewBox="0 0 56 72" focusable="false" aria-hidden="true">
+    <defs>
+      <radialGradient id="glass-${id}" cx=".36" cy=".27" r=".76"><stop stop-color="#fffdf0" stop-opacity=".95"/><stop offset=".36" stop-color="#ffe4a0" stop-opacity=".94"/><stop offset=".76" stop-color="#ffbf39" stop-opacity=".73"/><stop offset="1" stop-color="#b96a13" stop-opacity=".88"/></radialGradient>
+      <radialGradient id="core-${id}"><stop stop-color="#fffce1" stop-opacity=".95"/><stop offset=".4" stop-color="#ffcc46" stop-opacity=".6"/><stop offset="1" stop-color="#ffad22" stop-opacity="0"/></radialGradient>
+      <linearGradient id="metal-${id}"><stop stop-color="#473b2a"/><stop offset=".2" stop-color="#e4c58a"/><stop offset=".42" stop-color="#fff2c8"/><stop offset=".64" stop-color="#a68c5b"/><stop offset=".86" stop-color="#e1ba69"/><stop offset="1" stop-color="#584322"/></linearGradient>
+      <linearGradient id="shine-${id}" x2=".65" y2="1"><stop stop-color="#fff" stop-opacity=".86"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <path d="M28 4C15.2 4 5.5 13.9 5.5 26.2c0 9.2 4.9 14.4 11.1 21.3 2.1 2.4 2.9 5 3.1 8.5h16.6c.2-3.5 1-6.1 3.1-8.5 6.2-6.9 11.1-12.1 11.1-21.3C50.5 13.9 40.8 4 28 4Z" fill="url(#glass-${id})" stroke="#fff2c4" stroke-width="1.15"/>
+    <ellipse cx="28" cy="29" rx="20" ry="24" fill="url(#core-${id})"/>
+    <path d="M22 55V36l-5-7 5-3 5 6 5-6 6 3-5 7v19" fill="none" stroke="#9e5c1a" stroke-width="2.1" stroke-linejoin="round"/>
+    <path d="M17 29l5-3 5 6 5-6 6 3" fill="none" stroke="#ffffe8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M13 22c1.3-6.4 5.8-10.6 11.8-12.1" fill="none" stroke="url(#shine-${id})" stroke-width="3.7" stroke-linecap="round"/>
+    <rect x="18.8" y="55" width="18.4" height="11" rx="2.2" fill="url(#metal-${id})" stroke="#7c6239" stroke-width=".7"/>
+    <path d="M19.5 58.6l17-1.5M19.5 62.1l17-1.5M20.8 65l14.5-1.3" stroke="#72562e" stroke-width="1.05" stroke-linecap="round"/>
+    <path d="M23 66h10l-2.3 4h-5.4Z" fill="#8d7548" stroke="#f2d69a" stroke-width=".5"/>
+  </svg>`;
   for (const beacon of LIGHT_BEACONS) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'light-beacon'; b.hidden = true; b.tabIndex = -1;
     b.dataset.beacon = beacon.id;
     b.setAttribute('aria-label', `Explorar: ${beacon.label}`);
     b.title = `Explorar ${beacon.label}`;
-    const emblem = document.createElement('span'); emblem.className = 'beacon-emblem'; emblem.innerHTML = bulbSvg;
+    const emblem = document.createElement('span'); emblem.className = 'beacon-emblem'; emblem.innerHTML = bulbSvg(beacon.id);
     const tip = document.createElement('span'); tip.className = 'beacon-label'; tip.textContent = beacon.label;
-    b.append(emblem, tip);
+    const direction = document.createElement('span'); direction.className = 'beacon-direction'; direction.setAttribute('aria-hidden','true');
+    b.append(emblem, direction, tip);
     b.addEventListener('click', (event) => {
       event.preventDefault(); event.stopPropagation();
       lastEnter = b;
@@ -405,22 +422,20 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     });
     beaconLayer.append(b); beaconButtons.set(beacon.id, b);
   }
+  let revealedThrough = 0;
   function onBeaconProject(list: ProjectedBeacon[]) {
-    const t = director.frame.ts;
-    const candidates = LIGHT_BEACONS.flatMap((b) => {
-      const p = list.find((v) => v.id === b.id);
-      return !inspecting && !liteMode && p?.visible && t >= b.from && t <= b.to ? [{ b, p }] : [];
-    });
-    const occupied: Array<{ x: number; y: number }> = [];
-    for (const b of LIGHT_BEACONS) {
-      const button = beaconButtons.get(b.id)!;
-      const hit = candidates.find((c) => c.b.id === b.id);
-      const show = !!hit && !occupied.some((p) => Math.hypot(p.x - hit.p.x, p.y - hit.p.y) < 60);
-      button.hidden = !show; button.tabIndex = show ? 0 : -1;
-      if (show && hit) {
-        occupied.push({ x: hit.p.x, y: hit.p.y });
-        button.style.transform = `translate3d(${hit.p.x.toFixed(1)}px, ${hit.p.y.toFixed(1)}px, 0)`;
-        button.style.setProperty('--distance-scale', String(Math.max(0.84, Math.min(1.12, 1.17 - hit.p.distance / 780)).toFixed(3)));
+    revealedThrough = discoveredThrough(revealedThrough,director.frame.T);
+    const candidates = !inspecting && !liteMode ? list.filter(p => LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
+    const layout = layoutBeacons(candidates,canvas.clientWidth,canvas.clientHeight);
+    for (const beacon of LIGHT_BEACONS) {
+      const button = beaconButtons.get(beacon.id)!;
+      const p = layout.find(v => v.id === beacon.id);
+      button.hidden = !p; button.tabIndex = p ? 0 : -1;
+      if (p) {
+        button.dataset.edge = String(p.edge);
+        button.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+        button.style.setProperty('--direction',p.angle+'rad');
+        button.style.setProperty('--distance-scale',p.edge?'0.76':String(Math.max(.9,Math.min(1.15,1.18-p.distance/850))));
       }
     }
   }
@@ -590,13 +605,44 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   addEventListener('pointermove', cityPtr, { passive: true }); addEventListener('pointerdown', cityPtr, { passive: true });
   // clique direto num lugar do filme (casa, estádio, carport, posto, usina, curral, galpão) → mesma exploração completa
   const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],.service-mini-host');
+  // Livre para orbitar no filme: mouse arrasta em qualquer direção, dedo desliza horizontalmente.
+  // O eixo vertical do toque continua pertencendo ao scroll nativo; nenhum botão ou mudança de capítulo.
+  let filmGesture: {id:number; x:number; y:number; startX:number; startY:number; dragging:boolean; touch:boolean} | null = null;
+  let ignoreClickUntil = 0;
+  addEventListener('pointerdown', (e) => {
+    if (!stage || inspecting || liteMode || stage.returning || !e.isPrimary || e.button!==0 || interactive(e.target)) return;
+    filmGesture = {id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragging:false,touch:e.pointerType==='touch'};
+  }, {passive:true});
+  addEventListener('pointermove', (e) => {
+    const g = filmGesture;
+    if (!g || g.id!==e.pointerId || !stage || inspecting || liteMode) return;
+    const dx=e.clientX-g.x, dy=e.clientY-g.y;
+    const totalX=e.clientX-g.startX, totalY=e.clientY-g.startY;
+    if (!g.dragging) {
+      if (Math.hypot(totalX,totalY)<7) return;
+      if (g.touch && Math.abs(totalY)>Math.abs(totalX)*.8) { filmGesture=null; return; }
+      g.dragging=true; stage.setFilmOrbitDragging(true); html.dataset.filmOrbitDragging='true';
+    }
+    if (e.cancelable) e.preventDefault();
+    stage.orbitFilm(dx,dy); g.x=e.clientX; g.y=e.clientY;
+  }, {passive:false});
+  const endFilmOrbit = (e?: PointerEvent) => {
+    if (!filmGesture || (e && filmGesture.id!==e.pointerId)) return;
+    if (filmGesture.dragging) ignoreClickUntil=performance.now()+350;
+    filmGesture=null; stage?.setFilmOrbitDragging(false); delete html.dataset.filmOrbitDragging;
+  };
+  addEventListener('pointerup',endFilmOrbit,{passive:true});
+  addEventListener('pointercancel',endFilmOrbit,{passive:true});
+  addEventListener('blur',()=>endFilmOrbit());
+  addEventListener('click',(e)=>{if(performance.now()<ignoreClickUntil && !interactive(e.target)){e.preventDefault();e.stopImmediatePropagation();}},true);
+
   let hoverT = 0;
   addEventListener('pointermove', (e) => {
-    if (!stage || inspecting || liteMode || e.pointerType !== 'mouse' || performance.now() - hoverT < 120) return; hoverT = performance.now();
+    if (!stage || inspecting || liteMode || filmGesture?.dragging || e.pointerType !== 'mouse' || performance.now() - hoverT < 120) return; hoverT = performance.now();
     const z = interactive(e.target) ? null : stage.pickZone(e.clientX, e.clientY); html.dataset.hoverZone = z ?? '';
   }, { passive: true });
   addEventListener('click', (e) => {
-    if (!stage || inspecting || liteMode || interactive(e.target) || (e as PointerEvent).pointerType === 'touch') return; // no toque, os botões do texto (evita entrar sem querer ao rolar)
+    if (!stage || inspecting || liteMode || performance.now()<ignoreClickUntil || interactive(e.target) || (e as PointerEvent).pointerType === 'touch') return; // no toque, os botões do texto (evita entrar sem querer ao rolar)
     const z = stage.pickZone(e.clientX, e.clientY); if (z) { lastEnter = null; void enterInspect(undefined, z); }
   });
   document.documentElement.addEventListener('pointerleave', () => stage?.setCityPointer(null));
