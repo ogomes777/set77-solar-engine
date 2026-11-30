@@ -56,7 +56,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   }
   let elapsed=0,lastDraw=-1;
   function paintDashboard(){
-    const w=screen.width,h=screen.height,k=w/1024;ctx.setTransform(k,0,0,k,0,0);
+    const w=screen.width,k=w/1024;ctx.setTransform(k,0,0,k,0,0);
     const phase=elapsed*.25;const solar=143+18*Math.sin(phase),load=91+7*Math.sin(phase+1.3),soc=72+4*Math.sin(phase*.4),grid=Math.max(0,solar-load);
     ctx.fillStyle='#061526';ctx.fillRect(0,0,1024,512);
     ctx.fillStyle='#122a45';ctx.fillRect(0,0,1024,45);
