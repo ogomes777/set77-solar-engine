@@ -68,16 +68,166 @@ function inverter(parent:THREE.Object3D,x:number,z:number){
   for(let i=0;i<4;i++)block(p,.42,.022,.04,0,.14+i*.07,.255,C.steel);
   return p;
 }
-function warehouse(parent:THREE.Object3D,w=6,d=4.1){
+/** Corporate logistics facility: corrugated cladding, articulated bay seals,
+ * three loading docks, metallic roof and an attached glass administrative block. */
+function warehouse(parent:THREE.Object3D,w=6.8,d=3.55){
+ const p=group(parent);
+ block(p,w,2.05,d,0,1.025,0,0x344451,.25);
+ block(p,w+.22,.11,d+.18,0,2.11,0,0x7c8c99,.55);
+ // Fine corrugated steel ribs create a recognizable industrial facade.
+ for(let x=-w/2+.10;x<w/2;x+=.20)
+   block(p,.045,1.91,.034,x,1.01,d/2+.028,0xa6b7bd,.40);
+ for(const x of [-2.4,-.65,1.10]){
+   block(p,1.29,1.38,.080,x,.82,d/2+.068,0x192c39,.35);
+   for(let j=0;j<9;j++)block(p,1.10,.016,.012,x,.23+j*.13,d/2+.116,0x6b8292,.48);
+   for(const dx of [-.68,.68]){
+     block(p,.13,1.54,.15,x+dx,.78,d/2+.13,0x1b2730,.26);
+     block(p,.22,.15,.23,x+dx,.20,d/2+.17,C.black,.15);
+   }
+   block(p,1.35,.16,.73,x,.14,d/2+.46,C.concrete,.15);
+   block(p,1.53,.095,.17,x,1.58,d/2+.16,C.steel,.5);
+ }
+ // Two-storey administrative wing: contrasted window glazing and white framing.
+ const office=group(p,w/2-.06,0,.13);
+ block(office,1.36,2.08,2.20,0,1.04,0,C.paper,.08);
+ block(office,1.54,.13,2.37,0,2.15,0,C.frame,.50);
+ for(let floor=0;floor<2;floor++){
+   for(let col=0;col<3;col++){
+     block(office,.34,.67,.065,-.42+col*.43,.56+floor*.87,1.14,C.glass,.31);
+     block(office,.04,.82,.09,-.65+col*.43,.56+floor*.87,1.17,C.frame,.60);
+   }
+   block(office,1.37,.045,.08,0,.18+floor*.88,1.18,C.frame,.50);
+ }
+ return p;
+}
+/** A true semi-trailer + tractor: separate cargo trailer, cab, windshield,
+ * axle wheels, reflectors and structural ribbing. */
+function semiTruck(parent:THREE.Object3D,x:number,z:number,accent:number){
+ const p=group(parent,x,0,z);
+ // White freight trailer pointing towards the loading docks (-Z).
+ block(p,1.20,.88,1.46,0,.86,-.38,C.paper,.20);
+ block(p,1.25,.08,1.54,0,1.32,-.38,C.frame,.48);
+ block(p,1.25,.10,1.54,0,.37,-.38,C.steel,.28);
+ for(let k=0;k<8;k++)block(p,.015,.77,.025,.612,.88,-1.05+k*.18,0xb8c4cc,.32);
+ block(p,1.13,.78,.05,0,.86,.37,0xd3dbdf,.26);
+ block(p,.03,.69,.063,0,.86,.41,C.steel,.52);
+ // Dark chassis and explicit separate tractor cabin.
+ block(p,1.02,.17,.96,0,.38,1.0,C.black,.20);
+ block(p,1.02,.76,.72,0,.87,1.12,accent,.43);
+ block(p,.90,.31,.061,0,1.05,1.49,0x133b59,.33);
+ block(p,.99,.15,.08,0,.62,1.52,C.steel,.53);
+ for(const s of [-1,1]){
+   block(p,.12,.12,.06,s*.38,.47,1.59,C.amber,.12);
+   block(p,.08,.11,.04,s*.48,.74,.42,C.red,.12);
+ }
+ for(const zz of [-.90,-.47,1.16])for(const xx of [-.55,.55]){
+   const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.12,14),standard(C.black,.15));
+   tyre.rotation.z=Math.PI/2;tyre.position.set(xx,.23,zz);p.add(tyre);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.086,.086,.126,12),standard(C.steel,.65));
+   hub.rotation.z=Math.PI/2;hub.position.copy(tyre.position);p.add(hub);
+ }
+ return p;
+}
+function barn(parent:THREE.Object3D){
   const p=group(parent);
-  block(p,w,2.0,d,0,.99,0,C.paper);
-  block(p,w+.25,.12,d+.22,0,2.05,0,C.steel,.3);
-  for(let i=0;i<4;i++){
-    const x=-w/2+.82+i*(w-1.64)/3;
-    block(p,.78,1.1,.055,x,.69,d/2+.035,0x35424a,.36);
-    block(p,.87,.055,.08,x,1.25,d/2+.08,C.edge,.3);
-  }
+  block(p,4.4,1.75,2.9,0,.87,0,0xcbd0c3);
+  const roof=block(p,4.7,.16,3.2,0,1.85,0,0x606d73,.25);
+  roof.rotation.z=.055;
+  block(p,1.05,1.25,.05,-.2,.66,1.49,0x556b66);
   return p;
+}
+function battery(parent:THREE.Object3D,x:number,z:number){
+  const p=group(parent,x,0,z);
+  block(p,1.42,2.04,.95,0,1.02,0,C.paper,.34);
+  block(p,1.22,1.6,.045,0,1.07,.50,0xe0e5e5,.29);
+  for(let i=0;i<6;i++)block(p,1.00,.032,.064,0,.48+i*.18,.533,C.steel,.6);
+  block(p,.20,.055,.05,.4,1.84,.55,C.yellow,.2);
+  return p;
+}
+function technician(parent:THREE.Object3D,x:number,z:number){
+  const p=group(parent,x,0,z);const head=new THREE.Mesh(new THREE.SphereGeometry(.20,12,10),standard(0xffdfbd));head.position.y=1.45;p.add(head);
+  block(p,.55,.68,.31,0,.90,0,C.yellow);
+  for(const s of [-1,1])block(p,.14,.65,.15,s*.16,.33,0,C.black);
+  block(p,.38,.10,.38,0,1.69,0,C.paper);
+  return p;
+}
+function emptyModel():MiniModel{
+ const root=new THREE.Group();return {root,parts:[],energy:[],path:new THREE.CatmullRomCurve3([
+   new THREE.Vector3(-2,.4,0),new THREE.Vector3(0,1,.5),new THREE.Vector3(2,.4,0)
+ ])};
+}
+/** Every service is built as independent scene geometry, not a flattened screenshot. */
+export function createMiniatureModel(kind:MiniatureKind):MiniModel{
+ const m=emptyModel(),root=m.root;const base=group(root);
+ const wide=kind==='usina'?9.6:kind==='industria'?9.0:8;
+ slab(base,wide,6.1);register(m,base,0);
+ const tech=group(root);register(m,tech,1);
+ if(kind==='industria'){
+   const h=warehouse(tech,6.8,3.55);h.position.set(-.20,0,-.78);
+   const roof=group(root,-.20,0,-.78);
+   putPanels(roof,6,3,1.01,.91,-2.86,-1.10,1.15,1.07,2.22);
+   register(m,roof,2);
+   const logistics=group(root);
+   block(logistics,7.1,.035,1.26,-.22,-.008,2.24,C.asphalt,.22);
+   for(const x of [-2.6,-.85,.90,2.65])
+     block(logistics,.033,.012,1.12,x,.019,2.25,C.yellow,.15);
+   semiTruck(logistics,-2.55,2.08,0x2d5a69);
+   semiTruck(logistics,.95,2.08,0x526b87);
+   inverter(logistics,3.55,2.18);
+   register(m,logistics,3);
+  rrugated steel ribs create a recognizable industrial facade.
+ for(let x=-w/2+.10;x<w/2;x+=.20)
+   block(p,.045,1.91,.034,x,1.01,d/2+.028,0xa6b7bd,.40);
+ for(const x of [-2.4,-.65,1.10]){
+   block(p,1.29,1.38,.080,x,.82,d/2+.068,0x192c39,.35);
+   for(let j=0;j<9;j++)block(p,1.10,.016,.012,x,.23+j*.13,d/2+.116,0x6b8292,.48);
+   for(const dx of [-.68,.68]){
+     block(p,.13,1.54,.15,x+dx,.78,d/2+.13,0x1b2730,.26);
+     block(p,.22,.15,.23,x+dx,.20,d/2+.17,C.black,.15);
+   }
+   block(p,1.35,.16,.73,x,.14,d/2+.46,C.concrete,.15);
+   block(p,1.53,.095,.17,x,1.58,d/2+.16,C.steel,.5);
+ }
+ // Two-storey administrative wing: contrasted window glazing and white framing.
+ const office=group(p,w/2-.06,0,.13);
+ block(office,1.36,2.08,2.20,0,1.04,0,C.paper,.08);
+ block(office,1.54,.13,2.37,0,2.15,0,C.frame,.50);
+ for(let floor=0;floor<2;floor++){
+   for(let col=0;col<3;col++){
+     block(office,.34,.67,.065,-.42+col*.43,.56+floor*.87,1.14,C.glass,.31);
+     block(office,.04,.82,.09,-.65+col*.43,.56+floor*.87,1.17,C.frame,.60);
+   }
+   block(office,1.37,.045,.08,0,.18+floor*.88,1.18,C.frame,.50);
+ }
+ return p;
+}
+/** A true semi-trailer + tractor: separate cargo trailer, cab, windshield,
+ * axle wheels, reflectors and structural ribbing. */
+function semiTruck(parent:THREE.Object3D,x:number,z:number,accent:number){
+ const p=group(parent,x,0,z);
+ // White freight trailer pointing towards the loading docks (-Z).
+ block(p,1.20,.88,1.46,0,.86,-.38,C.paper,.20);
+ block(p,1.25,.08,1.54,0,1.32,-.38,C.frame,.48);
+ block(p,1.25,.10,1.54,0,.37,-.38,C.steel,.28);
+ for(let k=0;k<8;k++)block(p,.015,.77,.025,.612,.88,-1.05+k*.18,0xb8c4cc,.32);
+ block(p,1.13,.78,.05,0,.86,.37,0xd3dbdf,.26);
+ block(p,.03,.69,.063,0,.86,.41,C.steel,.52);
+ // Dark chassis and explicit separate tractor cabin.
+ block(p,1.02,.17,.96,0,.38,1.0,C.black,.20);
+ block(p,1.02,.76,.72,0,.87,1.12,accent,.43);
+ block(p,.90,.31,.061,0,1.05,1.49,0x133b59,.33);
+ block(p,.99,.15,.08,0,.62,1.52,C.steel,.53);
+ for(const s of [-1,1]){
+   block(p,.12,.12,.06,s*.38,.47,1.59,C.amber,.12);
+   block(p,.08,.11,.04,s*.48,.74,.42,C.red,.12);
+ }
+ for(const zz of [-.90,-.47,1.16])for(const xx of [-.55,.55]){
+   const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.12,14),standard(C.black,.15));
+   tyre.rotation.z=Math.PI/2;tyre.position.set(xx,.23,zz);p.add(tyre);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.086,.086,.126,12),standard(C.steel,.65));
+   hub.rotation.z=Math.PI/2;hub.position.copy(tyre.position);p.add(hub);
+ }
+ return p;
 }
 function barn(parent:THREE.Object3D){
   const p=group(parent);
