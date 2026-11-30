@@ -34,5 +34,8 @@ export function cinemaOpticsAt(T:number) {
   const p=clamp(T-1), analytics=p>=.75;
   return {analytics, progress:analytics?clamp((p-.77)/.23):clamp((p-.505)/.195)};
 }
+/** Accelerating approach, exact endpoints, positive velocity throughout. */
+export function cinemaClimax(q:number){const p=clamp(q);return {travel:.58*p+.42*p*p*p,energy:easeRange(p,.42,.91)};}
+export function dataLightReveal(q:number){return easeRange(clamp(q),0,.54);}
 export const CINEMA_OPTICAL_BUDGET={high:{ribbons:8,segments:108,target:2560},low:{ribbons:6,segments:64,target:1280}} as const;
-export const CINEMA_V5_ORANGE=['#ff741b','#ff8d19','#ff9e39','#ff5c18','#249dff','#ffb45f','#ff7311','#36d9ff'] as const;
+export const CINEMA_V5_ORANGE=['#ff741b','#ff9c26','#ffbb50','#ff6c23','#168fff','#ffb65c','#ff831a','#29ccff'] as const;
