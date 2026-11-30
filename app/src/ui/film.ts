@@ -106,7 +106,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     media.style.setProperty('--atlas-y',frame.atlasRow===0?'0%':'100%');
     // Progressive photo: per-service source replaces the cropped master atlas.
     media.style.backgroundImage=`url('/media/services/${frame.id}.jpg'),url('/media/solar-services-atlas.jpg')`;
-    media.style.backgroundSize='cover,400% 200%';
+    media.style.backgroundSize='contain,400% 200%';
     media.setAttribute('role','img');
     media.setAttribute('aria-label',`Imagem conceitual: ${frame.title.toLowerCase()}`);
     const copy=document.createElement('div');copy.className='service-frame-copy';
