@@ -134,7 +134,18 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       g.el.style.setProperty('--story-glow-alpha',valid?(Math.sin(Math.PI*p)*.92).toFixed(3):'0');
     }
   }
-  const pathSteps = $$('[data-path-step]');
+  const pathSteps = $('[data-path-step]');
+  const pathOrder = ['modulo', 'cc', 'inversor', 'consumo'] as const;
+  const pathInfo: Record<string, { title: string; description: string; type: string; phase: 'dc' | 'ac' }> = {
+    modulo: { title: 'Captação solar', description: 'Os módulos convertem luz em corrente contínua.', type: 'GERAÇÃO · CC', phase: 'dc' },
+    cc: { title: 'Proteção e condução', description: 'As strings seguem pela eletrocalha até a proteção.', type: 'TRANSPORTE · CC', phase: 'dc' },
+    inversor: { title: 'Conversão elétrica', description: 'Os inversores convertem CC em corrente alternada.', type: 'CONVERSÃO · CA', phase: 'ac' },
+    consumo: { title: 'Uso e medição', description: 'Quadro, cargas internas e medição na entrada.', type: 'DISTRIBUIÇÃO · CA', phase: 'ac' },
+  };
+  const flowCount = $('[data-flow-count]');
+  const flowType = $('[data-flow-type]');
+  const flowTitle = $('[data-flow-title]');
+  const flowDescription = $('[data-flow-description]');
   // Ordem de leitura do filme, não a ordem do cadastro técnico das peças.
   const layerOrder = ['glass', 'eva_top', 'cells', 'eva_bottom', 'backsheet', 'frame', 'junction'];
   const layerCount = $('[data-layer-count]');
@@ -209,7 +220,21 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       // caixa à esquerda da camada, seta até a borda; limitada à margem (nunca sobre o texto do ato, que fica à direita)
       if (pt && pt.visible && pt.x > 150) { callout.style.maxWidth = `${Math.min(240, pt.x - 56)}px`; callout.style.transform = `translate3d(${pt.x.toFixed(0)}px, ${pt.y.toFixed(0)}px, 0) translateX(calc(-100% - 40px))`; callout.dataset.anchored = 'true'; } else callout.dataset.anchored = 'false';
     }
-    if (step !== lastPathStep) { lastPathStep = step; pathSteps.forEach((li) => (li.dataset.active = String(li.dataset.pathStep === step))); }
+    if (step !== lastPathStep) {
+      lastPathStep = step;
+      const index = pathOrder.indexOf(step as typeof pathOrder[number]);
+      const info = step ? pathInfo[step] : undefined;
+      flowCount.textContent = info ? `${String(index + 1).padStart(2, '0')} / 04` : '04 ETAPAS';
+      flowType.textContent = info ? info.type : 'GERAÇÃO · CC';
+      flowType.dataset.phase = info?.phase ?? 'dc';
+      flowTitle.textContent = info ? info.title : 'Da geração ao consumo.';
+      flowDescription.textContent = info ? info.description : 'O percurso da energia, etapa por etapa.';
+      pathSteps.forEach((li) => {
+        const tick = pathOrder.indexOf(li.dataset.pathStep as typeof pathOrder[number]);
+        li.dataset.active = String(info !== undefined && tick === index);
+        li.dataset.past = String(info !== undefined && tick < index);
+      });
+    }
     if (f.act !== lastAct) {
       lastAct = f.act; html.dataset.filmAct = String(f.act);
       chapterLinks.forEach((l, i) => l.setAttribute('aria-current', String(i === f.act)));
