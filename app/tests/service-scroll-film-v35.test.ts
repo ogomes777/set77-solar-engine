@@ -9,9 +9,11 @@ const film=read('../src/ui/film.ts');
 const css=read('../src/styles/main.css');
 
 test('8 reais assets visuais gerados e armazenados localmente; nenhum case inventado',()=>{
- const asset=new URL('../public/media/solar-services-atlas.jpg',import.meta.url);
- assert.ok(existsSync(asset));
- assert.ok(statSync(asset).size>45000, 'media should be an actual compressed photographic image');
+ for(const f of SERVICE_FRAMES){
+   const asset=new URL('../public/media/services/'+f.id+'.jpg',import.meta.url);
+   assert.ok(existsSync(asset),'missing independent service image: '+f.id);
+   assert.ok(statSync(asset).size>150000, 'full-frame service image: '+f.id);
+ }
  assert.equal(SERVICE_FRAMES.length,8);
  assert.equal(ACTS.length,8,'must not introduce a ninth site section');
  assert.equal((html.match(/data-act="/g)||[]).length,8);
@@ -54,10 +56,10 @@ test('stage links scroll and backgrounds, while preserving native touch and FPS'
  assert.match(film,/const sceneT=galleryBackgroundTime\(f.ts\)/);
  assert.match(film,/rig\.sample\(sceneT, stage\.aspect, pose\)/);
  assert.match(film,/stage\.setCinematicProgress\(sceneT\)/);
- assert.match(film,/translate3d\(0,/);
+ assert.match(film,/translate3d\(\$\{drift\.toFixed\(2\)\}vw,/);
  assert.match(css,/\.service-cinema \{/);
  assert.match(css,/\.service-frame-art \{/);
- assert.match(css,/background-size: 400% 200%/);
+ assert.match(css,/\.service-frame-photo \{/);
  assert.match(css,/\.act-6 \{ height: 860svh; \}/);
  assert.match(css,/\.act-6 \{ height: 930svh; \}/);
  assert.match(css,/pointer-events: none/);
