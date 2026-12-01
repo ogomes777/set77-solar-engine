@@ -1628,3 +1628,14 @@ html[data-earth-cutscene='true']{overflow-y:hidden!important;scroll-behavior:aut
 html[data-earth-cutscene='true'] body{overscroll-behavior:none;touch-action:none!important;}
 html[data-earth-cutscene='true'] .golden-earth-stage{touch-action:none!important;cursor:default;}
 html[data-earth-cutscene='true'] .ge-drag,html[data-earth-cutscene='true'] .golden-earth-copy,html[data-earth-cutscene='true'] .nav{pointer-events:none!important;}
+
+/* V11.3 — Remove decorative microcopy and numbering without removing
+   stateful nodes required by the film, calculator or technical readouts. */
+.service-cinema-eyebrow,.service-cinema-count,.service-frame-copy>span,
+.layer-readout-meta,.flow-readout-meta,.application-story-info>span,
+.industrial-cinema-room>small,.stepper button>span,[data-insp-index],
+.solar-search-caption{display:none!important}
+.service-cinema-eyebrow::before,.service-cinema-eyebrow::after{content:none!important}
+.stepper button{padding:10px 16px;gap:0}
+.application-story-info h3{margin-top:0}
+.application-story-info details summary{border-color:transparent}

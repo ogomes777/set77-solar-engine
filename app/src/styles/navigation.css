@@ -138,3 +138,14 @@ html[data-film-act='7'] .solar-nav[data-scrolled='true'] .solar-nav-bar::before{
 @media(max-width:959px){.solar-nav-results{grid-template-columns:repeat(2,minmax(0,1fr));}.solar-nav-searchbox input{min-height:62px;}.solar-mega-chapters{padding:10px;}.solar-mega-chapters a{font-size:11px;padding:8px;gap:6px;}}
 @media(max-width:420px){.solar-nav-searchbox input{font-size:18px;padding:12px 10px;}.solar-nav-searchbox label{font-size:30px;}.solar-nav-results .solar-nav-card{min-height:145px;}.solar-mega-chapters a::after{display:none;}}
 @media(prefers-reduced-motion:reduce){.solar-mega-chapters a,.solar-mega-chapters a::after{transition:none;}}
+
+/* V11.3 — Official 777 mark and typography-led navigation. */
+.solar-nav .brand-symbol{display:grid;place-items:center;flex:none;width:37px;height:43px;overflow:visible;line-height:0}
+.solar-nav .brand-symbol img{width:54px;height:54px;max-width:none;object-fit:contain;display:block}
+.solar-nav .brand{gap:5px}
+.solar-mega-chapters{border:0;box-shadow:none;background:transparent}
+.solar-mega-chapters a{border:0;box-shadow:none;background:transparent}
+.solar-mega-chapters a::before,.solar-mega-chapters a::after{content:none;display:none}
+.solar-nav-kicker,.solar-mobile-caption,.solar-nav-arrow{display:none!important}
+.solar-nav-explore a{font-size:13px;text-transform:none;letter-spacing:0}
+@media(max-width:860px){.solar-nav .brand-symbol{width:31px;height:40px}.solar-nav .brand-symbol img{width:48px;height:48px}}
