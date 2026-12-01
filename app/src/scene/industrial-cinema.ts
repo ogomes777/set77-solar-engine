@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { World } from './world.ts';
-import { industrialCinemaAt } from '../experience/industrial-cinema.ts';
+import { industrialCinemaAt, industrialCutawayAt } from '../experience/industrial-cinema.ts';
 
 /** Local reversible architectural cutaway, not a replacement for the electrical model. */
 export function createIndustrialCinema(world:World,reduced:boolean){
@@ -114,8 +114,9 @@ export function createIndustrialCinema(world:World,reduced:boolean){
   let state=industrialCinemaAt(0,reduced),last=-1;
   function setProgress(T:number){
     if(T===last)return false;last=T;state=industrialCinemaAt(T,reduced);
-    clipX.constant=L/2+2-(L*.54+2)*state.opening;
-    clipZ.constant=z0+W/2+2-(W*.83+2)*state.opening;
+    const cutaway=industrialCutawayAt(T,reduced);
+    clipX.constant=L/2+2-L*cutaway.x-2*cutaway.opening;
+    clipZ.constant=z0+W/2+2-W*cutaway.z-2*cutaway.opening;
     for(const s of shell){const mat=state.opening>.001?s.cut:s.original;if(s.mesh.material!==mat)s.mesh.material=mat;}
     const ms=Array.isArray(world.modules.material)?world.modules.material[2]:world.modules.material;
     if(ms instanceof THREE.MeshStandardMaterial){ms.emissive.copy(baseEmission);if(state.active)ms.emissive.lerp(new THREE.Color(state.blue>state.amber?'#078eff':'#ffad23'),Math.max(state.amber,state.blue));ms.emissiveIntensity=baseIntensity+Math.max(state.amber,state.blue)*.42;}
