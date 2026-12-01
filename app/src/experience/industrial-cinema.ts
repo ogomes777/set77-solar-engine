@@ -35,7 +35,7 @@ export function cinemaOpticsAt(T:number) {
   return {analytics, progress:analytics?clamp((p-.77)/.23):clamp((p-.505)/.195)};
 }
 /** Accelerating approach, exact endpoints, positive velocity throughout. */
-export function cinemaClimax(q:number){const p=clamp(q);return {travel:.30*p+.70*p*p*p*p,energy:easeRange(p,.12,.94)};}
+export function cinemaClimax(q:number){const p=clamp(q);return {travel:.16*p+.84*p**6,energy:easeRange(p,.12,.94)};}
 export function dataLightReveal(q:number){return easeRange(clamp(q),0,.54);}
 export const CINEMA_OPTICAL_BUDGET={high:{ribbons:8,segments:144,target:1920},low:{ribbons:6,segments:90,target:1152}} as const;
 export const CINEMA_V5_ORANGE=['#ff741b','#ff9c26','#ffbb50','#ff6c23','#168fff','#ffb65c','#ff831a','#29ccff'] as const;
@@ -76,4 +76,15 @@ export function cinemaIgnitionAt(T:number,reduced=false){
  return {charge:envelope(p,.455,.508,.56,.60),burst:envelope(p,.503,.529,.552,.582),
  roomCircuit:envelope(p,.641,.674,.805,.845),roomLights:easeRange(p,.672,.706),roomScreens:easeRange(p,.694,.726),
  focus:easeRange(p,.647,.705)};
+}
+
+
+/** Scroll-owned approach and optical entry; time-owned pulses remain independent. */
+export function cinemaOverdriveAt(T:number,reduced=false){
+  const p=T-1;
+  if(reduced)return {dive:0,heat:0,cable:0,impact:0,boost:0};
+  const q=cinemaOpticsAt(T).progress;
+  return {dive:envelope(p,.465,.568,.89,.95),heat:envelope(p,.425,.503,.57,.64),
+    cable:envelope(p,.505,.53,.555,.586),impact:envelope(p,.515,.543,.575,.61),
+    boost:p>=.505&&p<.75?easeRange(q,.55,1):0};
 }

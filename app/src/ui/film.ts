@@ -6,7 +6,7 @@
  * - Sem WebGL: posters renderizados da MESMA cena por ato + ilustração 2.5D no modo explorar.
  */
 import type { Store } from '../core/store.ts';
-import { industrialCinemaAt, cinemaCopyAt, cinemaPointerAt } from '../experience/industrial-cinema.ts';
+import { industrialCinemaAt, cinemaCopyAt, cinemaPointerAt, cinemaOverdriveAt } from '../experience/industrial-cinema.ts';
 import '../styles/cinematic-v2.css';
 import { ENERGY_FLOW, MODES, estimateSolar, formatNumber, powerFromRange, rangeFromPower } from '../core/solar-engine.ts';
 import { computeRooftopLayout, modulesShownFor } from '../core/industrial-layout.ts';
@@ -471,8 +471,13 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       pose.target.y+=((4.7-2.5*t)-pose.target.y)*k2;
       pose.target.z+=((-8)-pose.target.z)*k2;
       pose.lens+=((portrait?26:34)-pose.lens)*k2;
+      // Follow the warehouse's actual central conductor (world BZ=-8), not an unrelated shot.
+      const dive=cinemaOverdriveAt(sceneT,opts.reducedMotion).dive*k2;
+      pose.eye.x+=(10.2-pose.eye.x)*dive;pose.eye.y+=(1.08-pose.eye.y)*dive;pose.eye.z+=(-8-pose.eye.z)*dive;
+      pose.target.x+=(25-pose.target.x)*dive;pose.target.y+=(1.08-pose.target.y)*dive;pose.target.z+=(-8-pose.target.z)*dive;
+      pose.lens+=((portrait?42:52)-pose.lens)*dive;
     }
-    if (!opts.reducedMotion) { const breath = cameraBreath(f.ts); pose.eye.x += breath[0]; pose.eye.y += breath[1]; pose.eye.z += breath[2]; }
+    if (!opts.reducedMotion) { const breath = cameraBreath(f.ts), calm=1-cinemaOverdriveAt(sceneT).dive; pose.eye.x += breath[0]*calm; pose.eye.y += breath[1]*calm; pose.eye.z += breath[2]*calm; }
     stage.setFilmPose(pose.eye, pose.target, pose.lens, f.T);
     stage.setCinematicProgress(sceneT);
     const hero = heroFrameAt(f.T, opts.reducedMotion);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { World } from './world.ts';
-import { industrialCinemaAt, industrialCutawayAt, cinemaIgnitionAt } from '../experience/industrial-cinema.ts';
+import { industrialCinemaAt, industrialCutawayAt, cinemaIgnitionAt, cinemaOverdriveAt } from '../experience/industrial-cinema.ts';
 
 /** Local reversible architectural cutaway, not a replacement for the electrical model. */
 export function createIndustrialCinema(world:World,reduced:boolean){
@@ -111,9 +111,11 @@ export function createIndustrialCinema(world:World,reduced:boolean){
   const dotsGeo=new THREE.BufferGeometry();const pos=new Float32Array(paths.length*3*3);dotsGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const dotMat=new THREE.PointsMaterial({color:'#d3f8ff',size:.44,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});
   const dots=new THREE.Points(dotsGeo,dotMat);dots.frustumCulled=false;root.add(dots);
-  let state=industrialCinemaAt(0,reduced),ignition=cinemaIgnitionAt(0,reduced),last=-1;
+  const orange=new THREE.Color('#ffbd32'),red=new THREE.Color('#ff2405'),haloOrange=new THREE.Color('#ff981d'),haloRed=new THREE.Color('#ff2809'),hot=new THREE.Color('#fff0c9');
+  const flashLamp=new THREE.PointLight('#ff4210',0,12,2);flashLamp.position.set(10,1.3,0);root.add(flashLamp);
+  let state=industrialCinemaAt(0,reduced),ignition=cinemaIgnitionAt(0,reduced),overdrive=cinemaOverdriveAt(0,reduced),last=-1;
   function setProgress(T:number){
-    if(T===last)return false;last=T;state=industrialCinemaAt(T,reduced);ignition=cinemaIgnitionAt(T,reduced);
+    if(T===last)return false;last=T;state=industrialCinemaAt(T,reduced);ignition=cinemaIgnitionAt(T,reduced);overdrive=cinemaOverdriveAt(T,reduced);
     const cutaway=industrialCutawayAt(T,reduced);
     clipX.constant=L/2+2-L*cutaway.x-2*cutaway.opening;
     clipZ.constant=z0+W/2+2-W*cutaway.z-2*cutaway.opening;
@@ -124,12 +126,14 @@ export function createIndustrialCinema(world:World,reduced:boolean){
     lit.visible=state.opening>.001;
     tick(0);return true;
   }
-  let clock=0;
-  function tick(dt:number){if(!root.visible)return;clock+=dt;const pulse=.88+.12*Math.sin(clock*3.5);
+  let clock=0,packetPhase=0;
+  function tick(dt:number){if(!root.visible)return;clock+=dt;const pulse=.88+.12*Math.sin(clock*(3.5+overdrive.heat*5));
+    gold.color.copy(orange).lerp(red,overdrive.heat).lerp(hot,ignition.burst*.42);goldHalo.color.copy(haloOrange).lerp(haloRed,overdrive.heat);
+    flashLamp.intensity=ignition.burst*72+overdrive.heat*15;
     gold.opacity=Math.min(1,state.amber*.92*pulse+ignition.charge*.65);goldHalo.opacity=Math.min(.88,state.amber*.20+ignition.burst*.72);
     blue.opacity=Math.min(1,state.blue*.96*pulse+ignition.burst*.58);blueHalo.opacity=Math.min(.64,state.blue*.23+ignition.burst*.45);
     dotMat.opacity=Math.min(1,Math.max(state.amber,state.blue,ignition.charge)*.95+ignition.burst*.4);dotMat.size=.44+ignition.burst*.85;dotMat.color.set(state.blue>state.amber?'#c7f7ff':'#fff1aa');
-    paths.forEach((p,i)=>{for(let j=0;j<3;j++){const t=(clock*.19+j/3+i*.071)%1;const v=p.getPoint(t);pos.set([v.x,v.y,v.z],(i*3+j)*3);}});
+    packetPhase+=dt*(.19+overdrive.heat*.9);paths.forEach((p,i)=>{for(let j=0;j<3;j++){const t=(packetPhase+j/3+i*.071)%1;const v=p.getPoint(t);pos.set([v.x,v.y,v.z],(i*3+j)*3);}});
     dotsGeo.attributes.position.needsUpdate=true;
   }
   root.visible=false;

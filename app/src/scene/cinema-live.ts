@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { industrialCinemaAt, cinemaBlendAt, cinemaOpticsAt, CINEMA_OPTICAL_BUDGET, CINEMA_V5_ORANGE, cinemaClimax, dataLightReveal, cinemaIgnitionAt } from '../experience/industrial-cinema.ts';
+import { industrialCinemaAt, cinemaBlendAt, cinemaOpticsAt, CINEMA_OPTICAL_BUDGET, CINEMA_V5_ORANGE, cinemaClimax, dataLightReveal, cinemaIgnitionAt, cinemaOverdriveAt } from '../experience/industrial-cinema.ts';
 
 /** Dedicated 3D inserts use the same WebGL renderer as the territory. */
 export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
@@ -92,28 +92,32 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   // No canvas upload, per-frame geometry rebuild, postprocessing blur or full-screen flare.
   const ribbonRoot=new THREE.Group();light.add(ribbonRoot);
   const budget=CINEMA_OPTICAL_BUDGET[quality];
-  const uniforms:Array<{time:{value:number};phase:{value:number};energy:{value:number}}>= [];
+  const uniforms:Array<{time:{value:number};phase:{value:number};energy:{value:number};entry:{value:number};impact:{value:number};boost:{value:number}}>= [];
   const makeRibbon=(root:THREE.Group,points:THREE.Vector3[],color:string,index:number)=>{
     const curve=new THREE.CatmullRomCurve3(points), tint=new THREE.Color(color);
     // V5's fourth, very broad shell was the principal source of milky, overlapping highlights.
     const layers=[[.085,.98,1],[.18,.39,0],[.34,.065,0]];
     for(const [radius,alpha,core] of layers){
-      const u={time:{value:0},phase:{value:0},tint:{value:tint},alpha:{value:alpha},core:{value:core},energy:{value:0},lane:{value:index}};
+      const u={time:{value:0},phase:{value:0},tint:{value:tint},alpha:{value:alpha},core:{value:core},energy:{value:0},entry:{value:0},impact:{value:0},boost:{value:0},lane:{value:index}};
       uniforms.push(u);
       const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide,toneMapped:false,
         vertexShader:`
-          uniform float time,lane,energy;
+          uniform float time,lane,energy,entry,impact,boost;
           varying vec2 vUv;varying vec3 vN,vV;varying float vDepth;
           void main(){
             vUv=uv;vec3 pos=position;
             float beat=sin(uv.x*32.+time*.16+lane*1.1);
             pos.xy+=vec2(sin(uv.x*17.+lane+time*.07)*.12,beat*.10+pow(max(beat,0.),9.)*.13)*(1.+energy*.4);
+            // At the cable mouth the existing glass paths converge before opening into their original curves.
+            float side=smoothstep(-12.,22.,pos.z);
+            pos.xy*=mix(1.,.085+side*2.4,entry);
+            pos.xy+=vec2(cos(lane*2.399),sin(lane*2.399))*side*impact*.8;
             vec4 p=modelViewMatrix*vec4(pos,1.);
             vDepth=-p.z;vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);
             gl_Position=projectionMatrix*p;
           }`,
         fragmentShader:`
-          uniform float time,phase,alpha,core,energy,lane;
+          uniform float time,phase,alpha,core,energy,lane,entry,impact,boost;
           uniform vec3 tint;varying vec2 vUv;varying vec3 vN,vV;varying float vDepth;
           void main(){
             float facing=max(0.,dot(normalize(vN),normalize(vV)));
@@ -128,9 +132,11 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
             float rim=pow(1.-facing,3.);float profile=mix(.18+.82*pow(facing,1.7),.87+.13*facing,core);
             float opacity=clamp(alpha*profile*pulse*(1.+energy*(.65+.38*core)+surge*.60*core+heartbeat*.38),0.,1.)
               *mix(nearFade,smoothstep(.075,.25,vDepth),core);
-            vec3 white=vec3(.94,.98,1.);vec3 col=mix(tint,white,core*(.22+.18*rim)+surge*.09);
+            vec3 white=vec3(.94,.98,1.);vec3 hotTint=mix(tint,vec3(1.,.055,.006),entry*.9);vec3 col=mix(hotTint,white,core*(.22+.18*rim)+surge*.09);
+            float strike=pow(max(0.,sin(vUv.x*54.+time*.83+lane*2.399)),15.);
+            col+=mix(hotTint,white,.65)*strike*(impact*1.6+boost*.8)*core;
             col*=1.+core*(.30+energy*.60+surge*.42)+heartbeat*.25;
-            col+=tint*rim*.22;
+            col+=hotTint*rim*.22;
             gl_FragColor=vec4(col,opacity);
             #include <colorspace_fragment>
           }`});
@@ -199,9 +205,10 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   function setProgress(t:number){if(t===T)return false;T=t;state=industrialCinemaAt(t,reduced);return true;}
   function tick(dt:number){elapsed+=dt;const energy=cinemaClimax(cinemaOpticsAt(T).progress).energy;
     // Integrate speed over time, avoiding phase jumps when the scroll reverses.
-    flowClock+=dt*(15+energy*22);
+    const od=cinemaOverdriveAt(T,reduced);
+    flowClock+=dt*(15+energy*22+od.boost*86+od.impact*25);
     if(cinemaBlendAt(T,reduced).room>.001&&cinemaIgnitionAt(T,reduced).roomScreens>.001&&elapsed-lastDraw>(quality==='high'?1/20:1/12)){lastDraw=elapsed;paintDashboard();}
-    for(const u of uniforms){u.time.value=flowClock;u.phase.value=state.progress;u.energy.value=energy;}}
+    for(const u of uniforms){u.time.value=flowClock;u.phase.value=state.progress;u.energy.value=energy;u.entry.value=od.cable;u.impact.value=od.impact;u.boost.value=od.boost;}}
   // Blend adjacent real 3D renders in a single compositor. No stills or CSS scene substitutes.
   const targetA=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const targetB=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
@@ -253,9 +260,10 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     const travel=climax.travel;
     // Original V5 spatial flight, acceleration into the final portion.
     cam.position.set(.22*Math.sin(travel*5),.20*Math.cos(travel*6),19-122*travel);
-    cam.fov=(cam.aspect<.9?65:48)+climax.energy*5;cam.updateProjectionMatrix();
+    const od=cinemaOverdriveAt(T,reduced);
+    cam.fov=(cam.aspect<.9?65:48)+climax.energy*5+od.boost*11-od.cable*8;cam.updateProjectionMatrix();
     cam.lookAt(.12*Math.sin(travel*5),.08*Math.cos(travel*6),cam.position.z-16);
-    ribbonRoot.rotation.z=Math.sin(travel*3)*.13;
+    ribbonRoot.rotation.z=Math.sin(travel*3)*.13+od.boost*.09*Math.sin(travel*8);
     renderer.render(light,cam);
   }
   function render(renderer:THREE.WebGLRenderer,aspect:number,drawWorld:()=>void){
