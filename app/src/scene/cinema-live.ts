@@ -31,7 +31,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   // One shared CanvasTexture per wall, actual dashboard data updates at 12 Hz.
   const screen=document.createElement('canvas');screen.width=quality==='high'?2048:1024;screen.height=screen.width/2;
   const ctx=screen.getContext('2d')!;
-  const tex=new THREE.CanvasTexture(screen);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;
+  const tex=new THREE.CanvasTexture(screen);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;
   const display=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
   const displayPlane=new THREE.PlaneGeometry(1,1);
   const monitor=(x:number,y:number,z:number,w:number,h:number)=>{
@@ -57,21 +57,33 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   }
   let elapsed=0,lastDraw=-1;
   function paintDashboard(){
-    const w=screen.width,k=w/1024;ctx.setTransform(k,0,0,k,0,0);
-    const phase=elapsed*.25;const solar=143+18*Math.sin(phase),load=91+7*Math.sin(phase+1.3),soc=72+4*Math.sin(phase*.4),grid=Math.max(0,solar-load);
-    ctx.fillStyle='#061526';ctx.fillRect(0,0,1024,512);
-    ctx.fillStyle='#122a45';ctx.fillRect(0,0,1024,45);
-    ctx.font='600 19px system-ui';ctx.fillStyle='#d9edff';ctx.fillText('SET77  /  ENERGY OPERATIONS',24,28);
-    ctx.font='11px system-ui';ctx.fillStyle='#76c7ef';ctx.fillText('SIMULAÇÃO • TELEMETRIA ILUSTRATIVA',730,27);
-    const metric=(x:number,title:string,value:string)=>{ctx.fillStyle='#10243a';ctx.fillRect(x,62,232,80);ctx.fillStyle='#90bddc';ctx.font='12px system-ui';ctx.fillText(title,x+13,83);ctx.fillStyle='#e8f6ff';ctx.font='bold 27px system-ui';ctx.fillText(value,x+13,118);};
-    metric(18,'GERAÇÃO FV',solar.toFixed(1)+' kW');metric(270,'CONSUMO',load.toFixed(1)+' kW');metric(522,'BATERIA',soc.toFixed(1)+' %');metric(774,'EXPORTAÇÃO',grid.toFixed(1)+' kW');
-    ctx.fillStyle='#10243a';ctx.fillRect(18,158,665,235);ctx.fillRect(700,158,306,235);
-    ctx.strokeStyle='#254464';ctx.lineWidth=1;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(34,184+i*37);ctx.lineTo(667,184+i*37);ctx.stroke();}
-    for(let i=0;i<12;i++){ctx.beginPath();ctx.moveTo(34+i*55,184);ctx.lineTo(34+i*55,370);ctx.stroke();}
-    for(const [color,offset,amp] of [['#35c8ff',0,59],['#ffc46c',2,36]] as const){ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=7;ctx.lineWidth=3.1;ctx.beginPath();for(let i=0;i<140;i++){const y=281+offset*23+Math.sin(i*.047+phase+offset)*amp+Math.sin(i*.21+phase)*8;const x=35+i*4.48;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();ctx.shadowBlur=0;}
-    ctx.font='12px system-ui';ctx.fillStyle='#a8c8e0';ctx.fillText('GERAÇÃO / CARGA',34,176);
-    for(let i=0;i<4;i++){ctx.fillStyle='#83b8da';ctx.fillText('STRING '+(i+1),718,190+i*48);ctx.fillStyle='#1b3d58';ctx.fillRect(718,200+i*48,260,10);ctx.fillStyle='#30baff';ctx.fillRect(718,200+i*48,230+15*Math.sin(phase+i),10);}
-    for(let i=0;i<6;i++){ctx.fillStyle='#112b41';ctx.fillRect(18+i*166,411,150,77);ctx.fillStyle='#66dbe8';ctx.font='14px system-ui';ctx.fillText('● ONLINE',30+i*166,435);ctx.fillStyle='#d4e7fc';ctx.font='11px system-ui';ctx.fillText('INVERSOR '+(i+1),30+i*166,459);}
+    const k=screen.width/1024;ctx.setTransform(k,0,0,k,0,0);
+    const phase=elapsed, sample=Math.floor(elapsed*3)/3;
+    const solar=143+18*Math.sin(sample*.86)+3*Math.sin(sample*2.1),load=91+7*Math.sin(sample*.71+1.3)+2*Math.sin(sample*1.9),soc=72+4*Math.sin(sample*.24),grid=Math.max(0,solar-load);
+    ctx.fillStyle='#06111e';ctx.fillRect(0,0,1024,512);
+    ctx.fillStyle='#132b43';ctx.fillRect(0,0,1024,45);
+    ctx.font='700 22px system-ui';ctx.fillStyle='#ecf7ff';ctx.fillText('SET77 / ENERGY OPERATIONS',24,30);
+    ctx.font='600 13px system-ui';ctx.fillStyle='#83d9ff';ctx.fillText('● SIMULAÇÃO DE TELEMETRIA',760,28);
+    const metric=(x:number,title:string,value:string,unit:string,color:string)=>{
+      ctx.fillStyle='#102338';ctx.fillRect(x,57,232,99);
+      ctx.fillStyle='#9bc8df';ctx.font='600 15px system-ui';ctx.fillText(title,x+13,79);
+      ctx.fillStyle=color;ctx.font='800 42px system-ui';ctx.fillText(value,x+13,129);
+      const end=x+13+ctx.measureText(value).width;ctx.font='600 18px system-ui';ctx.fillText(unit,end+8,129);
+    };
+    metric(18,'GERAÇÃO FV',solar.toFixed(1),'kW','#ffd079');metric(270,'CONSUMO',load.toFixed(1),'kW','#8ce4ff');metric(522,'BATERIA',soc.toFixed(1),'%','#b3f7df');metric(774,'EXPORTAÇÃO',grid.toFixed(1),'kW','#e6f3ff');
+    ctx.fillStyle='#0c2033';ctx.fillRect(18,169,665,235);ctx.fillRect(700,169,306,235);
+    ctx.strokeStyle='#254464';ctx.lineWidth=1;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(55,202+i*36);ctx.lineTo(667,202+i*36);ctx.stroke();}
+    for(let i=0;i<12;i++){ctx.beginPath();ctx.moveTo(55+i*55,202);ctx.lineTo(55+i*55,382);ctx.stroke();}
+    ctx.font='12px system-ui';ctx.fillStyle='#a8c8e0';for(let i=0;i<5;i++)ctx.fillText(String(180-i*40),23,207+i*36);
+    ctx.font='600 17px system-ui';ctx.fillStyle='#dcefff';ctx.fillText('GERAÇÃO / CARGA',34,191);
+    // The traces advance from right to left, with a live endpoint, even at fixed scroll.
+    for(const [color,offset,amp] of [['#35c8ff',0,44],['#ffc46c',2,31]] as const){
+      ctx.strokeStyle=color;ctx.lineWidth=3.8;ctx.lineJoin='round';ctx.beginPath();let endY=0;
+      for(let i=0;i<140;i++){const u=i/139,history=phase-(1-u)*12;const y=278+offset*23+Math.sin(history*1.35+offset)*amp+Math.sin(history*4.3+offset)*9+Math.sin(history*7.1)*3;const x=55+u*612;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);endY=y;}
+      ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(667,endY,5,0,Math.PI*2);ctx.fill();
+    }
+    for(let i=0;i<4;i++){const n=84+9*Math.sin(sample*.72+i*1.7);ctx.font='600 15px system-ui';ctx.fillStyle='#b0d8ef';ctx.fillText('STRING '+(i+1),718,196+i*49);ctx.font='700 19px system-ui';ctx.fillStyle='#e7f7ff';ctx.fillText(n.toFixed(0)+'%',944,196+i*49);ctx.fillStyle='#1b3d58';ctx.fillRect(718,208+i*49,260,9);ctx.fillStyle='#30baff';ctx.fillRect(718,208+i*49,260*n/100,9);}
+    for(let i=0;i<6;i++){ctx.fillStyle='#112b41';ctx.fillRect(18+i*166,419,150,75);ctx.fillStyle='#66dbe8';ctx.font='700 16px system-ui';ctx.fillText('● ONLINE',30+i*166,444);ctx.fillStyle='#d4e7fc';ctx.font='600 16px system-ui';ctx.fillText((21.5+3*Math.sin(sample*.5+i)).toFixed(1)+' kW',30+i*166,477);}
     tex.needsUpdate=true;
   }
   paintDashboard();
@@ -104,14 +116,14 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
             float wave=.5+.5*sin(vUv.x*76.+time+lane*.85);
             float surge=pow(wave,7.);
             float stream=.5+.5*sin(vUv.x*27.+time*.52+lane*1.2);
-            float pulse=.58+.25*stream+.17*wave;
+            float pulse=.70+.18*stream+.12*wave;
             float nearFade=smoothstep(.16,1.25,vDepth);
             // Stronger color and a clear emitter at the climax, not an expanded blur.
             float profile=mix(pow(facing,2.2)*.78,.94+.06*facing,core);
             float opacity=clamp(alpha*profile*pulse*(1.+energy*(.12+.19*core)+surge*.42*core),0.,1.)
               *mix(nearFade,smoothstep(.075,.25,vDepth),core);
-            vec3 col=mix(tint,vec3(1.,.91,.78),core*.11);
-            col*=1.+energy*.42+surge*.30;
+            vec3 col=mix(tint,vec3(1.,.91,.78),core*.055);
+            col*=1.+core*(.16+energy*.42+surge*.30);
             gl_FragColor=vec4(col,opacity);
             #include <colorspace_fragment>
           }`});
@@ -144,7 +156,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
         float core=exp(-x*x*3.6);
         float body=exp(-x*x*.62);
         float halo=exp(-x*x*.065);
-        return color*(core*1.49+body*.43+halo*.085)*pulse;
+        return color*(core*1.69+body*.47+halo*.085)*pulse;
       }
       void main(){
         vec2 uv=vec2(vUv.x,1.-vUv.y);
@@ -178,19 +190,19 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   function tick(dt:number){elapsed+=dt;const energy=cinemaClimax(cinemaOpticsAt(T).progress).energy;
     // Integrate speed over time, avoiding phase jumps when the scroll reverses.
     flowClock+=dt*(15+energy*22);
-    if(state.room>.04&&elapsed-lastDraw>.083){lastDraw=elapsed;paintDashboard();}
+    if(cinemaBlendAt(T,reduced).room>.001&&elapsed-lastDraw>(quality==='high'?1/20:1/12)){lastDraw=elapsed;paintDashboard();}
     for(const u of uniforms){u.time.value=flowClock;u.phase.value=state.progress;u.energy.value=energy;}}
   // Blend adjacent real 3D renders in a single compositor. No stills or CSS scene substitutes.
   const targetA=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const targetB=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const composite=new THREE.Scene(),ortho=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  const mixUniforms={a:{value:targetA.texture},b:{value:targetB.texture},amount:{value:0},lightSide:{value:0}};
+  const mixUniforms={a:{value:targetA.texture},b:{value:targetB.texture},amount:{value:0},lightSide:{value:0},roomHandoff:{value:0}};
   const mixMat=new THREE.ShaderMaterial({uniforms:mixUniforms,depthTest:false,depthWrite:false,toneMapped:false,
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`uniform sampler2D a,b;uniform float amount,lightSide;varying vec2 vUv;
+    fragmentShader:`uniform sampler2D a,b;uniform float amount,lightSide,roomHandoff;varying vec2 vUv;
       void main(){
         vec3 A=texture2D(a,vUv).rgb,B=texture2D(b,vUv).rgb;
-        float k=smoothstep(0.,1.,amount);
+        float k=mix(smoothstep(0.,1.,amount),amount,roomHandoff);
         vec3 c=mix(A,B,k);
         // Transition follows local light, not a full-screen artificial wash.
         if(abs(lightSide)>.5){
@@ -198,7 +210,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
           float w=lightSide>0.?k:1.-k;
           float peak=max(beam.r,max(beam.g,beam.b));
           float highlight=smoothstep(.16,.82,peak);
-          float resolved=clamp(w+.18*sin(w*3.14159265)*highlight,0.,1.);
+          float resolved=clamp(w+mix(.18,.065,roomHandoff)*sin(w*3.14159265)*highlight,0.,1.);
           c=mix(other,beam,resolved);
         }
         gl_FragColor=vec4(c,1.);
@@ -248,6 +260,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
       mixUniforms.b.value=layers.length===2?targetB.texture:targetA.texture;
       mixUniforms.amount.value=layers.length===2?layers[1].weight/(layers[0].weight+layers[1].weight):0;
       mixUniforms.lightSide.value=layers.length===2?(layers[1].kind==='light'?1:layers[0].kind==='light'?-1:0):0;
+      mixUniforms.roomHandoff.value=layers.length===2&&layers.some(l=>l.kind==='room')&&state.progress<.75?1:0;
       renderer.render(composite,ortho);
     }finally{renderer.setRenderTarget(previous);}
     return true;

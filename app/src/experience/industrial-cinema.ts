@@ -24,7 +24,7 @@ export function industrialCinemaAt(T:number,reduced=false){
 export function cinemaBlendAt(T:number,reduced=false){
   const p=T-1;
   if(reduced)return {world:1,room:0,light:0};
-  const entry=easeRange(p,.505,.575), roomIn=easeRange(p,.63,.70), roomOut=easeRange(p,.775,.845), exit=easeRange(p,.945,1);
+  const entry=easeRange(p,.505,.575), roomIn=easeRange(p,.615,.705), roomOut=easeRange(p,.775,.845), exit=easeRange(p,.945,1);
   const insert=entry*(1-exit),room=insert*roomIn*(1-roomOut);
   return {world:1-insert,room,light:insert-room};
 }
@@ -55,8 +55,8 @@ export function industrialCutawayAt(T:number,reduced=false){
 export function cinemaCopyAt(T:number,reduced=false){
   const p=T-1;
   if(reduced)return {flash:0,room:0,analytics:0,glint:0,flashY:0,roomY:0};
-  const flashIn=easeRange(p,.515,.563),flashOut=easeRange(p,.638,.678);
-  const roomIn=easeRange(p,.659,.712),roomOut=easeRange(p,.77,.83);
+  const flashIn=easeRange(p,.515,.563),flashOut=easeRange(p,.628,.678);
+  const roomIn=easeRange(p,.662,.718),roomOut=easeRange(p,.77,.83);
   const glint=easeRange(p,.543,.651);
   return {flash:flashIn*(1-flashOut),room:roomIn*(1-roomOut),
     analytics:envelope(p,.831,.88,.95,.995),glint,
