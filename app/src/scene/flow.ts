@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { World } from './world.ts';
+import { conduitEnvelope } from '../experience/network-effects.ts';
 import { routeOpacityAt } from '../experience/flow-narrative.ts';
 import type { FlowStepId } from '../core/solar-engine.ts';
 
@@ -37,7 +38,7 @@ export function polyline(pts: THREE.Vector3[]) {
     length,
     at(u: number, out: THREE.Vector3) {
       const d = (((u % 1) + 1) % 1) * length;
-      let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
+      let lo=1,hi=cum.length-1;while(lo<hi){const mid=(lo+hi)>>>1;if(cum[mid]<d)lo=mid+1;else hi=mid;}const i=lo;
       const seg = cum[i] - cum[i - 1] || 1;
       return out.lerpVectors(pts[i - 1], pts[i], (d - cum[i - 1]) / seg);
     },
@@ -95,13 +96,15 @@ export function buildFlow(world: World, glow: THREE.Texture, reducedMotion: bool
     setNarrativeProgress(T) {
       for (const r of routes) {
         const { line, points } = routeOpacityAt(T, r.steps);
-        r.lineMat.opacity = line;
-        r.ptsMat.opacity = points;
+        const overlap=['ac_grid','ac_sub','ac_city_feeder'].includes(r.id)?conduitEnvelope(T):0;
+        r.lineMat.opacity = line*(1-.60*overlap);
+        r.ptsMat.opacity = points*(1-overlap);
       }
     },
     tick(dt) {
       if (!group.visible || reducedMotion) return;
       for (const r of routes) {
+        if(!r.pts.visible||r.ptsMat.opacity<.01)continue;
         const attr = r.pts.geometry.getAttribute('position') as THREE.BufferAttribute;
         for (let i = 0; i < r.offsets.length; i++) { r.offsets[i] = (r.offsets[i] + dt * r.speed * r.dir + 1) % 1; r.path.at(r.offsets[i], tmp); attr.setXYZ(i, tmp.x, tmp.y, tmp.z); }
         attr.needsUpdate = true;

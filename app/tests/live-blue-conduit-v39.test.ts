@@ -39,20 +39,20 @@ test('animated GPU filaments send actual traveling luminous waves along tube UV'
   assert.match(field,/'#62bdec'/);
 });
 
-test('particle positions also advance with elapsed seconds independently of scroll',()=>{
-  assert.match(field,/conduitLivePhase\(T,time,0\)\+scrollDistance/);
-  assert.match(field,/pulseDistance\+=step\*\(\.20\+\.16\*scrollKick\)/);
+test('GPU-only continuous movement replaces CPU particle and shard updates',()=>{
   assert.match(field,/time\+=step;/);
   assert.match(field,/beamTravel\+=step\*\(1\.30\+\.85\*scrollKick\)/);
-  assert.match(field,/scrollDistance\+=step\*\.12\*scrollKick/);
   assert.match(field,/core\.uniforms\.uTravel\.value=beamTravel/);
-  assert.match(field,/placeParticles\(\);/);
-  assert.match(field,/particleAccumulator>=1\/30/);
   assert.match(field,/scrollKick=Math\.max\(0,scrollKick-step\*1\.9\)/);
   assert.match(field,/get active\(\)\{return strength>\.002&&!reducedMotion;\}/);
   assert.match(field,/if\(strength<=\.002\|\|reducedMotion\)return/);
+  assert.doesNotMatch(field,/InstancedMesh|PointLight|setMatrixAt|CanvasTexture|placeParticles/);
+  assert.match(field,/high: \{ lanes: 3, segments: 112/);
+  assert.match(field,/low: \{ lanes: 2, segments: 72/);
+  assert.match(field,/if\(i===0\)/);
+  assert.match(stage,/adaptResolution\(now,frameMs\)/);
+  assert.match(stage,/slowFrames>=18/);
 });
-
 test('existing WebGL loop renders the moving tunnel without external scrolling',()=>{
   assert.match(stage,/if \(cinematicNetwork\.active\) \{ cinematicNetwork\.tick\(dt\); needsRender = true; \}/);
   assert.match(network,/energyField\.tick\(dt\)/);

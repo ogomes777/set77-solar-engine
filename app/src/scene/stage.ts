@@ -55,9 +55,9 @@ interface Tween { start: number; dur: number; fn: (k: number) => void; ease: (t:
 
 export function createStage(opts: StageOptions) {
   const { canvas, quality, reducedMotion } = opts;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: false });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality === 'high', powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: false });
   renderer.localClippingEnabled=true;
-  const dprCap = quality === 'high' ? 1.75 : 1.25;
+  const dprCap = quality === 'high' ? 1.5 : 1.0;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -239,8 +239,21 @@ export function createStage(opts: StageOptions) {
   // ── loop sob demanda
   let tweens: Tween[] = [];
   let needsRender = true, running = false, active = true, last = performance.now(), firstFrame = true, frames = 0, fpsT = performance.now(), fps = 0;
+  let slowFrames=0,fastFrames=0,lastScaleChange=0,flowElapsed=0;
+  const nativeDpr=Math.min(window.devicePixelRatio||1,dprCap);
+  function adaptResolution(now:number,frameMs:number){
+    if(frameMs<=0||frameMs>120){slowFrames=fastFrames=0;return;}
+    slowFrames=frameMs>24?slowFrames+1:Math.max(0,slowFrames-2);
+    fastFrames=frameMs<18?fastFrames+1:0;
+    if(now-lastScaleChange<1800)return;
+    const current=renderer.getPixelRatio(),floor=Math.min(nativeDpr,.75);
+    let next=current;
+    if(slowFrames>=18)next=Math.max(floor,current*.85);
+    else if(fastFrames>=180)next=Math.min(nativeDpr,current+.1);
+    if(Math.abs(next-current)>.025){renderer.setPixelRatio(next);lastScaleChange=now;slowFrames=fastFrames=0;needsRender=true;}
+  }
   function invalidate() { needsRender = true; ensureLoop(); }
-  function ensureLoop() { if (!running && active) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
+  function ensureLoop() { if (!running && active) { running = true; last = performance.now(); slowFrames=fastFrames=0; renderer.setAnimationLoop(frame); } }
   /** near plane dinâmico: macro a centímetros sem z-fighting no plano geral */
   function fitNear() {
     const d = camera.position.distanceTo(controls.target);
@@ -248,7 +261,8 @@ export function createStage(opts: StageOptions) {
     if (Math.abs(n - camera.near) > 0.002) { camera.near = n; camera.updateProjectionMatrix(); }
   }
   function frame() {
-    const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const now = performance.now(); const frameMs=now-last;const dt = Math.min(0.05, frameMs / 1000); last = now;
+    adaptResolution(now,frameMs);
     if (tweens.length) {
       tweens = tweens.filter((tw) => { const k = Math.min(1, (now - tw.start) / tw.dur); tw.fn(tw.ease(k)); if (k >= 1) { tw.done?.(); return false; } return true; });
       needsRender = true;
@@ -272,7 +286,7 @@ export function createStage(opts: StageOptions) {
       if(coastalVisible&&!reducedMotion)needsRender=true;
       sunCapture.setCamera(camera.position);
       if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }
-      if (flow.active) { flow.tick(dt); needsRender = true; }
+      if (flow.active) { flowElapsed+=dt;const interval=cinematicNetwork.active||quality==='low'?1/30:0;if(flowElapsed>=interval){flow.tick(flowElapsed);flowElapsed=0;needsRender=true;} } else flowElapsed=0;
       if (industrialCinema.active) { industrialCinema.tick(dt); needsRender = true; }
     }
     if (liveCinema.active && mode==='film') { liveCinema.tick(dt); needsRender=true; }
