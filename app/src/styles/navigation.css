@@ -70,31 +70,44 @@ html[data-film-act='7'] .solar-nav[data-scrolled='true'] .solar-nav-bar::before{
 
 .solar-nav .nav-cta{border-radius:8px;min-height:38px;padding:9px 13px}.solar-nav .nav-links button,.solar-nav .nav-links a,.solar-nav-search{min-height:38px;border-radius:8px}.solar-nav .nav-toggle{border-radius:8px}.solar-nav[data-open='true'] .brand,.solar-nav[data-open='true'] .nav-links,.solar-nav:has(.solar-nav-bar:hover) .brand,.solar-nav:has(.solar-nav-bar:hover) .nav-links{text-shadow:none}
 
-/* Centered brand, symmetric left/right controls. Same floating glass header. */
+/* Icon-only header and restored visual mega menu. */
 .solar-nav .solar-nav-bar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);}
 .solar-nav .brand{grid-column:2;grid-row:1;justify-self:center;}
 .solar-nav .solar-nav-actions{grid-column:3;grid-row:1;justify-self:end;}
-.solar-nav .solar-chapters-toggle{grid-column:1;grid-row:1;justify-self:start;display:inline-flex;align-items:center;gap:8px;width:auto;height:40px;min-width:40px;padding:0 12px 0 37px;position:relative;background:transparent;color:inherit;border:1px solid currentColor;border-color:rgba(150,150,150,.32);border-radius:10px;font:600 12px Manrope,system-ui,sans-serif;cursor:pointer;}
-.solar-nav .solar-chapters-toggle i,.solar-nav .solar-chapters-toggle i::before,.solar-nav .solar-chapters-toggle i::after{width:16px;height:1.5px;left:11px;}
-.solar-nav .solar-chapters-toggle i{top:19px;}
-.solar-nav .solar-chapters-toggle i::before,.solar-nav .solar-chapters-toggle i::after{left:0;}
-.solar-nav .solar-chapters-toggle i::before{top:-5px;}
-.solar-nav .solar-chapters-toggle i::after{top:5px;}
-.solar-nav .solar-chapters-toggle[aria-expanded='true'] i::before,.solar-nav .solar-chapters-toggle[aria-expanded='true'] i::after{top:0;}
-.solar-nav .solar-contact-icon{width:40px;height:40px;min-height:40px;padding:0;justify-content:center;background:transparent;color:inherit;border:1px solid rgba(150,150,150,.32);border-radius:10px;}
-.solar-nav .solar-contact-icon svg{width:21px;height:21px;display:block;}
-.solar-nav .solar-chapters-toggle:hover,.solar-nav .solar-contact-icon:hover{background:rgba(150,150,150,.12);color:inherit;}
-.solar-nav[data-mobile-open='true'] .solar-nav-bar{border-radius:19px;}
-.solar-nav[data-mobile-open='true'] .solar-chapters-toggle,.solar-nav[data-mobile-open='true'] .solar-contact-icon{background:transparent;color:#151515;}
-.solar-mobile-menu{top:80px;right:auto;width:min(440px,calc(100vw - 20px));max-height:calc(100dvh - 94px);padding:16px;border-radius:16px;box-shadow:0 12px 40px #0002;}
-.solar-mobile-menu .solar-mobile-caption{margin:0 0 9px;}
-.solar-mobile-menu ol{margin-bottom:14px;}
-.solar-mobile-menu ol a{min-height:38px;line-height:1.3;}
-.solar-mobile-menu .solar-mobile-group summary{font-size:15px;font-weight:650;letter-spacing:-.015em;padding:12px 4px;}
-.solar-mobile-menu .solar-nav-searchbox{padding:6px 0 12px;}
-.solar-mobile-menu .solar-nav-results{grid-template-columns:1fr;max-height:240px;}
-.solar-mobile-menu .solar-nav-result{min-height:0;}
-.solar-mobile-menu .solar-nav-card{color:#fff;}
-.solar-mobile-menu .solar-nav-card-body{display:grid;color:inherit;min-width:0;letter-spacing:normal;}
-@media(max-width:959px){.solar-nav .solar-nav-bar{gap:7px;}.solar-nav .solar-chapters-toggle{padding:0;width:40px;}.solar-nav .solar-chapters-toggle span{display:none;}.solar-nav .solar-chapters-toggle i{left:11px;}.solar-nav .brand-name{display:block;}}
+.solar-nav .solar-chapters-toggle,.solar-nav .solar-contact-icon{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;background:transparent;color:inherit;border:0;border-radius:0;box-shadow:none;cursor:pointer;}
+.solar-nav .solar-chapters-toggle{grid-column:1;grid-row:1;justify-self:start;}
+.solar-nav .solar-chapters-toggle svg,.solar-nav .solar-contact-icon svg{width:29px;height:29px;overflow:visible;display:block;}
+.solar-nav .solar-contact-icon svg{width:30px;height:30px;transition:transform .28s cubic-bezier(.19,1,.22,1);}
+.solar-nav .solar-contact-icon:hover,.solar-nav[data-open='true'] .solar-contact-icon,.solar-nav:has(.solar-nav-bar:hover) .solar-contact-icon{background:transparent;color:inherit;}
+.solar-menu-glyph g{transform-origin:16px 16px;transition:transform .42s cubic-bezier(.19,1,.22,1);}
+.solar-menu-glyph path{transform-origin:16px 16px;transition:transform .42s cubic-bezier(.19,1,.22,1),opacity .22s ease;}
+@media(hover:hover) and (pointer:fine){.solar-chapters-toggle:hover .solar-menu-glyph g{transform:rotate(90deg);}.solar-contact-icon:hover svg{transform:translateY(-2px);}}
+.solar-chapters-toggle:active .solar-menu-glyph g{transform:rotate(90deg) scale(.9);}
+.solar-chapters-toggle[aria-expanded='true'] .solar-menu-glyph g{transform:rotate(180deg);}
+.solar-chapters-toggle[aria-expanded='true'] .menu-line-top{transform:translateY(7px) rotate(45deg);}
+.solar-chapters-toggle[aria-expanded='true'] .menu-line-middle{opacity:0;}
+.solar-chapters-toggle[aria-expanded='true'] .menu-line-bottom{transform:translateY(-7px) rotate(-45deg);}
+.solar-nav .solar-mega-menu{display:grid;max-height:calc(100dvh - 84px);}
+.solar-mega-scroll{max-height:calc(100dvh - 86px);overflow:auto;overscroll-behavior:contain;padding:0 0 12px;}
+.solar-nav .solar-mega-tabs{display:flex;justify-content:flex-start;gap:4px;padding:4px 12px 10px;border-bottom:1px solid #ededed;margin-bottom:10px;overflow-x:auto;scrollbar-width:none;}
+.solar-mega-tabs::-webkit-scrollbar{display:none;}
+.solar-nav .solar-mega-tabs button,.solar-nav .solar-mega-tabs a{flex:none;}
+.solar-nav .solar-mega-tabs .solar-nav-search{display:inline-flex;gap:7px;margin-left:auto;}
+.solar-nav-search svg{width:16px;height:16px;}
+.solar-nav .solar-mega-tabs [aria-expanded='true']{background:#efefef;}
+.solar-mega-chapters{margin:10px 10px 0;padding:12px 4px 0;border-top:1px solid #e6e6e6;}
+.solar-mega-chapters .solar-mobile-caption{margin:0 0 9px;}
+.solar-mega-chapters ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;gap:6px;margin:0;padding:0;}
+.solar-mega-chapters a{display:flex;align-items:center;min-height:36px;font-size:12px;font-weight:650;line-height:1.3;padding:8px 10px;border-radius:6px;background:#f5f5f5;color:#333;}
+.solar-mega-chapters a:hover,.solar-mega-chapters a[aria-current='true']{color:#111;background:#e5e5e5;}
+@media(max-width:959px){
+ .solar-nav .solar-nav-bar{gap:7px;}.solar-nav .brand-name{display:block;}
+ .solar-nav .solar-mega-tabs{display:flex;}.solar-nav .solar-mega-tabs .solar-nav-search{margin-left:0;}
+ .solar-nav .solar-nav-content{grid-template-columns:repeat(5,minmax(174px,1fr));overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;}
+ .solar-nav .solar-nav-content[hidden]{display:none;}
+ .solar-nav-content>*{scroll-snap-align:start;}.solar-nav-content .solar-nav-card{min-height:185px;}
+ .solar-nav-results{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .solar-mega-chapters ol{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
 @media(max-width:350px){.solar-nav .brand-name{display:none;}}
+@media(prefers-reduced-motion:reduce){.solar-menu-glyph g,.solar-menu-glyph path,.solar-contact-icon svg{transition:none;}}
