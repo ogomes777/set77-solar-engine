@@ -54,7 +54,7 @@ export function initNav() {
   const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const renderSearch=()=>{
     const term=normalize(query.value.trim());
-    const chapters:NavItem[]=$<HTMLAnchorElement>('[data-chapter-list] a').map((a,i)=>({title:a.textContent||'',description:'Capítulo da experiência',href:a.hash,image:'act-'+i+'-1600.webp'}));
+    const chapters:NavItem[]=[...document.querySelectorAll<HTMLAnchorElement>('[data-chapter-list] a')].map((a,i)=>({title:a.textContent||'',description:'Capítulo da experiência',href:a.hash,image:'act-'+i+'-1600.webp'}));
     const featured:NavItem[]=[
       {title:'Indústria solar',description:'Coberturas e geração fotovoltaica',href:'#superficie',image:'media/services/industria.jpg'},
       {title:'Energia em casa',description:'Soluções residenciais',href:'#cidade',image:'media/services/residencia.jpg'},
