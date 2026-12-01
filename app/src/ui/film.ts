@@ -126,7 +126,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   });
   // Decode before the gallery comes into view; do not create a WebGL renderer on the first visible frame.
   let photoWarm=false,miniWarm=false,lastPrepared=-1;
-  const idle=(fn:()=>void)=>{if('requestIdleCallback' in window)window.requestIdleCallback(fn,{timeout:900});else window.setTimeout(fn,80);};
+  const idle=(fn:()=>void)=>{if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(fn,{timeout:900});else setTimeout(fn,80);};
   const warmPhotos=()=>{
     if(photoWarm)return;photoWarm=true;
     const photos=serviceCards.map(c=>c.querySelector<HTMLImageElement>('.service-frame-photo')!);
