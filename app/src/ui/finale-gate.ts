@@ -17,8 +17,10 @@ export function createFinaleGate(reduced:boolean){
    document.documentElement.dataset.finaleExtra='false';
  }
  button.addEventListener('click',()=>{
-   if(!ready)return;
+   if(!ready||entering)return;
    opened=true;entering=true;extra.hidden=false;button.setAttribute('aria-expanded','true');
+   // The opening scroll moves through the continuous black-to-blue sky,
+   // never a separate full-screen overlay or a hard section edge.
    prewarm();
    requestAnimationFrame(()=>{
      faq.scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'});
