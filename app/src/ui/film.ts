@@ -90,7 +90,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       const frame=serviceGalleryAt(director.frame.T,opts.reducedMotion);
       if(frame.active&&!inspecting&&!document.hidden){
         miniatureIndex=frame.index;
-        serviceCards[frame.index].append(miniatureHost);
+        serviceCards[frame.index].querySelector('.service-mini-slot')!.append(miniatureHost);
         miniature.show(SERVICE_FRAMES[frame.index].id as MiniatureKind);
         miniature.setBuild(Math.min(1,Math.max(0,(frame.panelPosition-.05)/.48)));
         miniature.setVisible(true);
@@ -119,7 +119,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const eyebrow=document.createElement('span');eyebrow.textContent=frame.eyebrow;
     const title=document.createElement('h3');title.textContent=frame.title;
     const description=document.createElement('p');description.textContent=frame.description;
-    copy.append(eyebrow,title,description);card.append(media,copy);serviceDeck.append(card);
+    const slot=document.createElement('div');slot.className='service-mini-slot';
+    copy.append(eyebrow,title,description);card.append(media,copy,slot);serviceDeck.append(card);
     return card;
   });
   function paintServices(f:FilmFrame){
@@ -136,7 +137,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       ensureMiniature();
       if(miniatureIndex!==s.index){
         miniatureIndex=s.index;
-        serviceCards[s.index].append(miniatureHost);
+        serviceCards[s.index].querySelector('.service-mini-slot')!.append(miniatureHost);
         miniature?.show(SERVICE_FRAMES[s.index].id as MiniatureKind);
       }
       if(miniature){

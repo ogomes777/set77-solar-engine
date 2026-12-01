@@ -1427,3 +1427,48 @@ html[data-service-gallery='true'] .act-6 .cue { opacity: 0 !important; pointer-e
 
 /* Coastal discovery: preserve actual projected location and keep names readable in daylight. */
 .light-beacon[data-beacon='curral'] .beacon-label,.light-beacon[data-beacon='aeroporto'] .beacon-label,.light-beacon[data-beacon='porto'] .beacon-label{opacity:1;transform:translate(-50%,0);background:rgba(17,22,26,.72);font-size:12px;backdrop-filter:blur(6px);}
+
+/* V3.9: Three disjoint layout rows. The interactive miniature is a separate
+   transparent illustration below the photo and copy, never an overlay. */
+.service-cinema-deck{overflow:clip;}
+.service-frame{
+ --mini-size:clamp(94px,min(18vw,21svh),220px);
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto var(--mini-size);
+ align-content:start;align-items:start;gap:8px;
+ width:min(clamp(270px,38vw,600px),57svh);
+ top:16svh;overflow:visible;
+}
+.service-frame:nth-child(4n + 1){top:12svh;}
+.service-frame:nth-child(4n + 2){top:22svh;}
+.service-frame:nth-child(4n + 3){top:17svh;}
+.service-frame:nth-child(4n + 4){top:25svh;}
+.service-frame .service-frame-art{grid-row:1;min-width:0;z-index:1;justify-self:stretch;margin:0;}
+.service-frame .service-frame-copy{grid-row:2;min-width:0;z-index:2;margin:0;justify-self:stretch;text-align:left;}
+.service-mini-slot{
+ grid-row:3;position:relative;width:var(--mini-size);height:var(--mini-size);
+ justify-self:end;overflow:hidden;isolation:isolate;pointer-events:none;
+}
+.service-frame:nth-child(2n) .service-mini-slot{justify-self:start;}
+.service-frame .service-mini-slot .service-mini-host{
+ position:relative;inset:auto;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;
+ margin:0;z-index:0;filter:none;overflow:hidden;pointer-events:auto;
+}
+.service-frame .service-mini-slot .service-mini-canvas{display:block;width:100%;height:100%;}
+@media(max-width:900px){
+ .service-frame{width:min(68vw,57svh);--mini-size:clamp(96px,min(30vw,20svh),190px);}
+ .service-frame:nth-child(4n + 1){top:14svh;}
+ .service-frame:nth-child(4n + 2){top:25svh;}
+ .service-frame:nth-child(4n + 3){top:18svh;}
+ .service-frame:nth-child(4n + 4){top:29svh;}
+}
+@media(max-width:620px){
+ .service-frame{width:min(75vw,57svh);--mini-size:clamp(86px,min(36vw,19svh),164px);gap:6px;}
+ .service-frame:nth-child(4n + 1){top:17svh;}
+ .service-frame:nth-child(4n + 2){top:30svh;}
+ .service-frame:nth-child(4n + 3){top:23svh;}
+ .service-frame:nth-child(4n + 4){top:33svh;}
+}
+@media(max-height:500px) and (min-width:621px){
+ .service-frame{--mini-size:clamp(64px,18svh,100px);width:min(35vw,52svh);gap:5px;}
+ .service-frame:nth-child(n){top:17svh;}
+}
