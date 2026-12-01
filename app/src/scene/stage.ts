@@ -271,7 +271,9 @@ export function createStage(opts: StageOptions) {
       if (industrialCinema.active) { industrialCinema.tick(dt); needsRender = true; }
     }
     if (liveCinema.active && mode==='film') { liveCinema.tick(dt); needsRender=true; }
-    if (worldNeeded && cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
+    if (worldNeeded) {
+      if (cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
+    }
     if ((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion) {
       const k = (now - t0) / 1000; const h = world.macro;
       applyHeroModulePose(now);
