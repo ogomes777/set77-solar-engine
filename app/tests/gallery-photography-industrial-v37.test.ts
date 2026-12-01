@@ -47,7 +47,7 @@ test('industrial diorama reads as real logistics architecture, not a box',()=>{
   assert.ok(model.parts.length>=4,'building + roof + trucks should assemble separately');
 });
 test('photo and 3D miniature float together on the original scroll film',()=>{
-  assert.match(film,/serviceCards\[s\.index\]\.append\(miniatureHost\)/);
+  assert.match(film,/serviceCards\[s\.index\]\.querySelector\('\.service-mini-slot'\)!\.append\(miniatureHost\)/);
   assert.match(film,/card\.style\.transform=/);
   assert.match(css,/\.service-frame:nth-child\(2n\)/);
   assert.match(css,/\.service-frame:nth-child\(4n \+ 4\)/);
