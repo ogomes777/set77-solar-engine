@@ -69,3 +69,32 @@ html[data-film-act='7'] .solar-nav[data-scrolled='true'] .solar-nav-bar::before{
 @media(prefers-reduced-motion:reduce){.solar-nav-bar,.solar-nav-bar::before,.solar-nav-panel,.solar-nav-card img{transition:none}}
 
 .solar-nav .nav-cta{border-radius:8px;min-height:38px;padding:9px 13px}.solar-nav .nav-links button,.solar-nav .nav-links a,.solar-nav-search{min-height:38px;border-radius:8px}.solar-nav .nav-toggle{border-radius:8px}.solar-nav[data-open='true'] .brand,.solar-nav[data-open='true'] .nav-links,.solar-nav:has(.solar-nav-bar:hover) .brand,.solar-nav:has(.solar-nav-bar:hover) .nav-links{text-shadow:none}
+
+/* Centered brand, symmetric left/right controls. Same floating glass header. */
+.solar-nav .solar-nav-bar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);}
+.solar-nav .brand{grid-column:2;grid-row:1;justify-self:center;}
+.solar-nav .solar-nav-actions{grid-column:3;grid-row:1;justify-self:end;}
+.solar-nav .solar-chapters-toggle{grid-column:1;grid-row:1;justify-self:start;display:inline-flex;align-items:center;gap:8px;width:auto;height:40px;min-width:40px;padding:0 12px 0 37px;position:relative;background:transparent;color:inherit;border:1px solid currentColor;border-color:rgba(150,150,150,.32);border-radius:10px;font:600 12px Manrope,system-ui,sans-serif;cursor:pointer;}
+.solar-nav .solar-chapters-toggle i,.solar-nav .solar-chapters-toggle i::before,.solar-nav .solar-chapters-toggle i::after{width:16px;height:1.5px;left:11px;}
+.solar-nav .solar-chapters-toggle i{top:19px;}
+.solar-nav .solar-chapters-toggle i::before,.solar-nav .solar-chapters-toggle i::after{left:0;}
+.solar-nav .solar-chapters-toggle i::before{top:-5px;}
+.solar-nav .solar-chapters-toggle i::after{top:5px;}
+.solar-nav .solar-chapters-toggle[aria-expanded='true'] i::before,.solar-nav .solar-chapters-toggle[aria-expanded='true'] i::after{top:0;}
+.solar-nav .solar-contact-icon{width:40px;height:40px;min-height:40px;padding:0;justify-content:center;background:transparent;color:inherit;border:1px solid rgba(150,150,150,.32);border-radius:10px;}
+.solar-nav .solar-contact-icon svg{width:21px;height:21px;display:block;}
+.solar-nav .solar-chapters-toggle:hover,.solar-nav .solar-contact-icon:hover{background:rgba(150,150,150,.12);color:inherit;}
+.solar-nav[data-mobile-open='true'] .solar-nav-bar{border-radius:19px;}
+.solar-nav[data-mobile-open='true'] .solar-chapters-toggle,.solar-nav[data-mobile-open='true'] .solar-contact-icon{background:transparent;color:#151515;}
+.solar-mobile-menu{top:80px;right:auto;width:min(440px,calc(100vw - 20px));max-height:calc(100dvh - 94px);padding:16px;border-radius:16px;box-shadow:0 12px 40px #0002;}
+.solar-mobile-menu .solar-mobile-caption{margin:0 0 9px;}
+.solar-mobile-menu ol{margin-bottom:14px;}
+.solar-mobile-menu ol a{min-height:38px;line-height:1.3;}
+.solar-mobile-menu .solar-mobile-group summary{font-size:15px;font-weight:650;letter-spacing:-.015em;padding:12px 4px;}
+.solar-mobile-menu .solar-nav-searchbox{padding:6px 0 12px;}
+.solar-mobile-menu .solar-nav-results{grid-template-columns:1fr;max-height:240px;}
+.solar-mobile-menu .solar-nav-result{min-height:0;}
+.solar-mobile-menu .solar-nav-card{color:#fff;}
+.solar-mobile-menu .solar-nav-card-body{display:grid;color:inherit;min-width:0;letter-spacing:normal;}
+@media(max-width:959px){.solar-nav .solar-nav-bar{gap:7px;}.solar-nav .solar-chapters-toggle{padding:0;width:40px;}.solar-nav .solar-chapters-toggle span{display:none;}.solar-nav .solar-chapters-toggle i{left:11px;}.solar-nav .brand-name{display:block;}}
+@media(max-width:350px){.solar-nav .brand-name{display:none;}}

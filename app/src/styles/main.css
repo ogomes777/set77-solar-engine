@@ -1479,14 +1479,14 @@ html[data-service-gallery='true'] .act-6 .cue { opacity: 0 !important; pointer-e
  --mini-size:clamp(120px,min(20vw,29svh),270px);
  width:min(82vw,calc(76svh + var(--mini-size)),950px);
  grid-template-columns:minmax(0,1fr) var(--mini-size);grid-template-rows:auto auto;
- column-gap:clamp(4px,.65vw,10px);row-gap:8px;align-items:start;
+ column-gap:0;row-gap:8px;align-items:start;
  filter:none;
 }
 .service-frame:nth-child(2n){grid-template-columns:var(--mini-size) minmax(0,1fr);}
 .service-frame .service-frame-art{grid-column:1;grid-row:1;transition:clip-path .20s ease-out;clip-path:inset(calc((1 - var(--gallery-reveal,1))*15%) 0 0 0 round 14px);}
 .service-frame .service-frame-copy{grid-column:1;grid-row:2;}
 .service-frame:nth-child(2n) .service-frame-art,.service-frame:nth-child(2n) .service-frame-copy{grid-column:2;}
-.service-frame .service-mini-slot{grid-column:2;grid-row:1 / span 2;align-self:end;justify-self:start;transform:translateY(12%);overflow:visible;}
+.service-frame .service-mini-slot{grid-column:2;grid-row:1 / span 2;align-self:end;justify-self:start;transform:translateY(5%);overflow:visible;}
 .service-frame:nth-child(2n) .service-mini-slot{grid-column:1;justify-self:end;}
 .service-frame .service-mini-slot .service-mini-host{inset:auto;overflow:visible;}
 .service-frame:nth-child(2n) .service-mini-slot .service-mini-host{inset:auto;}
@@ -1496,17 +1496,22 @@ html[data-service-gallery='true'] .act-6 .cue { opacity: 0 !important; pointer-e
 .service-frame:nth-child(4n + 4){top:28svh;}
 .service-frame{transition:opacity .16s ease-out,transform .16s ease-out;}
 @media(max-width:900px){
- .service-frame{width:min(88vw,calc(68svh + var(--mini-size)));--mini-size:clamp(100px,min(27vw,25svh),210px);column-gap:5px;}
+ .service-frame{width:min(88vw,calc(68svh + var(--mini-size)));--mini-size:clamp(100px,min(27vw,25svh),210px);column-gap:0;}
  .service-frame:nth-child(4n + 1){top:18svh;}
  .service-frame:nth-child(4n + 2){top:30svh;}
  .service-frame:nth-child(4n + 3){top:23svh;}
  .service-frame:nth-child(4n + 4){top:34svh;}
 }
 @media(max-width:620px){
- .service-frame{width:88vw;left:6vw;--mini-size:clamp(94px,27vw,145px);column-gap:4px;row-gap:7px;}
+ .service-frame{width:88vw;left:6vw;--mini-size:clamp(94px,27vw,145px);column-gap:0;row-gap:7px;}
  .service-frame:nth-child(2n){right:6vw;}
  .service-frame .service-frame-copy h3{font-size:clamp(.88rem,3.5vw,1.1rem);}
- .service-frame .service-mini-slot{transform:translateY(10%);}
+ .service-frame .service-mini-slot{transform:translateY(5%);}
 }
 @media(max-height:500px) and (min-width:621px){.service-frame{width:min(70vw,calc(60svh + var(--mini-size)));--mini-size:25svh;}.service-frame:nth-child(n){top:19svh;}}
 @media(prefers-reduced-motion:reduce){.service-frame,.service-frame .service-frame-art{transition:none;clip-path:none;}}
+
+/* Industry: a short introduction per visible encounter; keep the bulb itself interactive. */
+.light-beacon[data-beacon='empresa'] .beacon-label{animation:industry-caption-intro 3s ease both;}
+@keyframes industry-caption-intro{0%{opacity:0;}12%,65%{opacity:1;}100%{opacity:0;}}
+.light-beacon[data-beacon='empresa']:hover .beacon-label,.light-beacon[data-beacon='empresa']:focus-visible .beacon-label{animation:none;opacity:1;}
