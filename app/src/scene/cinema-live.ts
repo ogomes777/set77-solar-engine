@@ -5,7 +5,7 @@ import { industrialCinemaAt, cinemaBlendAt, cinemaOpticsAt, CINEMA_OPTICAL_BUDGE
 export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   const room=new THREE.Scene(), light=new THREE.Scene();
   room.background=new THREE.Color('#060b12');light.background=new THREE.Color('#080603');
-  const cam=new THREE.PerspectiveCamera(48,1,.08,190);
+  const cam=new THREE.PerspectiveCamera(48,1,.08,100);
   const unit=new THREE.BoxGeometry(1,1,1);
   const material=(color:string,roughness=.45,metalness=.15)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const dark=material('#111a23',.52,.4),floor=material('#283440',.25,.65),desk=material('#56616d',.38,.45),black=material('#080b10',.48,.2),silver=material('#8996a1',.35,.75);
@@ -80,11 +80,10 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   const ribbonRoot=new THREE.Group();light.add(ribbonRoot);
   const budget=CINEMA_OPTICAL_BUDGET[quality];
   const uniforms:Array<{time:{value:number};phase:{value:number};energy:{value:number}}>= [];
-  const OPTICAL_INTENSITY=1; // Approved 100% nominal output, no global overexposure.
   const makeRibbon=(root:THREE.Group,points:THREE.Vector3[],color:string,index:number)=>{
     const curve=new THREE.CatmullRomCurve3(points), tint=new THREE.Color(color);
     // V5's fourth, very broad shell was the principal source of milky, overlapping highlights.
-    const layers=[[.23,.99,1],[.43,.30,0],[.78,.045,0]];
+    const layers=[[.085,.98,1],[.18,.39,0],[.34,.065,0]];
     for(const [radius,alpha,core] of layers){
       const u={time:{value:0},phase:{value:0},tint:{value:tint},alpha:{value:alpha},core:{value:core},energy:{value:0},lane:{value:index}};
       uniforms.push(u);
@@ -102,48 +101,34 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
           void main(){
             float facing=max(0.,dot(normalize(vN),normalize(vV)));
             // Moving energy packets travel toward the vanishing point even at fixed scroll.
-            float wave=.5+.5*sin(vUv.x*76.+time*.55+lane*.85);
-            float surge=pow(.5+.5*sin(vUv.x*21.+time*.37+lane*1.31),3.);
-            float stream=.5+.5*sin(vUv.x*11.+time*.23+lane*1.2);
-            // Keep the light continuous. Long travelling energy crests replace dotted arcade pulses.
-            float pulse=.80+.12*stream+.08*wave;
+            float wave=.5+.5*sin(vUv.x*76.+time+lane*.85);
+            float surge=pow(wave,7.);
+            float stream=.5+.5*sin(vUv.x*27.+time*.52+lane*1.2);
+            float pulse=.58+.25*stream+.17*wave;
             float nearFade=smoothstep(.16,1.25,vDepth);
             // Stronger color and a clear emitter at the climax, not an expanded blur.
             float profile=mix(pow(facing,2.2)*.78,.94+.06*facing,core);
-            float opacity=clamp(alpha*profile*pulse*(1.+energy*(.12+.17*core)+surge*.23*core),0.,1.)
+            float opacity=clamp(alpha*profile*pulse*(1.+energy*(.12+.19*core)+surge*.42*core),0.,1.)
               *mix(nearFade,smoothstep(.075,.25,vDepth),core);
-            vec3 col=mix(tint,vec3(1.),core*.075);
-            col*=1.+energy*.28+surge*.18;
-            // Preserve chroma when a bright crest crosses the camera.
-            col/=max(1.,max(col.r,max(col.g,col.b)));
+            vec3 col=mix(tint,vec3(1.,.91,.78),core*.11);
+            col*=1.+energy*.42+surge*.30;
             gl_FragColor=vec4(col,opacity);
             #include <colorspace_fragment>
           }`});
-      const radial=quality==='high'?10:6;
-      const geo=new THREE.TubeGeometry(curve,budget.segments,radius,radial,false);
-      // A continuous optical filament tapers naturally into depth; no constant-width neon pipes.
-      const pos=geo.getAttribute('position'), center=new THREE.Vector3(), vertex=new THREE.Vector3();
-      for(let ring=0;ring<=budget.segments;ring++){
-        const t=ring/budget.segments;curve.getPointAt(t,center);
-        const taper=(.16+.84*Math.pow(t,.72))*(.94+.06*Math.sin(t*5+index));
-        for(let k=0;k<=radial;k++){const id=ring*(radial+1)+k;vertex.fromBufferAttribute(pos,id).sub(center).multiplyScalar(taper).add(center);pos.setXYZ(id,vertex.x,vertex.y,vertex.z);}
-      }
-      pos.needsUpdate=true;geo.computeBoundingSphere();
-      root.add(new THREE.Mesh(geo,mat));
+      root.add(new THREE.Mesh(new THREE.TubeGeometry(curve,budget.segments,radius,quality==='high'?8:6,false),mat));
     }
   };
-  // Four distinct, non-repeating trajectories, instead of a symmetric spiral.
-  // The far tips converge; the near sections sweep around the first-person viewer.
-  const opticalRoutes=[
-    {color:CINEMA_V5_ORANGE[0],xy:[[-.55,.75],[-2.9,2.6],[-5.1,1.0],[-2.6,-2.1],[1.9,-2.7],[4.9,-.3],[6.8,3.8]]},
-    {color:CINEMA_V5_ORANGE[2],xy:[[.65,1.0],[2.4,2.1],[4.7,.25],[2.1,2.9],[-2.5,3.6],[-5.6,2.0],[-7.1,.1]]},
-    {color:'#168fff',xy:[[-.75,-.35],[-3.1,-1.8],[-1.1,-3.6],[3.5,-1.7],[4.9,1.0],[2.1,3.7],[6.5,5.2]]},
-    {color:'#29ccff',xy:[[.85,-.7],[3.7,-1.6],[4.3,-3.7],[.8,-3.0],[-3.7,-.8],[-6.0,-2.1],[-8.0,-5.5]]}
-  ];
-  for(let i=0;i<opticalRoutes.length;i++){
-    const route=opticalRoutes[i];
-    const points=route.xy.map(([x,y],j)=>{const t=j/(route.xy.length-1);return new THREE.Vector3(x,y,-120+t*150);});
-    makeRibbon(ribbonRoot,points,route.color,i);
+  // Exact V5 path equations and camera flight, with a more restrained orange/cyan palette.
+  for(let i=0;i<budget.ribbons;i++){
+    const points:THREE.Vector3[]=[];
+    const lane=(i%3-1)*.22,angle=i*2.399;
+    for(let j=0;j<=40;j++){const t=j/40,z=-120+t*150;
+      const x=Math.sin(t*11.8+angle)*((1-t)*3.8+2.4)+lane+t*lane*3;
+      const y=Math.cos(t*10.4+angle*.7)*((1-t)*2.1+1.5)+Math.sin(t*16+angle)*.26;
+      points.push(new THREE.Vector3(x,y,z));}
+    // On low quality keep both cyan paths, not just the warm subset.
+    const color=CINEMA_V5_ORANGE[i===5&&quality==='low'?7:i];
+    makeRibbon(ribbonRoot,points,color,i);
   }
   // One full-viewport GPU pass for the analytics scene. Coordinates are normalized,
   // so the light always travels from upper right to lower left on any aspect ratio.
@@ -175,11 +160,11 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
         vec3 energy=vec3(0.);
         for(int i=0;i<6;i++){
           float lane=float(i);
-          float offset=(lane-2.5)*.041+.009*sin(lane*2.1);
-          float pulse=.84+.16*sin(along*24.-time*5.5+lane*.82);
-          float curve=across-sweep-offset-.019*sin(along*5.+lane*.95-time*.62);
+          float offset=(lane-2.5)*.034;
+          float pulse=.75+.32*sin(along*32.-time*8.2+lane*.82);
+          float curve=across-sweep-offset-.007*sin(along*8.+lane*.8-time*.62);
           vec3 tint=lane<2.?vec3(1.,.27,.035):lane<4.?vec3(1.,.52,.10):vec3(.025,.43,1.);
-          energy+=filament(curve,width*(lane==2.?1.7:1.)*(.65+.35*sin(along*3.14159)),tint,pulse);
+          energy+=filament(curve,width*(lane==2.?1.5:1.),tint,pulse);
         }
         // Controlled highlight compression retains chroma instead of clipping to white.
         energy=energy/(1.+energy*.25);
@@ -194,7 +179,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     // Integrate speed over time, avoiding phase jumps when the scroll reverses.
     flowClock+=dt*(15+energy*22);
     if(state.room>.04&&elapsed-lastDraw>.083){lastDraw=elapsed;paintDashboard();}
-    for(const u of uniforms){u.time.value=flowClock;u.phase.value=state.progress;u.energy.value=energy*OPTICAL_INTENSITY;}}
+    for(const u of uniforms){u.time.value=flowClock;u.phase.value=state.progress;u.energy.value=energy;}}
   // Blend adjacent real 3D renders in a single compositor. No stills or CSS scene substitutes.
   const targetA=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const targetB=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
