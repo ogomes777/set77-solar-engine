@@ -206,7 +206,8 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   function tick(dt:number){elapsed+=dt;const energy=cinemaClimax(cinemaOpticsAt(T).progress).energy;
     // Integrate speed over time, avoiding phase jumps when the scroll reverses.
     const od=cinemaOverdriveAt(T,reduced);
-    flowClock+=dt*(15+energy*22+od.boost*86+od.impact*25);
+    flowClock+=dt*(15+energy*22);
+    flowClock+=dt*(od.boost*86+od.impact*25);
     if(cinemaBlendAt(T,reduced).room>.001&&cinemaIgnitionAt(T,reduced).roomScreens>.001&&elapsed-lastDraw>(quality==='high'?1/20:1/12)){lastDraw=elapsed;paintDashboard();}
     for(const u of uniforms){u.time.value=flowClock;u.phase.value=state.progress;u.energy.value=energy;u.entry.value=od.cable;u.impact.value=od.impact;u.boost.value=od.boost;}}
   // Blend adjacent real 3D renders in a single compositor. No stills or CSS scene substitutes.
