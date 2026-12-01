@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { industrialCinemaAt, cinemaBlendAt, cinemaOpticsAt, CINEMA_OPTICAL_BUDGET, CINEMA_V5_ORANGE, cinemaClimax, dataLightReveal } from '../experience/industrial-cinema.ts';
+import { industrialCinemaAt, cinemaBlendAt, cinemaOpticsAt, CINEMA_OPTICAL_BUDGET, CINEMA_V5_ORANGE, cinemaClimax, dataLightReveal, cinemaIgnitionAt } from '../experience/industrial-cinema.ts';
 
 /** Dedicated 3D inserts use the same WebGL renderer as the territory. */
 export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
@@ -12,7 +12,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   const addBox=(parent:THREE.Object3D,mat:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>{
     const m=new THREE.Mesh(unit,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
   };
-  room.add(new THREE.HemisphereLight('#7fa6dc','#343a48',1.1));
+  const ambient=new THREE.HemisphereLight('#7fa6dc','#343a48',.06);room.add(ambient);
   const overhead=new THREE.DirectionalLight('#deebff',2.15);overhead.position.set(-5,8,5);room.add(overhead);
   const blueLamp=new THREE.PointLight('#278eff',115,25,2);blueLamp.position.set(0,3.5,-8);room.add(blueLamp);
   const amberLamp=new THREE.PointLight('#ffbd55',48,19,2);amberLamp.position.set(0,3.9,3);room.add(amberLamp);
@@ -24,15 +24,16 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     addBox(room,silver,0,5.8,z,19,.12,.15);
     for(const x of [-6,6])addBox(room,dark,x,5.65,z,3,.16,.35);
   }
-  const strip=new THREE.MeshBasicMaterial({color:'#b8daff',toneMapped:false});
+  const strip=new THREE.MeshBasicMaterial({color:'#030609',toneMapped:false});
   for(let z=-12;z<=11;z+=1.5)addBox(room,strip,0,.012,z,7,.018,.022);
   for(let x=-3;x<=3;x+=1.5)addBox(room,strip,x,.014,-1,.022,.018,24);
+  const ceilingStrip=new THREE.MeshBasicMaterial({color:'#030609',toneMapped:false});for(let i=0;i<8;i++)addBox(room,ceilingStrip,0,5.69,-12+i*3,17,.035,.075);
   for(const x of [-9.6,9.6])for(let z=-11;z<11;z+=2.4)addBox(room,silver,x,3,z,.16,6,.12);
   // One shared CanvasTexture per wall, actual dashboard data updates at 12 Hz.
   const screen=document.createElement('canvas');screen.width=quality==='high'?2048:1024;screen.height=screen.width/2;
   const ctx=screen.getContext('2d')!;
   const tex=new THREE.CanvasTexture(screen);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;
-  const display=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
+  const display=new THREE.MeshBasicMaterial({map:tex,color:'#000000',toneMapped:false});
   const displayPlane=new THREE.PlaneGeometry(1,1);
   const monitor=(x:number,y:number,z:number,w:number,h:number)=>{
     addBox(room,black,x,y,z-.065,w+.15,h+.15,.15);
@@ -101,9 +102,13 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
       uniforms.push(u);
       const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide,toneMapped:false,
         vertexShader:`
+          uniform float time,lane,energy;
           varying vec2 vUv;varying vec3 vN,vV;varying float vDepth;
           void main(){
-            vUv=uv;vec4 p=modelViewMatrix*vec4(position,1.);
+            vUv=uv;vec3 pos=position;
+            float beat=sin(uv.x*32.+time*.16+lane*1.1);
+            pos.xy+=vec2(sin(uv.x*17.+lane+time*.07)*.12,beat*.10+pow(max(beat,0.),9.)*.13)*(1.+energy*.4);
+            vec4 p=modelViewMatrix*vec4(pos,1.);
             vDepth=-p.z;vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);
             gl_Position=projectionMatrix*p;
           }`,
@@ -116,14 +121,16 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
             float wave=.5+.5*sin(vUv.x*76.+time+lane*.85);
             float surge=pow(wave,7.);
             float stream=.5+.5*sin(vUv.x*27.+time*.52+lane*1.2);
-            float pulse=.70+.18*stream+.12*wave;
+            float pulse=.72+.18*stream+.10*wave;
+            float heartbeat=pow(max(0.,sin(vUv.x*41.+time*.71+lane*1.31)),18.);
             float nearFade=smoothstep(.16,1.25,vDepth);
             // Stronger color and a clear emitter at the climax, not an expanded blur.
-            float profile=mix(pow(facing,2.2)*.78,.94+.06*facing,core);
-            float opacity=clamp(alpha*profile*pulse*(1.+energy*(.12+.19*core)+surge*.42*core),0.,1.)
+            float rim=pow(1.-facing,3.);float profile=mix(.18+.82*pow(facing,1.7),.87+.13*facing,core);
+            float opacity=clamp(alpha*profile*pulse*(1.+energy*(.65+.38*core)+surge*.60*core+heartbeat*.38),0.,1.)
               *mix(nearFade,smoothstep(.075,.25,vDepth),core);
-            vec3 col=mix(tint,vec3(1.,.91,.78),core*.055);
-            col*=1.+core*(.16+energy*.42+surge*.30);
+            vec3 white=vec3(.94,.98,1.);vec3 col=mix(tint,white,core*(.22+.18*rim)+surge*.09);
+            col*=1.+core*(.30+energy*.60+surge*.42)+heartbeat*.25;
+            col+=tint*rim*.22;
             gl_FragColor=vec4(col,opacity);
             #include <colorspace_fragment>
           }`});
@@ -156,7 +163,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
         float core=exp(-x*x*3.6);
         float body=exp(-x*x*.62);
         float halo=exp(-x*x*.065);
-        return color*(core*1.69+body*.47+halo*.085)*pulse;
+        return (mix(color,vec3(.88,.96,1.),.28)*core*2.12+color*(body*.64+halo*.13))*pulse;
       }
       void main(){
         vec2 uv=vec2(vUv.x,1.-vUv.y);
@@ -172,14 +179,17 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
         vec3 energy=vec3(0.);
         for(int i=0;i<6;i++){
           float lane=float(i);
-          float offset=(lane-2.5)*.034;
+          float offset=(lane-2.5)*(.034+.009*sin(along*12.-time*.8+lane*.9));
           float pulse=.75+.32*sin(along*32.-time*8.2+lane*.82);
-          float curve=across-sweep-offset-.007*sin(along*8.+lane*.8-time*.62);
+          float beat=sin(along*27.-time*1.65+lane*1.3);
+          float curve=across-sweep-offset-.012*sin(along*8.+lane*.8-time*.62)-.018*sign(beat)*pow(abs(beat),10.);
           vec3 tint=lane<2.?vec3(1.,.27,.035):lane<4.?vec3(1.,.52,.10):vec3(.025,.43,1.);
           energy+=filament(curve,width*(lane==2.?1.5:1.),tint,pulse);
+          float split=smoothstep(.1,.35,along)*(1.-smoothstep(.73,.97,along));
+          energy+=filament(curve+.021*sin(along*9.+lane-time*.6)*split,width*.52,tint,pulse*.37*split);
         }
         // Controlled highlight compression retains chroma instead of clipping to white.
-        energy=energy/(1.+energy*.25);
+        energy=energy/(1.+energy*.19);
         color+=energy*revealMask;
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
@@ -190,18 +200,19 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   function tick(dt:number){elapsed+=dt;const energy=cinemaClimax(cinemaOpticsAt(T).progress).energy;
     // Integrate speed over time, avoiding phase jumps when the scroll reverses.
     flowClock+=dt*(15+energy*22);
-    if(cinemaBlendAt(T,reduced).room>.001&&elapsed-lastDraw>(quality==='high'?1/20:1/12)){lastDraw=elapsed;paintDashboard();}
+    if(cinemaBlendAt(T,reduced).room>.001&&cinemaIgnitionAt(T,reduced).roomScreens>.001&&elapsed-lastDraw>(quality==='high'?1/20:1/12)){lastDraw=elapsed;paintDashboard();}
     for(const u of uniforms){u.time.value=flowClock;u.phase.value=state.progress;u.energy.value=energy;}}
   // Blend adjacent real 3D renders in a single compositor. No stills or CSS scene substitutes.
   const targetA=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const targetB=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const composite=new THREE.Scene(),ortho=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  const mixUniforms={a:{value:targetA.texture},b:{value:targetB.texture},amount:{value:0},lightSide:{value:0},roomHandoff:{value:0}};
+  const mixUniforms={a:{value:targetA.texture},b:{value:targetB.texture},amount:{value:0},lightSide:{value:0},roomHandoff:{value:0},focus:{value:1},texel:{value:new THREE.Vector2(1,1)}};
   const mixMat=new THREE.ShaderMaterial({uniforms:mixUniforms,depthTest:false,depthWrite:false,toneMapped:false,
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`uniform sampler2D a,b;uniform float amount,lightSide,roomHandoff;varying vec2 vUv;
+    fragmentShader:`uniform sampler2D a,b;uniform float amount,lightSide,roomHandoff,focus;uniform vec2 texel;varying vec2 vUv;
       void main(){
         vec3 A=texture2D(a,vUv).rgb,B=texture2D(b,vUv).rgb;
+        if(roomHandoff>.5){vec2 d=texel*(1.-focus)*6.;vec3 soft=(texture2D(b,vUv+vec2(d.x,0.)).rgb+texture2D(b,vUv-vec2(d.x,0.)).rgb+texture2D(b,vUv+vec2(0.,d.y)).rgb+texture2D(b,vUv-vec2(0.,d.y)).rgb)*.25;B=mix(soft,B,focus);}
         float k=mix(smoothstep(0.,1.,amount),amount,roomHandoff);
         vec3 c=mix(A,B,k);
         // Transition follows local light, not a full-screen artificial wash.
@@ -220,6 +231,12 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   const size=new THREE.Vector2();
   function renderRoom(renderer:THREE.WebGLRenderer){
     const q=THREE.MathUtils.clamp((state.progress-.63)/.215,0,1);
+    const power=cinemaIgnitionAt(T,reduced);
+    ambient.intensity=.06+1.04*power.roomLights;overhead.intensity=.04+2.11*power.roomLights;
+    blueLamp.intensity=115*power.roomLights;amberLamp.intensity=48*power.roomLights;
+    strip.color.setRGB(.52*power.roomCircuit,.75*power.roomCircuit, power.roomCircuit);
+    ceilingStrip.color.setRGB(.73*power.roomLights,.86*power.roomLights,power.roomLights);
+    display.color.setScalar(power.roomScreens);
     cam.position.set(Math.sin(q*Math.PI)*.75,2.4+.22*q,8.5-11.8*q);
     cam.lookAt(0,3.25,-12);renderer.render(room,cam);
   }
@@ -235,7 +252,8 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     const climax=cinemaClimax(q);
     const travel=climax.travel;
     // Original V5 spatial flight, acceleration into the final portion.
-    cam.position.set(.22*Math.sin(travel*5),.20*Math.cos(travel*6),19-102*travel);
+    cam.position.set(.22*Math.sin(travel*5),.20*Math.cos(travel*6),19-122*travel);
+    cam.fov=(cam.aspect<.9?65:48)+climax.energy*5;cam.updateProjectionMatrix();
     cam.lookAt(.12*Math.sin(travel*5),.08*Math.cos(travel*6),cam.position.z-16);
     ribbonRoot.rotation.z=Math.sin(travel*3)*.13;
     renderer.render(light,cam);
@@ -260,7 +278,8 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
       mixUniforms.b.value=layers.length===2?targetB.texture:targetA.texture;
       mixUniforms.amount.value=layers.length===2?layers[1].weight/(layers[0].weight+layers[1].weight):0;
       mixUniforms.lightSide.value=layers.length===2?(layers[1].kind==='light'?1:layers[0].kind==='light'?-1:0):0;
-      mixUniforms.roomHandoff.value=layers.length===2&&layers.some(l=>l.kind==='room')&&state.progress<.75?1:0;
+      mixUniforms.roomHandoff.value=layers.length===2&&layers[1].kind==='room'&&state.progress<.75?1:0;
+      mixUniforms.focus.value=cinemaIgnitionAt(T,reduced).focus;mixUniforms.texel.value.set(1/width,1/height);
       renderer.render(composite,ortho);
     }finally{renderer.setRenderTarget(previous);}
     return true;

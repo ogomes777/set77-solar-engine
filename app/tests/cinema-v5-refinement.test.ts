@@ -40,11 +40,11 @@ test('climax accelerates without jumps and diagonal reveals from top right to bo
 import { cinemaScrollProgress, cinemaScrollPosition } from '../src/experience/industrial-cinema.ts';
 test('extended immersive scroll retains every narrative event and remains reversible',()=>{
  assert.equal(cinemaScrollProgress(0),0);assert.equal(cinemaScrollProgress(1),1);
- assert.equal(cinemaScrollProgress(.38),.505);assert.equal(cinemaScrollProgress(.66),.70);
+ assert.equal(cinemaScrollProgress(.33),.505);assert.equal(cinemaScrollProgress(.72),.70);
  assert.ok((cinemaScrollPosition(.70)-cinemaScrollPosition(.505))*1320> ( .70-.505)*980*1.8);
  for(let i=0;i<=1000;i++){const p=i/1000;assert.ok(Math.abs(cinemaScrollPosition(cinemaScrollProgress(p))-p)<1e-9);}
  assert.ok(cinemaClimax(1).travel-cinemaClimax(.9).travel>4*(cinemaClimax(.1).travel-cinemaClimax(0).travel));
  const s=readFileSync(new URL('../src/scene/cinema-live.ts',import.meta.url),'utf8');
- assert.match(s,/19-102\*travel/);assert.match(s,/-120\+t\*150/);
+ assert.match(s,/19-122\*travel/);assert.match(s,/-120\+t\*150/);
  const stage=readFileSync(new URL('../src/scene/stage.ts',import.meta.url),'utf8');assert.match(stage,/worldNeeded=mode!=='film'\|\|liveCinema.worldNeeded/);
 });
