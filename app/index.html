@@ -267,40 +267,22 @@
             </form>
           </div>
         </div>
-        <!-- Possibilidades de aplicação: não são obras de clientes nem cases atribuídos. -->
-        <div class="application-stories" aria-label="Cenários de aplicação ilustrativos">
-          <div class="application-stories-head">
-            <span>APLICAÇÕES POSSÍVEIS</span>
-            <p>Imagens conceituais para visualizar o alcance das soluções. Projetos reais serão publicados mediante autorização.</p>
-          </div>
-          <div class="application-stories-grid">
-            <article class="application-story">
-              <div class="application-story-image" style="background-image:url('/media/services/industria.jpg');background-size:cover;background-position:center" role="img" aria-label="Conceito de galpão industrial coberto por painéis fotovoltaicos"></div>
-              <div class="application-story-info"><span>01 / INDÚSTRIA</span><h3>Coberturas produtivas</h3>
-                <details><summary>Saiba mais</summary>
-                  <p>Exemplo visual de autoconsumo industrial, com módulos sobre um centro de distribuição. A viabilidade depende de levantamento estrutural, elétrico e técnico.</p>
-                  <a href="#lugar">Explorar o galpão em 3D</a>
-                </details>
-              </div>
-            </article>
-            <article class="application-story">
-              <div class="application-story-image" style="background-image:url('/media/services/carport.jpg');background-size:cover;background-position:center" role="img" aria-label="Conceito de estacionamento com cobertura fotovoltaica"></div>
-              <div class="application-story-info"><span>02 / MOBILIDADE</span><h3>Estacionamentos solares</h3>
-                <details><summary>Saiba mais</summary>
-                  <p>Ilustração de carport para sombreamento e geração distribuída, com possibilidade de integração à recarga elétrica.</p>
-                  <a href="#cidade">Explorar a cidade em 3D</a>
-                </details>
-              </div>
-            </article>
-            <article class="application-story">
-              <div class="application-story-image" style="background-image:url('/media/services/agro.jpg');background-size:cover;background-position:center" role="img" aria-label="Conceito de cobertura fotovoltaica rural com criação de animais"></div>
-              <div class="application-story-info"><span>03 / AGRO</span><h3>Energia no campo</h3>
-                <details><summary>Saiba mais</summary>
-                  <p>Conceito de cobertura rural com painéis solares sobre instalações agropecuárias, preservando a atividade produtiva.</p>
-                  <a href="#campo">Explorar o campo em 3D</a>
-                </details>
-              </div>
-            </article>
+        <!-- Concept gallery: original SET77 implementation of elastic photo slices. -->
+        <div class="application-stories" data-project-reel aria-labelledby="projects-title">
+          <div class="pr-stage">
+            <header class="pr-heading">
+              <p>Projetos principais</p>
+              <h2 id="projects-title">Destaques</h2>
+            </header>
+            <div class="pr-gallery" data-pr-gallery role="group" aria-label="Galeria de projetos conceituais. Selecione uma foto para expandir. Use as setas para navegar.">
+              <button class="pr-slice" type="button" data-pr-index="0" data-pr-title="Coberturas produtivas" aria-label="Coberturas produtivas" aria-pressed="false"><img src="/media/services/industria.jpg" alt="Galpão industrial com módulos fotovoltaicos" loading="lazy" decoding="async" draggable="false"><span class="pr-image-shade" aria-hidden="true"></span></button>
+              <button class="pr-slice" type="button" data-pr-index="1" data-pr-title="Estacionamentos solares" aria-label="Estacionamentos solares" aria-pressed="false"><img src="/media/services/carport.jpg" alt="Estacionamento coberto por módulos fotovoltaicos" loading="lazy" decoding="async" draggable="false"><span class="pr-image-shade" aria-hidden="true"></span></button>
+              <button class="pr-slice" type="button" data-pr-index="2" data-pr-title="Energia no campo" aria-label="Energia no campo" aria-pressed="false"><img src="/media/services/agro.jpg" alt="Cobertura solar em propriedade rural" loading="lazy" decoding="async" draggable="false"><span class="pr-image-shade" aria-hidden="true"></span></button>
+              <button class="pr-slice" type="button" data-pr-index="3" data-pr-title="Energia em casa" aria-label="Energia em casa" aria-pressed="false"><img src="/media/services/residencia.jpg" alt="Residência com geração solar no telhado" loading="lazy" decoding="async" draggable="false"><span class="pr-image-shade" aria-hidden="true"></span></button>
+              <button class="pr-slice" type="button" data-pr-index="4" data-pr-title="Usinas em solo" aria-label="Usinas em solo" aria-pressed="false"><img src="/media/services/usina.jpg" alt="Instalação fotovoltaica em solo" loading="lazy" decoding="async" draggable="false"><span class="pr-image-shade" aria-hidden="true"></span></button>
+            </div>
+            <div class="pr-caption" data-pr-caption aria-live="off"></div>
+            <p class="pr-disclaimer">Imagens conceituais. Projetos reais serão publicados mediante autorização.</p>
           </div>
         </div>
 

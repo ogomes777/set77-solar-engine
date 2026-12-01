@@ -757,7 +757,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   };
   addEventListener('pointermove', cityPtr, { passive: true }); addEventListener('pointerdown', cityPtr, { passive: true });
   // clique direto num lugar do filme (casa, estádio, carport, posto, usina, curral, galpão) → mesma exploração completa
-  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],.service-mini-host,[data-cinema-reactive-title],[data-ge-drag]');
+  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],[data-project-reel],.service-mini-host,[data-cinema-reactive-title],[data-ge-drag]');
   // Livre para orbitar no filme: mouse arrasta em qualquer direção, dedo desliza horizontalmente.
   // O eixo vertical do toque continua pertencendo ao scroll nativo; nenhum botão ou mudança de capítulo.
   let filmGesture: {id:number; x:number; y:number; startX:number; startY:number; dragging:boolean; touch:boolean} | null = null;
