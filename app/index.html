@@ -32,15 +32,36 @@
   <div class="hotspots" data-hotspots aria-label="Componentes na cena"></div>
   <p class="layer-callout" data-layer-callout aria-hidden="true" hidden></p>
 
-  <header class="nav" data-nav>
-    <a href="#lugar" class="brand" aria-label="SET77 Solar Engine, início"><span class="brand-mark" aria-hidden="true">77<i>/</i></span><span class="brand-name">SET77 <b>Solar Engine™</b></span></a>
-    <nav class="nav-links" aria-label="Navegação principal">
-      <a href="#rede">A rede</a><a href="#cidade">A cidade</a><a href="#campo">O campo</a>
-    </nav>
-    <a class="nav-cta" href="#decidir">Decidir</a>
-    <button class="nav-toggle" type="button" aria-controls="chapters" aria-expanded="false"><span class="sr-only">Capítulos</span><i aria-hidden="true"></i></button>
+  <header class="nav solar-nav" data-nav data-open="false" data-scrolled="false">
+    <div class="solar-nav-bar">
+      <a href="#lugar" class="brand" aria-label="SET77 Solar Engine, início"><span class="brand-mark" aria-hidden="true">77<i>/</i></span><span class="brand-name">SET77 <b>Solar Engine™</b></span></a>
+      <nav class="nav-links" aria-label="Navegação principal">
+        <button type="button" data-nav-group="sectors" aria-controls="solar-nav-panel" aria-expanded="false">Segmentos</button>
+        <button type="button" data-nav-group="solutions" aria-controls="solar-nav-panel" aria-expanded="false">Soluções</button>
+        <button type="button" data-nav-group="products" aria-controls="solar-nav-panel" aria-expanded="false">Produtos e serviços</button>
+        <button type="button" data-nav-group="experience" aria-controls="solar-nav-panel" aria-expanded="false">Experiência</button>
+        <a href="#lugar">Sobre nós</a>
+      </nav>
+      <div class="solar-nav-actions">
+        <button type="button" class="solar-nav-search" data-nav-search aria-controls="solar-nav-panel" aria-expanded="false">Buscar</button>
+        <a class="nav-cta" href="#briefing">CONTATE-NOS <span aria-hidden="true">↗</span></a>
+        <button class="nav-toggle" type="button" aria-controls="chapters" aria-expanded="false"><span class="sr-only">Menu</span><i aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div class="solar-nav-panel" id="solar-nav-panel" inert>
+      <div class="solar-nav-panel-inner">
+        <div class="solar-nav-content" data-nav-content></div>
+        <div class="solar-nav-searchbox" data-nav-searchbox hidden>
+          <label for="solar-nav-query">O que você procura?</label>
+          <input id="solar-nav-query" type="search" placeholder="Buscar soluções, energia, projetos…" autocomplete="off">
+          <div class="solar-nav-results" data-nav-results aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
   </header>
-  <nav id="chapters" class="chapters" aria-label="Capítulos do filme" hidden>
+  <nav id="chapters" class="chapters solar-mobile-menu" aria-label="Menu e capítulos do filme" hidden>
+    <div class="solar-mobile-groups" data-nav-mobile></div>
+    <p class="solar-mobile-caption">CAPÍTULOS DA EXPERIÊNCIA</p>
     <ol data-chapter-list></ol>
   </nav>
 
