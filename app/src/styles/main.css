@@ -1563,3 +1563,13 @@ html[data-mode='inspect'] .golden-earth-stage { visibility:hidden; }
 .golden-earth[data-earth-fallback='true'] .ge-fallback {display:block;}
 @media(max-width:860px){.golden-earth{height:260svh}.golden-earth-copy{align-self:end;padding-bottom:3svh}.golden-earth-copy h2{font-size:clamp(2rem,8vw,3.5rem);max-width:16ch}.ge-fallback{right:auto;left:50%;top:36%;width:min(86vw,53svh);transform:translate(-50%,-50%) scale(var(--earth-scale));}}
 @media(prefers-reduced-motion:reduce){.golden-earth{height:100svh}.ge-fallback{opacity:1}}
+
+/* V4 | shared title refraction, independent globe gesture zone. */
+.ge-drag{position:absolute;z-index:1;top:9%;bottom:7%;right:0;width:60%;cursor:grab;touch-action:pan-y;user-select:none;pointer-events:none;}
+.golden-earth[data-earth-interactive='true'] .ge-drag{pointer-events:auto;}
+.ge-drag:active{cursor:grabbing;}
+.golden-earth-copy{pointer-events:none;}
+.golden-earth-copy [data-cinema-reactive-title][data-active='true']{pointer-events:auto;}
+.golden-earth-copy .cinema-title-base,.golden-earth-copy .cinema-title-refracted{color:#fff;}
+.golden-earth-copy .cinema-title-refracted .ge-second{color:#ffe200;text-shadow:0 0 5px #fff9,0 0 14px #ffda2255;}
+@media(max-width:860px){.ge-drag{top:7%;height:62%;bottom:auto;width:100%;}}
