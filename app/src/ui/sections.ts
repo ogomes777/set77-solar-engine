@@ -42,31 +42,45 @@ const NAV_GROUPS:Record<string,{title:string;items:NavItem[]}>={
 };
 export function initNav() {
   const nav=$<HTMLElement>('[data-nav]'),toggle=$<HTMLButtonElement>('.nav-toggle'),menu=$<HTMLElement>('#chapters');
-  const query=$<HTMLInputElement>('#solar-nav-query'),results=$('[data-nav-results]');
-  let scrollQueued=false;
-  const setOpen=(open:boolean)=>{
-    menu.hidden=!open;menu.inert=!open;toggle.setAttribute('aria-expanded',String(open));
-    toggle.setAttribute('aria-label',open?'Fechar capítulos':'Abrir capítulos');nav.dataset.mobileOpen=String(open);
-  };
+  const content=$('[data-nav-content]'),searchbox=$('[data-nav-searchbox]'),search=$<HTMLButtonElement>('[data-nav-search]'),query=$<HTMLInputElement>('#solar-nav-query'),results=$('[data-nav-results]');
+  const groups=$$<HTMLButtonElement>('[data-nav-group]'),hover=matchMedia('(hover:hover) and (pointer:fine)');
+  let active='',scrollQueued=false;
   const link=(item:NavItem,card=false)=>{
     const a=el('a',{href:item.href,className:card?'solar-nav-card':'solar-nav-result'});
     if(card&&item.image)a.append(el('img',{src:import.meta.env.BASE_URL+'renders/'+item.image,alt:'',loading:'lazy',decoding:'async'}));
     a.append(el('span',{className:'solar-nav-card-body'},el('strong',{textContent:item.title}),el('small',{textContent:item.description}),el('span',{className:'solar-nav-arrow',textContent:'↗'})));return a;
   };
-  const all=Object.values(NAV_GROUPS).flatMap(g=>g.items);
   const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const renderSearch=()=>{const term=normalize(query.value.trim());const matches=all.filter((item,i)=>all.findIndex(x=>x.href===item.href)===i&&normalize(item.title+' '+item.description).includes(term));results.replaceChildren(...(matches.length?matches.map(x=>link(x)):[el('p',{textContent:'Nenhum capítulo encontrado.'})]));};
-  query.addEventListener('input',renderSearch);
-  const searchGroup=$<HTMLDetailsElement>('.solar-search-group');searchGroup.addEventListener('toggle',()=>{if(searchGroup.open)renderSearch();});
-  const groups=$('[data-nav-mobile]');
-  for(const group of Object.values(NAV_GROUPS)){
-    groups.append(el('details',{className:'solar-mobile-group'},el('summary',{textContent:group.title}),el('div',{className:'solar-mobile-items'},...group.items.map(x=>link(x,true)))));
+  const renderSearch=()=>{
+    const term=normalize(query.value.trim());
+    const chapters=$$<HTMLAnchorElement>('[data-chapter-list] a').map(a=>({title:a.textContent||'',description:'Capítulo da experiência',href:a.hash}));
+    const all=[...Object.values(NAV_GROUPS).flatMap(g=>g.items),...chapters];
+    // Filter first: related sectors share a destination but remain individually searchable.
+    const matching=all.filter(item=>normalize(item.title+' '+item.description).includes(term));
+    const matches=matching.filter((item,i)=>matching.findIndex(x=>x.title===item.title&&x.href===item.href)===i);
+    results.replaceChildren(...(matches.length?matches.map(x=>link(x)):[el('p',{textContent:'Nenhum capítulo encontrado.'})]));
+  };
+  function selectGroup(key:string,focus=false){
+    if(active===key){if(key==='search'&&focus)query.focus();return;}
+    active=key;
+    groups.forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.navGroup===key)));search.setAttribute('aria-expanded',String(key==='search'));
+    content.hidden=key==='search';searchbox.hidden=key!=='search';
+    if(key==='search'){renderSearch();if(focus)query.focus();return;}
+    const group=NAV_GROUPS[key];if(!group)return;
+    content.replaceChildren(el('div',{className:'solar-nav-explore'},el('span',{className:'solar-nav-kicker',textContent:'SET77 SOLAR ENGINE'}),el('strong',{textContent:group.title}),el('a',{href:group.items[0].href,textContent:'Explorar ↗'})),...group.items.map(x=>link(x,true)));
   }
-  toggle.addEventListener('click',()=>{const open=Boolean(menu.hidden);setOpen(open);if(open)menu.querySelector<HTMLElement>('ol a,summary')?.focus();});
+  const setOpen=(open:boolean)=>{
+    if((nav.dataset.open==='true')===open)return;
+    menu.inert=!open;toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');nav.dataset.open=String(open);
+    if(open){if(!active)selectGroup('sectors');if(active==='search')renderSearch();}
+  };
+  groups.forEach(b=>{const key=b.dataset.navGroup!;b.addEventListener('pointerenter',()=>{if(hover.matches&&nav.dataset.open==='true'&&active!=='search')selectGroup(key);});b.addEventListener('click',()=>selectGroup(key));b.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();selectGroup(key);content.querySelector<HTMLElement>('a')?.focus();}});});
+  search.addEventListener('click',()=>selectGroup('search',true));query.addEventListener('input',renderSearch);
+  toggle.addEventListener('click',e=>{const open=nav.dataset.open!=='true';setOpen(open);if(open&&e.detail===0)groups.find(b=>b.dataset.navGroup===active)?.focus();});
   nav.addEventListener('click',e=>{if((e.target as Element).closest('a'))setOpen(false);});
-  menu.addEventListener('click',e=>{if((e.target as Element).closest('a'))setOpen(false);});
-  document.addEventListener('pointerdown',e=>{const target=e.target as Node;if(!nav.contains(target)&&!menu.contains(target))setOpen(false);});
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){setOpen(false);toggle.focus();}});
+  document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target as Node))setOpen(false);});
+  nav.addEventListener('focusout',()=>{setTimeout(()=>{if(!nav.contains(document.activeElement))setOpen(false);},0);});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.dataset.open==='true'){setOpen(false);toggle.focus();}});
   const syncScroll=()=>{scrollQueued=false;nav.dataset.scrolled=String(scrollY>24);if(document.documentElement.dataset.mode==='inspect')setOpen(false);};
   addEventListener('scroll',()=>{if(!scrollQueued){scrollQueued=true;requestAnimationFrame(syncScroll);}},{passive:true});syncScroll();
   new MutationObserver(()=>{if(document.documentElement.dataset.mode==='inspect')setOpen(false);}).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']});
