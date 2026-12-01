@@ -1,5 +1,5 @@
 /* Independently authored cinematic sequence, no third-party media. */
-html[data-ready='true'] .act-1 {height:980svh;}
+html[data-ready='true'] .act-1 {height:1320svh;}
 html[data-industrial-cinema='true'] .act-1 .cue {visibility:hidden!important;pointer-events:none!important;}
 .industrial-cinema-room,.industrial-cinema-analytics,.industrial-cinema-flash {position:fixed;inset:0;pointer-events:none;opacity:0;z-index:6;overflow:hidden;}
 .industrial-cinema-room h2,.industrial-cinema-flash h2 {position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:900 clamp(2rem,5vw,5.5rem)/1.05 Inter,system-ui,sans-serif;letter-spacing:-.06em;color:white;text-shadow:0 4px 30px #000b;padding:10vw;}

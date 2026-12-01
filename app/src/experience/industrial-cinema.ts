@@ -35,7 +35,12 @@ export function cinemaOpticsAt(T:number) {
   return {analytics, progress:analytics?clamp((p-.77)/.23):clamp((p-.505)/.195)};
 }
 /** Accelerating approach, exact endpoints, positive velocity throughout. */
-export function cinemaClimax(q:number){const p=clamp(q);return {travel:.58*p+.42*p*p*p,energy:easeRange(p,.42,.91)};}
+export function cinemaClimax(q:number){const p=clamp(q);return {travel:.37*p+.63*p*p*p*p,energy:easeRange(p,.12,.94)};}
 export function dataLightReveal(q:number){return easeRange(clamp(q),0,.54);}
-export const CINEMA_OPTICAL_BUDGET={high:{ribbons:8,segments:108,target:2560},low:{ribbons:6,segments:64,target:1280}} as const;
+export const CINEMA_OPTICAL_BUDGET={high:{ribbons:8,segments:144,target:1920},low:{ribbons:6,segments:90,target:1152}} as const;
 export const CINEMA_V5_ORANGE=['#ff741b','#ff9c26','#ffbb50','#ff6c23','#168fff','#ffb65c','#ff831a','#29ccff'] as const;
+
+// Stretch only the tunnel in physical scroll space. Preserve all narrative event times.
+export const CINEMA_SCROLL_ANCHORS=[[0,0],[.38,.505],[.66,.70],[1,1]] as const;
+export function cinemaScrollProgress(local:number){const p=clamp(local);for(let i=1;i<CINEMA_SCROLL_ANCHORS.length;i++){const [x1,y1]=CINEMA_SCROLL_ANCHORS[i], [x0,y0]=CINEMA_SCROLL_ANCHORS[i-1];if(p<=x1)return y0+(y1-y0)*(p-x0)/(x1-x0);}return 1;}
+export function cinemaScrollPosition(logical:number){const p=clamp(logical);for(let i=1;i<CINEMA_SCROLL_ANCHORS.length;i++){const [x1,y1]=CINEMA_SCROLL_ANCHORS[i], [x0,y0]=CINEMA_SCROLL_ANCHORS[i-1];if(p<=y1)return x0+(x1-x0)*(p-y0)/(y1-y0);}return 1;}

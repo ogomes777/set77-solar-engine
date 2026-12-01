@@ -83,7 +83,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   const makeRibbon=(root:THREE.Group,points:THREE.Vector3[],color:string,index:number)=>{
     const curve=new THREE.CatmullRomCurve3(points), tint=new THREE.Color(color);
     // V5's fourth, very broad shell was the principal source of milky, overlapping highlights.
-    const layers=[[.075,.98,1],[.16,.38,0],[.36,.075,0]];
+    const layers=[[.085,.98,1],[.18,.39,0],[.34,.065,0]];
     for(const [radius,alpha,core] of layers){
       const u={time:{value:0},phase:{value:0},tint:{value:tint},alpha:{value:alpha},core:{value:core},energy:{value:0},lane:{value:index}};
       uniforms.push(u);
@@ -100,14 +100,16 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
           uniform vec3 tint;varying vec2 vUv;varying vec3 vN,vV;varying float vDepth;
           void main(){
             float facing=max(0.,dot(normalize(vN),normalize(vV)));
-            float wave=.5+.5*sin(vUv.x*26.-time*(3.2+energy*3.1)+phase*9.+lane*.6);
-            float pulse=.87+.13*wave;
+            float wave=.5+.5*sin(vUv.x*43.-time*(4.5+energy*5.5)+phase*16.+lane*.6);
+            float surge=pow(wave,5.);
+            float pulse=.86+.14*wave;
             float nearFade=smoothstep(.16,1.25,vDepth);
             // Stronger color and a clear emitter at the climax, not an expanded blur.
             float profile=mix(pow(facing,2.2)*.78,.94+.06*facing,core);
-            float opacity=clamp(alpha*profile*pulse*(1.+energy*(.12+.12*core)),0.,1.)
+            float opacity=clamp(alpha*profile*pulse*(1.+energy*(.18+.28*core)+surge*.13*core),0.,1.)
               *mix(nearFade,smoothstep(.075,.25,vDepth),core);
-            vec3 col=mix(tint,vec3(1.,.91,.78),core*(.16+.08*energy));
+            vec3 col=mix(tint,vec3(1.,.91,.78),core*.11);
+            col*=1.+energy*.34+surge*.12;
             gl_FragColor=vec4(col,opacity);
             #include <colorspace_fragment>
           }`});
@@ -118,9 +120,9 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
   for(let i=0;i<budget.ribbons;i++){
     const points:THREE.Vector3[]=[];
     const lane=(i%3-1)*.22,angle=i*2.399;
-    for(let j=0;j<=20;j++){const t=j/20,z=-36+t*59;
-      const x=Math.sin(t*5.4+angle)*((1-t)*5+1.6)+lane+t*lane*4;
-      const y=Math.cos(t*4.8+angle*.7)*((1-t)*2.8+1.1)+Math.sin(t*8+angle)*.25;
+    for(let j=0;j<=40;j++){const t=j/40,z=-120+t*150;
+      const x=Math.sin(t*11.8+angle)*((1-t)*3.8+2.4)+lane+t*lane*3;
+      const y=Math.cos(t*10.4+angle*.7)*((1-t)*2.1+1.5)+Math.sin(t*16+angle)*.26;
       points.push(new THREE.Vector3(x,y,z));}
     // On low quality keep both cyan paths, not just the warm subset.
     const color=CINEMA_V5_ORANGE[i===5&&quality==='low'?7:i];
@@ -140,7 +142,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
         float core=exp(-x*x*3.6);
         float body=exp(-x*x*.62);
         float halo=exp(-x*x*.065);
-        return color*(core*.79+body*.28+halo*.075)*pulse;
+        return color*(core*1.28+body*.39+halo*.085)*pulse;
       }
       void main(){
         vec2 uv=vec2(vUv.x,1.-vUv.y);
@@ -148,22 +150,22 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
         float across=uv.x+uv.y-1.;
         float revealMask=1.-smoothstep(reveal-.09,reveal+.10,along);
         revealMask*=smoothstep(0.,.065,reveal);
-        float drift=.033*sin(along*6.7-time*.74)+.014*sin(along*13.-time*.5);
-        float sweep=.12*sin(along*3.14159)+drift;
+        float drift=.058*sin(along*6.7-time*1.12)+.021*sin(along*13.-time*.84);
+        float sweep=.16*sin(along*3.14159)+drift;
         float aa=max(fwidth(across),.0008);
-        float width=max(aa*1.1,.0065*clamp(1./aspect,.65,1.3));
+        float width=max(aa*1.1,.0105*clamp(1./aspect,.65,1.3));
         vec3 color=vec3(.003,.005,.010);
         vec3 energy=vec3(0.);
         for(int i=0;i<6;i++){
           float lane=float(i);
-          float offset=(lane-2.5)*.024;
-          float pulse=.84+.16*sin(along*19.-time*2.6+lane*.82);
+          float offset=(lane-2.5)*.034;
+          float pulse=.87+.23*sin(along*22.-time*3.6+lane*.82);
           float curve=across-sweep-offset-.007*sin(along*8.+lane*.8-time*.62);
           vec3 tint=lane<2.?vec3(1.,.27,.035):lane<4.?vec3(1.,.52,.10):vec3(.025,.43,1.);
           energy+=filament(curve,width*(lane==2.?1.5:1.),tint,pulse);
         }
         // Controlled highlight compression retains chroma instead of clipping to white.
-        energy=energy/(1.+energy*.38);
+        energy=energy/(1.+energy*.27);
         color+=energy*revealMask;
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
@@ -215,9 +217,9 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     const climax=cinemaClimax(q);
     const travel=climax.travel;
     // Original V5 spatial flight, acceleration into the final portion.
-    cam.position.set(.25*Math.sin(travel*3),.25*Math.cos(travel*4),15-36*travel);
-    cam.lookAt(0,0,cam.position.z-9);
-    ribbonRoot.rotation.z=Math.sin(travel*2)*.2;
+    cam.position.set(.22*Math.sin(travel*5),.20*Math.cos(travel*6),19-102*travel);
+    cam.lookAt(.12*Math.sin(travel*5),.08*Math.cos(travel*6),cam.position.z-16);
+    ribbonRoot.rotation.z=Math.sin(travel*3)*.13;
     renderer.render(light,cam);
   }
   function render(renderer:THREE.WebGLRenderer,aspect:number,drawWorld:()=>void){
@@ -244,6 +246,6 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
     }finally{renderer.setRenderTarget(previous);}
     return true;
   }
-  return {setProgress,tick,render,get active(){return !reduced&&cinemaBlendAt(T).world<.99999},dispose(){targetA.dispose();targetB.dispose();quad.geometry.dispose();mixMat.dispose();tex.dispose();dataQuad.geometry.dispose();dataMat.dispose();ribbonRoot.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(o.material as THREE.Material).dispose();}});}};
+  return {setProgress,tick,render,get worldNeeded(){return cinemaBlendAt(T,reduced).world>.00001},get active(){return !reduced&&cinemaBlendAt(T).world<.99999},dispose(){targetA.dispose();targetB.dispose();quad.geometry.dispose();mixMat.dispose();tex.dispose();dataQuad.geometry.dispose();dataMat.dispose();ribbonRoot.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(o.material as THREE.Material).dispose();}});}};
 
 }

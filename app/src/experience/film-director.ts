@@ -4,6 +4,7 @@
  * → ts amortecido (exponencial) → assinantes (câmera, luz, véu, legendas). Modos: film | inspect.
  */
 import { ACTS, actAt, clamp } from './shots.ts';
+import { cinemaScrollProgress } from './industrial-cinema.ts';
 
 export type FilmMode = 'film' | 'inspect';
 export interface FilmFrame { T: number; ts: number; act: number; local: number; mode: FilmMode; jump: number }
@@ -29,7 +30,8 @@ export function createFilmDirector(opts: { reducedMotion: boolean; lambda?: numb
     if (dirtyLayout) measure();
     const y = scrollY;
     let i = 0; while (i < sections.length - 1 && y >= tops[i + 1]) i++;
-    return clamp(i + (y - tops[i]) / heights[i], 0, ACTS.length - 0.001);
+    const local=(y-tops[i])/heights[i];
+    return clamp(i + (i===1&&!opts.reducedMotion?cinemaScrollProgress(local):local), 0, ACTS.length - 0.001);
   }
   function emit() { listeners.forEach((l) => l(frame)); }
   function tick() {

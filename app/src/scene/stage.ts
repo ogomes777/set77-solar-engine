@@ -262,19 +262,23 @@ export function createStage(opts: StageOptions) {
       heroPointerValue.addScaledVector(heroPointerVelocity, dt);
     } else if (heroPointerValue.lengthSq() > 1e-8 || heroPointerTarget.lengthSq() > 1e-8) resetHeroPointer();
     // A reação da cobertura aparece só quando houver sol e a câmera se aproximar das placas.
-    sunCapture.setCamera(camera.position);
-    if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }
-    if (flow.active) { flow.tick(dt); needsRender = true; }
-    if (industrialCinema.active) { industrialCinema.tick(dt); needsRender = true; }
+    // While the optical insert fully owns the screen, don't animate hidden city geometry.
+    const worldNeeded=mode!=='film'||liveCinema.worldNeeded;
+    if(worldNeeded){
+      sunCapture.setCamera(camera.position);
+      if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }
+      if (flow.active) { flow.tick(dt); needsRender = true; }
+      if (industrialCinema.active) { industrialCinema.tick(dt); needsRender = true; }
+    }
     if (liveCinema.active && mode==='film') { liveCinema.tick(dt); needsRender=true; }
-    if (cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
+    if (worldNeeded && cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
     if ((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion) {
       const k = (now - t0) / 1000; const h = world.macro;
       applyHeroModulePose(now);
       if (heroPose?.focus && heroPose.focus !== 'frame') for (const m of h.layerMats[heroPose.focus] ?? []) m.emissiveIntensity = .16 * heroPose.explode * (.7 + .3 * Math.sin(k * 3.1));
       needsRender = true;
     }
-    if (envPending) updateEnv();
+    if (worldNeeded && envPending) updateEnv();
     if (needsRender || moved) {
       if (mode === 'film') camera.lookAt(controls.target);
       skyDome.position.copy(camera.position); stars.position.copy(camera.position);
@@ -282,7 +286,7 @@ export function createStage(opts: StageOptions) {
       { const d = camera.position.distanceTo(controls.target); const fg = scene.fog as THREE.Fog; fg.near = Math.max(140, d * 0.7); fg.far = Math.max(950, d * 3.2); }
       fitNear();
       if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera);
-      project(); needsRender = false;
+      if(worldNeeded) project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
       if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
     } else if (!liveCinema.active && !tweens.length && !flow.active && !cinematicNetwork.active && !sunCapture.active && !envPending && !((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
