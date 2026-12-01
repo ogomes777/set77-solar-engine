@@ -3,6 +3,7 @@
  * locally hosted. Gold illumination and energy trails are artistic, not live data. */
 import type { EarthCinema } from '../scene/golden-earth-cinema.ts';
 import { cinemaPointerAt } from '../experience/industrial-cinema.ts';
+import { EARTH_GOLD } from '../experience/golden-earth-palette.ts';
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
 export function goldenEarthAt(progress:number,reduced=false){
@@ -14,6 +15,10 @@ export function goldenEarthAt(progress:number,reduced=false){
 }
 export type EarthFrame=ReturnType<typeof goldenEarthAt>;
 export function createGoldenEarth(root:HTMLElement,reduced:boolean){
+  root.style.setProperty('--earth-gold',EARTH_GOLD.gold);
+  root.style.setProperty('--earth-deep',EARTH_GOLD.deep);
+  root.style.setProperty('--earth-hot',EARTH_GOLD.hot);
+  root.style.setProperty('--earth-white',EARTH_GOLD.white);
   const canvas=root.querySelector<HTMLCanvasElement>('[data-ge-canvas]')!;
   const stage=root.querySelector<HTMLElement>('.golden-earth-stage')!;
   const drag=root.querySelector<HTMLElement>('[data-ge-drag]')!;

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { EarthFrame } from '../ui/golden-earth.ts';
+import { EARTH_GOLD } from '../experience/golden-earth-palette.ts';
 export interface EarthCinema{paint(f:EarthFrame,offset?:number,tilt?:number,clock?:number):void}
 const vertex=`
 varying vec2 vUv;varying vec3 vNormal;varying vec3 vPosition;varying vec3 vView;
@@ -22,8 +23,9 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35.5,1,.1,65);camera.position.set(0,0,5);
   const root=new THREE.Group(),planet=new THREE.Group();root.add(planet);scene.add(root);
   const sphere=new THREE.SphereGeometry(1,low?64:112,low?40:72);
-  const earthMat=new THREE.ShaderMaterial({uniforms:{uDay:{value:day},uNight:{value:night},uBorders:{value:borders},uLight:{value:0},uReveal:{value:0},uPhase:{value:0}},vertexShader:vertex,fragmentShader:`
-    uniform sampler2D uDay,uNight,uBorders;uniform float uLight,uReveal,uPhase;
+  const solarColors={uGold:{value:new THREE.Color(EARTH_GOLD.gold)},uDeep:{value:new THREE.Color(EARTH_GOLD.deep)},uHot:{value:new THREE.Color(EARTH_GOLD.hot)},uWhite:{value:new THREE.Color(EARTH_GOLD.white)}};
+  const earthMat=new THREE.ShaderMaterial({uniforms:{...solarColors,uDay:{value:day},uNight:{value:night},uBorders:{value:borders},uLight:{value:0},uReveal:{value:0},uPhase:{value:0}},vertexShader:vertex,fragmentShader:`
+    uniform sampler2D uDay,uNight,uBorders;uniform float uLight,uReveal,uPhase;uniform vec3 uGold,uDeep,uHot,uWhite;
     varying vec2 vUv;varying vec3 vNormal,vPosition,vView;
     void main(){
       vec3 N=normalize(vNormal),V=normalize(vView),L=normalize(vec3(-.62,.42,.67));
@@ -36,18 +38,35 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
       float land=clamp((photo.r+photo.g)*.9-photo.b*.95,0.,1.);
       float detail=pow(max(.001,lum),.76);
       float borders=texture2D(uBorders,vUv).r;
-      vec3 base=mix(vec3(.004,.012,.023),vec3(.22,.105,.016),smoothstep(.015,.20,land));
-      base+=detail*vec3(.40,.24,.079);
-      vec3 gold=base*(.20+.76*daySide)+detail*vec3(.10,.045,.007)*uLight;
-      float city=pow(max(night.r,max(night.g,night.b)),.48);
-      float core=smoothstep(.025,.68,max(night.r,max(night.g,night.b)));
+      // Keep oceans comparatively dark, with a champagne-gold land surface and
+      // a bright solar highlight instead of the previous brown/copper grading.
+      float landMask=smoothstep(.015,.20,land);
+      float terrain=clamp(detail*1.75+landMask*.23,0.,1.);
+      vec3 ocean=mix(vec3(.006,.008,.011),uDeep*.19,daySide);
+      ocean+=uGold*(.025+.070*uLight)*daySide;
+      vec3 landGold=mix(uDeep*.72,uGold,terrain);
+      landGold=mix(landGold,uHot,detail*.20*daySide);
+      vec3 base=mix(ocean,landGold,.18+landMask*.82);
+      vec3 gold=base*(.35+.85*daySide);
+      gold+=uGold*(detail*.24+landMask*.13)*uLight;
+      // A restrained warm specular lobe follows the spherical light, preserving
+      // satellite relief, coastlines and visible urban texture beneath it.
+      float spec=pow(max(dot(N,normalize(L+V)),0.),25.);
+      gold+=uHot*spec*(.085+.14*uLight)*(.35+.65*(1.-landMask));
+      float citySignal=max(night.r,max(night.g,night.b));
+      float city=pow(citySignal,.53);
+      float core=smoothstep(.035,.68,citySignal);
       float sweep=smoothstep(-.15,.18,uLight*1.45-(vPosition.x*.32+vPosition.y*.18+.48));
-      gold+=city*vec3(1.85,.86,.075)*sweep*uLight*(.70+.30*(1.-daySide));
-      gold+=core*vec3(1.25,1.03,.38)*sweep*uLight;
-      gold+=borders*vec3(.30,.17,.026)*uReveal*(.20+.80*daySide);
+      gold+=city*uGold*1.8*sweep*uLight*(.70+.30*(1.-daySide));
+      gold+=core*uHot*.82*sweep*uLight;
+      gold+=borders*uGold*.27*uReveal*(.30+.70*daySide);
       float pulse=exp(-pow((vPosition.x*.55+vPosition.y*.26+.45-uPhase*1.4)*14.,2.));
-      gold+=vec3(.65,.32,.025)*pulse*land*uLight*(1.-uLight)*2.0;
-      gold+=rim*vec3(.23,.12,.015)*(.45+.55*daySide);
+      gold+=uGold*.88*pulse*landMask*uLight*(1.-uLight)*2.;
+      gold+=rim*uGold*(.12+.24*daySide);
+      // Compress only overbright values, protecting the yellow hue and texture
+      // rather than allowing additive city highlights to clip to flat white.
+      float peak=max(gold.r,max(gold.g,gold.b));
+      gold/=1.+max(0.,peak-.94)*.55;
       float reveal=smoothstep(-.12,.19,uReveal*1.42-(vPosition.y*.28+vPosition.x*.27+.48));
       float alpha=reveal*smoothstep(0.,.12,uReveal);
       if(alpha<.008)discard;
@@ -56,9 +75,9 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
     }
   `,transparent:true,depthWrite:true,toneMapped:false});
   planet.add(new THREE.Mesh(sphere,earthMat));
-  const atmo=new THREE.ShaderMaterial({uniforms:{uAlpha:{value:0}},vertexShader:vertex,fragmentShader:`
-    uniform float uAlpha;varying vec3 vNormal,vView;
-    void main(){float fres=pow(max(0.,1.-abs(dot(normalize(vNormal),normalize(vView)))),3.4);gl_FragColor=vec4(.95,.47,.055,fres*uAlpha);}
+  const atmo=new THREE.ShaderMaterial({uniforms:{uAlpha:{value:0},uGold:solarColors.uGold},vertexShader:vertex,fragmentShader:`
+    uniform float uAlpha;uniform vec3 uGold;varying vec3 vNormal,vView;
+    void main(){float fres=pow(max(0.,1.-abs(dot(normalize(vNormal),normalize(vView)))),3.4);gl_FragColor=vec4(uGold,fres*uAlpha);}
   `,transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,toneMapped:false});
   const atmosphere=new THREE.Mesh(sphere,atmo);atmosphere.scale.setScalar(1.035);atmosphere.renderOrder=3;root.add(atmosphere);
   // A volumetric optical field approaches from deep space, folds around the sphere,
@@ -82,15 +101,15 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
   }
   function batch(parts:THREE.BufferGeometry[],aura:boolean){
     const combined=mergeGeometries(parts,false)!;parts.forEach(g=>g.dispose());
-    const mat=new THREE.ShaderMaterial({uniforms:{uProgress:{value:0},uTransfer:{value:0},uClock:{value:0},uAura:{value:aura?1:0}},
+    const mat=new THREE.ShaderMaterial({uniforms:{uProgress:{value:0},uTransfer:{value:0},uClock:{value:0},uAura:{value:aura?1:0},uGold:solarColors.uGold,uHot:solarColors.uHot},
       vertexShader:`attribute float aLane;varying vec2 vUv;varying float vLane,vDepth,vFacing;void main(){vUv=uv;vLane=aLane;vec4 p=modelViewMatrix*vec4(position,1.);vDepth=-p.z;vFacing=abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}`,
-      fragmentShader:`uniform float uProgress,uTransfer,uClock,uAura;varying vec2 vUv;varying float vLane,vDepth,vFacing;
+      fragmentShader:`uniform float uProgress,uTransfer,uClock,uAura;uniform vec3 uGold,uHot;varying vec2 vUv;varying float vLane,vDepth,vFacing;
       void main(){float u=vUv.x;float front=smoothstep(-.18,.11,uProgress*2.75-u);
       float phase=fract(u*3.6-uProgress*6.-uClock*.50+vLane*.077);
       float pulse=pow(max(0.,sin(phase*3.14159265)),12.);
       float wake=pow(max(0.,sin(fract(phase+.19)*3.14159265)),4.);
-      vec3 col=mix(vec3(.035,.30,.92),vec3(1.,.58,.035),smoothstep(.38,.96,u));
-      col=mix(col,vec3(.62,.86,1.),pulse*.27*(1.-u));col=mix(col,vec3(1.,.92,.48),pulse*.48*u);
+      vec3 col=mix(vec3(.035,.30,.92),uGold,smoothstep(.38,.96,u));
+      col=mix(col,vec3(.62,.86,1.),pulse*.27*(1.-u));col=mix(col,uHot,pulse*.48*u);
       float depth=1.-smoothstep(7.,30.,vDepth);float profile=mix(.75+.25*vFacing,pow(vFacing,2.),uAura);
       float a=(.16+.85*pulse+.23*wake)*front*uTransfer*(.24+.76*depth)*profile*mix(.78,.17,uAura);
       gl_FragColor=vec4(col,a);}
@@ -110,7 +129,7 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
     planet.rotation.set(.09+tilt*Math.PI/180,-(f.longitude+offset)*Math.PI/180,-.13);
     planet.scale.setScalar(f.scale);atmosphere.scale.setScalar(f.scale*1.035);
     earthMat.uniforms.uLight.value=f.light;earthMat.uniforms.uReveal.value=f.reveal;earthMat.uniforms.uPhase.value=f.progress;
-    atmo.uniforms.uAlpha.value=f.art*(.19+.39*f.light);for(const layer of [flow,halo]){layer.mat.uniforms.uProgress.value=f.progress;layer.mat.uniforms.uTransfer.value=f.transfer;layer.mat.uniforms.uClock.value=clock;layer.mesh.visible=f.transfer>.001;}
+    atmo.uniforms.uAlpha.value=f.art*(.25+.46*f.light);for(const layer of [flow,halo]){layer.mat.uniforms.uProgress.value=f.progress;layer.mat.uniforms.uTransfer.value=f.transfer;layer.mat.uniforms.uClock.value=clock;layer.mesh.visible=f.transfer>.001;}
     planet.visible=f.reveal>.001;atmosphere.visible=f.art>.001;
     renderer.render(scene,camera);
   }

@@ -1573,3 +1573,35 @@ html[data-mode='inspect'] .golden-earth-stage { visibility:hidden; }
 .golden-earth-copy .cinema-title-base,.golden-earth-copy .cinema-title-refracted{color:#fff;}
 .golden-earth-copy .cinema-title-refracted .ge-second{color:#ffe200;text-shadow:0 0 5px #fff9,0 0 14px #ffda2255;}
 @media(max-width:860px){.ge-drag{top:7%;height:62%;bottom:auto;width:100%;}}
+
+/* Golden Earth V5 — one optical palette and the existing SET77 type family.
+   Same metrics in the original text and its cursor-refraction duplicate. */
+.golden-earth-copy h2 {
+  font-family:var(--font);font-weight:650;
+  font-size:clamp(2.35rem,4.45vw,5rem);line-height:1.04;
+  letter-spacing:-.06em;max-width:14ch;
+}
+.golden-earth-copy .ge-first {font-family:var(--font);font-weight:650;letter-spacing:-.065em;}
+.golden-earth-copy .ge-second {
+  font-family:var(--serif);font-style:italic;font-weight:400;
+  font-size:1.19em;line-height:.94;letter-spacing:-.018em;
+  margin-top:.075em;color:var(--earth-gold);
+  text-shadow:0 0 24px color-mix(in srgb,var(--earth-gold) 31%,transparent);
+}
+.golden-earth-copy .ge-glint {
+  color:var(--earth-hot);
+  text-shadow:0 0 7px var(--earth-white),0 0 18px var(--earth-gold);
+}
+.golden-earth-copy .cinema-title-refracted .ge-second {
+  color:var(--earth-gold);
+  text-shadow:0 0 5px var(--earth-hot),0 0 15px color-mix(in srgb,var(--earth-gold) 45%,transparent);
+}
+.golden-earth .ge-fallback {
+  background-blend-mode:normal,luminosity;
+  background-color:var(--earth-gold);
+  box-shadow:0 0 38px color-mix(in srgb,var(--earth-gold) 34%,transparent);
+  filter:sepia(.85) saturate(1.65);
+}
+@media(max-width:860px){
+  .golden-earth-copy h2{font-size:clamp(2.05rem,7.7vw,3.65rem);max-width:17ch;}
+}
