@@ -131,7 +131,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     serviceCinema.style.setProperty('--service-show',active?'1':'0');
     serviceCinema.style.setProperty('--service-progress',active?s.progress.toFixed(4):'0');
     serviceProgress.style.transform=`scaleX(${active?s.progress.toFixed(4):0})`;
-    serviceCount.textContent=active?`${String(s.index+1).padStart(2,'0')} / 08`:'01 / 08';
+    const total=String(s.count).padStart(2,'0');serviceCount.textContent=active?`${String(s.index+1).padStart(2,'0')} / ${total}`:`01 / ${total}`;
     if(active){
       ensureMiniature();
       if(miniatureIndex!==s.index){

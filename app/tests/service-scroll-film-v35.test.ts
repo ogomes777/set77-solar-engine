@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { ACTS } from '../src/experience/shots.ts';
-import { GALLERY, SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt } from '../src/experience/service-gallery.ts';
+import { GALLERY, GALLERY_STAGES, SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt } from '../src/experience/service-gallery.ts';
 const read=(p:string)=>readFileSync(new URL(p,import.meta.url),'utf8');
 const html=read('../index.html');
 const film=read('../src/ui/film.ts');
@@ -38,12 +38,12 @@ test('one-by-one vertical reveal scrubs reversibly and remains independent of ti
  assert.ok(serviceGalleryAt(GALLERY.start+.01).active);
  assert.ok(!serviceGalleryAt(GALLERY.end+.01).active);
  for(let i=0;i<SERVICE_FRAMES.length;i++){
-   const T=GALLERY.start+(i+.50)/SERVICE_FRAMES.length*(GALLERY.end-GALLERY.start);
+   const T=(GALLERY_STAGES[i].start+GALLERY_STAGES[i].end)/2;
    const f=serviceGalleryAt(T);assert.equal(f.index,i);
-   assert.ok(f.sceneDim>.6 || i===0);
+   assert.ok(f.sceneDim>.6);
    assert.deepEqual(serviceGalleryAt(T),serviceGalleryAt(T));
  }
- const frame=serviceGalleryAt(6.8);
+ const frame=serviceGalleryAt(6.5);
  assert.ok(frame.index>=0);
  assert.ok(frame.progress>0&&frame.progress<1);
  assert.equal(galleryBackgroundTime(6.6),6.6); // cenário 3D nunca congela
@@ -60,7 +60,7 @@ test('stage links scroll and backgrounds, while preserving native touch and FPS'
  assert.match(css,/\.service-cinema \{/);
  assert.match(css,/\.service-frame-art \{/);
  assert.match(css,/\.service-frame-photo \{/);
- assert.match(css,/\.act-6 \{ height: 2380svh; \}/);
- assert.match(css,/\.act-6 \{ height: 2550svh; \}/);
+ assert.match(css,/\.act-6 \{ height: 1480svh; \}/);
+ assert.match(css,/\.act-6 \{ height: 1620svh; \}/);
  assert.match(css,/pointer-events: none/);
 });

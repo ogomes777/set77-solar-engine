@@ -23,7 +23,9 @@ export const SERVICE_FRAMES: readonly ServiceFrame[] = Object.freeze([
   {id:'aeroporto',eyebrow:'09 · AVIAÇÃO',title:'Energia nos aeroportos',description:'Hangar solar, aviação executiva, operações em solo e recarga de veículos.'},
   {id:'porto',eyebrow:'10 · LOGÍSTICA MARÍTIMA',title:'Energia para os portos',description:'Terminais de contêineres, armazenagem, guindastes e infraestrutura portuária integrada à geração solar.'},
 ]);
-export const GALLERY = Object.freeze({ start: 6.64, end: 6.98, stageCount: SERVICE_FRAMES.length });
+// Eight original photos over the field, then two brief sector-specific appearances.
+export const GALLERY_STAGES=Object.freeze([...Array.from({length:8},(_,i)=>({start:6.20+i*.05375,end:6.20+(i+1)*.05375})),{start:6.765,end:6.815},{start:6.925,end:6.975}]);
+export const GALLERY = Object.freeze({ start: GALLERY_STAGES[0].start, end: GALLERY_STAGES[GALLERY_STAGES.length-1].end, stageCount: SERVICE_FRAMES.length });
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(t:number)=>{const v=clamp(t);return v*v*(3-2*v)};
 export interface GalleryState {
@@ -39,15 +41,12 @@ export interface GalleryState {
 /** Pure scroll mapping, reversible and independent of frame rate/timers. */
 export function serviceGalleryAt(T:number, reducedMotion=false):GalleryState {
   const count=SERVICE_FRAMES.length;
-  if(!Number.isFinite(T)||T<GALLERY.start||T>=GALLERY.end)
-    return {active:false,index:-1,count,sceneDim:0,panelPosition:0,progress:0,enter:0,leave:0};
-  const t=clamp((T-GALLERY.start)/(GALLERY.end-GALLERY.start));
-  const p=Math.min(count-1e-6,t*count);
-  const index=Math.floor(p);
-  const within=p-index;
-  const enter=reducedMotion?1:smooth(within/.18);
-  const leave=reducedMotion?1:1-smooth((within-.80)/.20);
-  const envelope=reducedMotion?1:smooth(t/.045)*(1-smooth((t-.967)/.033));
+  const index=GALLERY_STAGES.findIndex(s=>T>=s.start&&T<s.end);
+  if(!Number.isFinite(T)||index<0)return {active:false,index:-1,count,sceneDim:0,panelPosition:0,progress:0,enter:0,leave:0};
+  const window=GALLERY_STAGES[index];const within=clamp((T-window.start)/(window.end-window.start));const t=(index+within)/count;
+  const enter=reducedMotion?1:smooth(within/.10);
+  const leave=reducedMotion?1:1-smooth((within-.90)/.10);
+  const envelope=enter*leave;
   return {active:true,index,count,sceneDim:envelope*.86,
     panelPosition:within,progress:t,enter,leave};
 }

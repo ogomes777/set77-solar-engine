@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GALLERY, SERVICE_FRAMES, serviceGalleryAt, serviceFrameOpacity } from '../src/experience/service-gallery.ts';
+import { GALLERY, GALLERY_STAGES, SERVICE_FRAMES, serviceGalleryAt, serviceFrameOpacity } from '../src/experience/service-gallery.ts';
 
 const read=(p:string)=>readFileSync(new URL(p,import.meta.url),'utf8');
 const film=read('../src/ui/film.ts');
@@ -20,9 +20,8 @@ test('exclusive card visibility: two photographs never share a scroll frame',()=
  assert.ok(SERVICE_FRAMES.every((_,i)=>serviceFrameOpacity(outside,i)===0));
 });
 test('each photo fades in, stays, and fades entirely out before the next appears',()=>{
- const unit=(GALLERY.end-GALLERY.start)/count;
  for(let i=0;i<count;i++){
-   const start=GALLERY.start+i*unit;
+   const {start,end:finish}=GALLERY_STAGES[i];const unit=finish-start;
    const begin=serviceGalleryAt(start+.001*unit),middle=serviceGalleryAt(start+.50*unit),end=serviceGalleryAt(start+.999*unit);
    assert.ok(serviceFrameOpacity(begin,i)<0.01,'should be hidden entering stage '+i);
    assert.ok(serviceFrameOpacity(middle,i)>.99,'should be fully visible midstage '+i);

@@ -12,7 +12,7 @@ import {
   ruralLineXs, cityOrder, inRect, type Rect, type ZoneId,
 } from '../experience/territory-plan.ts';
 import * as T from './textures.ts';
-import {createCoastalModel} from './coastal-models.ts';
+import {buildCoastalWorld,createOpenOcean} from './coastal-world.ts';
 import {AIRPORT,PORT} from '../experience/territory-plan.ts';
 
 export type Conductor = { id: string; kind: 'dc' | 'ac'; steps: FlowStepId[]; pts: THREE.Vector3[] };
@@ -692,24 +692,20 @@ export function buildTerritory(k: TerritoryKit): Territory {
     anchors.curral_pv = V(B.x - 8, B.ridge + 0.8, B.z - 4.5); anchors.curral_gado = V(B.x - 12, 2.2, B.z + 2); anchors.curral_agua = V(B.x + 18, 1.4, B.z - 3);
     anchors.curral_ventilacao = V(B.x - 5, B.eave - 1, B.z - B.w / 2 + 2); anchors.curral_inversor = V(ex + 0.6, 2.4, B.z - 0.5);
   }
-  // Continuation of the rural distribution corridor, with separate moving ground activity.
+  // Full-size independent world assets, not enlarged miniatures.
   const coastal=new THREE.Group();coastal.name='coastal_solar_territory';root.add(coastal);
-  const airport=createCoastalModel('aeroporto',false),port=createCoastalModel('porto',false);
-  airport.root.position.set(AIRPORT.x,.03,AIRPORT.z);airport.root.scale.setScalar(AIRPORT.scale);
-  port.root.position.set(PORT.x,.03,PORT.z);port.root.scale.setScalar(PORT.scale);
-  coastal.add(airport.root,port.root);zoneRoots.aeroporto=airport.root;zoneRoots.porto=port.root;
-  const coastalAnchor=(key:string,site:{x:number;z:number;scale:number},x:number,y:number,z:number,obj:THREE.Object3D)=>{anchors[key]=V(site.x+x*site.scale,y*site.scale,site.z+z*site.scale);part(key,obj);};
-  coastalAnchor('aeroporto_pv',AIRPORT,-2.28,1.04,-.8,airport.parts[1]);
-  coastalAnchor('aeroporto_operacao',AIRPORT,-1.9,.3,.56,airport.parts[3]);
-  coastalAnchor('aeroporto_bess',AIRPORT,2.5,.53,2.48,airport.parts[3]);
-  coastalAnchor('porto_pv',PORT,-2.42,1.08,-1.85,port.parts[1]);
-  coastalAnchor('porto_logistica',PORT,1,.7,-.1,port.parts[3]);
-  coastalAnchor('porto_navio',PORT,0,.9,2.36,port.parts[3]);
-  // Ocean begins beyond the quay. Low plane and a separate extended runway.
-  const sea=new THREE.Mesh(new THREE.PlaneGeometry(540,910).rotateX(-Math.PI/2),std({color:'#17617b',roughness:.25,metalness:.33}));sea.position.set(-1700,.012,590);coastal.add(sea);
-  const roadLink=new THREE.Mesh(new THREE.BoxGeometry(15,.035,140),asphaltMat);roadLink.position.set(AIRPORT.x,.03,-14);coastal.add(roadLink);
-  const dockLink=new THREE.Mesh(new THREE.BoxGeometry(15,.035,95),asphaltMat);dockLink.position.set(PORT.x,.03,48);coastal.add(dockLink);
-  const coastPts=[ruralPts[ruralPts.length-1].clone()];for(let x=coastPts[0].x-40;x>=-1770;x-=40)coastPts.push(V(x,k.terrainHeight(x,ROAD.poleZ),ROAD.poleZ));
+  const facilities=buildCoastalWorld(k.quality),ocean=createOpenOcean();
+  facilities.airport.position.set(AIRPORT.x,0,AIRPORT.z);facilities.port.position.set(PORT.x,0,PORT.z);
+  coastal.add(facilities.airport,facilities.port,ocean.sea);zoneRoots.aeroporto=facilities.airport;zoneRoots.porto=facilities.port;
+  const coastalAnchor=(key:string,site:{x:number;z:number},x:number,y:number,z:number,obj:THREE.Object3D)=>{anchors[key]=V(site.x+x,y,site.z+z);part(key,obj);};
+  coastalAnchor('aeroporto_pv',AIRPORT,53,13,-123,facilities.airportParts[1]);
+  coastalAnchor('aeroporto_operacao',AIRPORT,84,4,-37,facilities.airportParts[3]);
+  coastalAnchor('aeroporto_bess',AIRPORT,172,4,103,facilities.airportParts[4]);
+  coastalAnchor('porto_pv',PORT,-175,16,-112,facilities.portParts[1]);
+  coastalAnchor('porto_logistica',PORT,-30,14,-23,facilities.portParts[2]);
+  coastalAnchor('porto_navio',PORT,-112,18,182,facilities.portParts[3]);
+  const roadLink=new THREE.Mesh(new THREE.BoxGeometry(15,.12,115),asphaltMat);roadLink.position.set(AIRPORT.x+90,.07,-19);coastal.add(roadLink);
+  const coastPts=[ruralPts[ruralPts.length-1].clone()];for(let x=coastPts[0].x-40;x>=-3260;x-=40)coastPts.push(V(x,k.terrainHeight(x,ROAD.poleZ),ROAD.poleZ));
   const coastCenter=overhead(coastPts,10.45,1.2,k.poleGeo,k.poleMat,[-1.1,0,1.1],true);
   conductors.push({id:'ac_coastal',kind:'ac',steps:['consumo'],pts:coastCenter});
   for(const site of [AIRPORT,PORT]){
@@ -718,5 +714,5 @@ export function buildTerritory(k: TerritoryKit): Territory {
     conductors.push({id:site===AIRPORT?'ac_airport_drop':'ac_port_drop',kind:'ac',steps:['consumo'],pts});
     root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat));
   }
-  return { conductors, anchors, parts, life, zoneRoots, coastalTick(t:number,visible:boolean){coastal.visible=visible;if(visible){airport.tick(t);port.tick(t);}} };
+  return { conductors, anchors, parts, life, zoneRoots, coastalTick(t:number,visible:boolean){coastal.visible=visible;if(visible){facilities.tick(t);ocean.tick(t);}} };
 }

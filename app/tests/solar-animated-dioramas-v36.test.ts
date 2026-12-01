@@ -58,7 +58,7 @@ test('floating gallery swaps sides and heights, without creating a dark chapter'
  assert.match(css,/\.service-frame-photo \{/);
  assert.match(css,/object-fit: cover/);
  assert.equal(galleryBackgroundTime(6.60),6.60);
- assert.ok(serviceGalleryAt(6.80).active);
+ assert.ok(serviceGalleryAt(6.50).active);
  assert.match(film,/rig\.sample\(sceneT, stage\.aspect, pose\)/);
  assert.ok(!film.includes('solar-services-atlas.jpg'));
  assert.ok(!film.includes('media.style.backgroundImage'));

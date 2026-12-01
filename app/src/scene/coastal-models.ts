@@ -58,17 +58,17 @@ export function createCoastalModel(kind:CoastalKind,detail=true):CoastalModel{
   shed(structure,-2.42,-1.85,3.55,1.54,.93);shed(structure,2.25,-1.86,2.42,1.46,.86);
   for(let i=0;i<3;i++)battery(roof,-3.55+i*.72,.91);
   const colors=[0xb74c37,0x2d5d90,0xe2d1a8,0x6b8f8a];
-  for(let i=0;i<5;i++)for(let j=0;j<3;j++)for(let n=0;n<1+(i+j)%3;n++)container(activity,-1.2+i*.89,n*.32,-.68+j*.42,colors[(i+j+n)%4]);
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++)for(let n=0;n<1+(i+j)%3;n++)container(activity,-1.2+i*.89,n*.35,-.68+j*.42,colors[(i+j+n)%4]);
   for(const x of [-2.1,2.1]){
     const crane=g(structure,x,0,1.32);
     for(const dx of [-.47,.47])for(const dz of [-.24,.24])B(crane,.095,1.6,.095,dx,.80,dz,blue);
     B(crane,1.12,.15,.68,0,1.58,0,blue);B(crane,.14,.13,1.65,0,1.78,.39,steel);B(crane,.33,.27,.33,0,1.74,-.28,amber);
-    const hook=g(activity,x,0,1.9);B(hook,.035,.58,.035,0,1.18,0,steel);B(hook,.53,.24,.31,0,.79,0,0xb74c37);moving.push(t=>{hook.position.y=.20+.18*Math.sin(t*.8+x);});
+    const hook=g(activity,x,0,1.9);B(hook,.035,.58,.035,0,1.18,0,steel);B(hook,.53,.24,.31,0,.79,0,0xb74c37);moving.push(t=>{hook.position.y=.18+.07*Math.sin(t*.52+x);});
   }
   const ship=g(activity,0,.03,2.36);const hullShape=new THREE.Shape();hullShape.moveTo(-2.65,-.44);hullShape.lineTo(1.98,-.44);hullShape.quadraticCurveTo(2.73,-.25,2.87,0);hullShape.quadraticCurveTo(2.73,.25,1.98,.44);hullShape.lineTo(-2.65,.44);hullShape.closePath();
   const hull=new THREE.Mesh(new THREE.ExtrudeGeometry(hullShape,{depth:.35,bevelEnabled:true,bevelSize:.06,bevelThickness:.04,bevelSegments:1}),mat(0x142e48));hull.rotation.x=-Math.PI/2;ship.add(hull);
   B(ship,4.7,.11,.82,-.10,.32,0,0xb34f39);B(ship,.65,.64,.72,-2.06,.7,0,white);B(ship,.66,.14,.73,-2.06,.97,0,glass);
-  for(let i=0;i<7;i++)for(let j=0;j<2;j++)for(let n=0;n<2;n++)container(ship,-1.4+i*.54,.38+n*.24,-.23+j*.46,colors[(i+j+n)%4]);
+  for(let i=0;i<4;i++)for(let j=0;j<2;j++)for(let n=0;n<2;n++)container(ship,-1.15+i*.94,.43+n*.35,-.23+j*.46,colors[(i+j+n)%4]);
   moving.push(t=>{ship.position.y=.03+.012*Math.sin(t*.8);ship.rotation.x=.009*Math.sin(t*.65);});
   const tr=truck(activity,-3,.25);tr.rotation.y=Math.PI/2;moving.push(t=>{tr.position.x=-3.5+1.0*((t*.1)%1);});
  }
