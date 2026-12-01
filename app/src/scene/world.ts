@@ -24,7 +24,7 @@ export interface World {
   life: LifeUniforms;
   zoneRoots: Partial<Record<import('../experience/territory-plan.ts').ZoneId, THREE.Object3D>>;
   nightMaterials: Array<{ mat: THREE.MeshStandardMaterial; max: number }>;
-  coastalTick(t:number,visible:boolean):void;
+  coastalTick(t:number,visible:boolean,oceanVisible:boolean):void;
   coastalLight(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color,top:THREE.Color):void;
   nightGlows: Array<{ mat: THREE.MeshBasicMaterial; max: number }>;
   anchors: Record<string, THREE.Vector3>;
@@ -79,60 +79,46 @@ export function buildWorld(quality: 'high' | 'low'): World {
 
   // ───────────────────────── TERRENO CONTÍNUO ATÉ O HORIZONTE ─────────────────────────
   const grass = T.grassSurface();
-  const GS = 3400, seg = hi ? 200 : 120;
-  const groundGeo = new THREE.PlaneGeometry(GS, GS, seg, seg);
-  groundGeo.rotateX(-Math.PI / 2); groundGeo.translate(-300, 0, 0); // cobre do galpão ao campo (oeste)
-  {
-    const pos = groundGeo.attributes.position as THREE.BufferAttribute;
-    const col = new Float32Array(pos.count * 3);
-    const cA = new THREE.Color('#b3ad78'), cB = new THREE.Color('#cbb98a'), cC = new THREE.Color('#93a06a'), tmpC = new THREE.Color();
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i);
-      pos.setY(i, terrainHeight(x, z) - 0.02);
-      const n1 = Math.sin(x * 0.021 + Math.cos(z * 0.017) * 2.1) * 0.5 + 0.5;
-      const n2 = Math.sin(z * 0.009 - x * 0.006 + 1.7) * 0.5 + 0.5;
-      tmpC.copy(cA).lerp(cB, n1 * 0.55).lerp(cC, n2 * 0.5);
-      col.set([tmpC.r, tmpC.g, tmpC.b], i * 3);
-    }
-    groundGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    groundGeo.computeVertexNormals();
-  }
-  const ground = new THREE.Mesh(groundGeo, std({ map: repeatTex(grass.map, GS / 7, GS / 7), normalMap: repeatTex(grass.normal, GS / 7, GS / 7), normalScale: new THREE.Vector2(0.6, 0.6), vertexColors: true, roughness: 1, color: '#ffffff' }));
-  ground.name = 'ground';
-  root.add(shadow(ground, false, true));
-  // A single connected coastal land strip, parameterized by the actual shoreline.
-  // No rectangular hinterland tiles, hills in the sea, or submerged grass polygons.
-  // Dense samples near port, coarse samples only beyond the visible inland distance.
-  const coastXs:number[]=[];for(let x=-18000;x<-4200;x+=120)coastXs.push(x);
-  for(let x=-4200;x<-2000;x+=hi?8:12)coastXs.push(x);coastXs.push(-2000);
-  const coastRows=hi?120:80,coastVertices:number[]=[],coastUV:number[]=[],coastColors:number[]=[],coastIndices:number[]=[];
-  const inland=new THREE.Color('#a6a47d'),sand=new THREE.Color('#c7b99a'),landColor=new THREE.Color();
-  for(let i=0;i<coastXs.length;i++){
-    const x=coastXs[i],shore=coastalShoreZ(x);
-    for(let j=0;j<=coastRows;j++){
-      const t=j/coastRows,z=shore-(shore+1700)*(1-t)*(1-t),distance=shore-z;
-      // Preserve the old inland seam at x=-2000; flatten the coastal skyline.
-      const join=THREE.MathUtils.smoothstep(x,-2250,-2000);
-      const lowland=Math.max(0,1.7+1.1*Math.sin(x*.004+z*.006)+.7*Math.cos(z*.012));
-      const flat=lowland*(1-flatMask(x,z));
-      const height=THREE.MathUtils.lerp(flat,terrainHeight(x,z),join);
-      const y=j===coastRows?SEA_LEVEL:THREE.MathUtils.lerp(SEA_LEVEL,height,THREE.MathUtils.smoothstep(distance,0,22))-.02;
-      coastVertices.push(x,y,z);coastUV.push(x/7,z/7);
-      landColor.copy(sand).lerp(inland,THREE.MathUtils.smoothstep(distance,8,40));coastColors.push(landColor.r,landColor.g,landColor.b);
+  // One indexed terrain surface. Shared vertices across the former x=-2000
+  // seam eliminate mismatched edges, holes and overlapping distant grass.
+  const seg=hi?200:120;
+  const xs:number[]=[];for(let x=-18000;x<-4200;x+=180)xs.push(x);
+  for(let x=-4200;x<-2000;x+=hi?12:20)xs.push(x);
+  for(let i=0;i<=seg;i++)xs.push(-2000+3400*i/seg);
+  for(let x=1600;x<=10000;x+=200)xs.push(x);
+  const zs:number[]=[];for(let z=-10000;z<-1700;z+=200)zs.push(z);
+  const first=zs.length;for(let i=0;i<=seg;i++)zs.push(-1700+3400*i/seg);
+  const vertices:number[]=[],uvs:number[]=[],colors:number[]=[],indices:number[]=[];
+  const cA=new THREE.Color('#b3ad78'),cB=new THREE.Color('#cbb98a'),cC=new THREE.Color('#93a06a'),sand=new THREE.Color('#c7b99a'),c=new THREE.Color();
+  const rows=zs.length;
+  for(let i=0;i<xs.length;i++){
+    const x=xs[i],shore=coastalShoreZ(x);
+    for(let j=0;j<rows;j++){
+      const t=(j-first)/seg;
+      const z=j<first?zs[j]:-1700+(shore+1700)*t;
+      const d=shore-z;
+      // Coastal grade gradually becomes flat; the inland surface keeps its original relief.
+      const k=1-THREE.MathUtils.smoothstep(x,-2200,-1450);
+      const low=Math.max(0,1.1+.5*Math.sin(x*.004+z*.006)+.3*Math.cos(z*.012))*(1-flatMask(x,z));
+      const h=THREE.MathUtils.lerp(terrainHeight(x,z),low,k);
+      const beach=k*(1-THREE.MathUtils.smoothstep(d,0,26));
+      const y=THREE.MathUtils.lerp(h-.02,SEA_LEVEL,beach);
+      vertices.push(x,y,z);uvs.push(x/7,z/7);
+      const n1=Math.sin(x*.021+Math.cos(z*.017)*2.1)*.5+.5;
+      const n2=Math.sin(z*.009-x*.006+1.7)*.5+.5;
+      c.copy(cA).lerp(cB,n1*.55).lerp(cC,n2*.5).lerp(sand,beach*.78);colors.push(c.r,c.g,c.b);
     }
   }
-  for(let i=0;i<coastXs.length-1;i++)for(let j=0;j<coastRows;j++){
-    const a=i*(coastRows+1)+j,b=a+coastRows+1;coastIndices.push(a,a+1,b,b,a+1,b+1);
+  for(let i=0;i<xs.length-1;i++)for(let j=0;j<rows-1;j++){
+    const a=i*rows+j,b=a+rows;indices.push(a,a+1,b,b,a+1,b+1);
   }
-  const coastGeo=new THREE.BufferGeometry();
-  coastGeo.setAttribute('position',new THREE.Float32BufferAttribute(coastVertices,3));
-  coastGeo.setAttribute('uv',new THREE.Float32BufferAttribute(coastUV,2));
-  coastGeo.setAttribute('color',new THREE.Float32BufferAttribute(coastColors,3));
-  coastGeo.setIndex(coastIndices);coastGeo.computeVertexNormals();
-  const coastGround=new THREE.Mesh(coastGeo,std({map:repeatTex(grass.map,1,1),normalMap:repeatTex(grass.normal,1,1),normalScale:new THREE.Vector2(.3,.3),roughness:1,vertexColors:true,color:'#ffffff'}));coastGround.name='continuous_coastal_land';root.add(shadow(coastGround,false,true));
-  // Northward extension joins the same inland edge, not the ocean.
-  const hinterland=new THREE.Mesh(new THREE.PlaneGeometry(16000,8000).rotateX(-Math.PI/2),std({map:repeatTex(grass.map,16000/7,8000/7),color:'#a6a47d',roughness:1}));
-  hinterland.position.set(-10000,-.04,-5700);root.add(hinterland);
+  const groundGeo=new THREE.BufferGeometry();
+  groundGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  groundGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  groundGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  groundGeo.setIndex(indices);groundGeo.computeVertexNormals();
+  const ground=new THREE.Mesh(groundGeo,std({map:repeatTex(grass.map,1,1),normalMap:repeatTex(grass.normal,1,1),normalScale:new THREE.Vector2(.5,.5),vertexColors:true,roughness:1,color:'#ffffff'}));
+  ground.name='continuous_coastal_land';root.add(shadow(ground,false,true));
 
   // pavimentos (malhas próprias = bordas nítidas e microtextura de perto)
   const asphalt = T.asphaltSurface(), concrete = T.concreteSurface();

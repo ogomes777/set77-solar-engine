@@ -268,7 +268,7 @@ export function createStage(opts: StageOptions) {
     if(worldNeeded){
       const coastalVisible=camera.position.x<-950||controls.target.x<-1100;
       if(coastalVisible&&!reducedMotion)coastalElapsed+=dt;
-      world.coastalTick(reducedMotion?0:coastalElapsed,coastalVisible);
+      world.coastalTick(reducedMotion?0:coastalElapsed,coastalVisible,camera.position.x<-2050||controls.target.x<-2400);
       if(coastalVisible&&!reducedMotion)needsRender=true;
       sunCapture.setCamera(camera.position);
       if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }

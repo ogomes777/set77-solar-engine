@@ -162,7 +162,7 @@ export function createOpenOcean(){
    uniform vec3 uSun,uHorizon,uSunColor,uTop;
    uniform mat4 uInverseProjection,uCameraWorld,uViewProjection;
    ${COAST_GLSL}
-   vec2 wave(vec2 p,vec2 direction,float frequency,float amplitude,float speed){return direction*frequency*amplitude*cos(dot(p,direction)*frequency-uTime*speed);}
+   vec2 wave(vec2 p,vec2 direction,float frequency,float amplitude,float speed){float a=dot(p,direction)*frequency;float footprint=fwidth(a);float band=1.-smoothstep(.42,2.1,footprint);return direction*frequency*amplitude*cos(a-uTime*speed)*band;}
    vec3 skyAt(vec3 ray){
     float h=clamp((ray.y+.015)*3.25,0.,1.);
     vec3 c=mix(uHorizon,uTop,smoothstep(0.,1.,pow(h,.65)));
@@ -186,12 +186,14 @@ export function createOpenOcean(){
     // Beyond the camera far clip, only atmospheric ocean remains, at the farthest depth.
     gl_FragDepth=clamp(.5+.5*clip.z/clip.w,0.,.9999999);
     float detail=1.-smoothstep(250.,1600.,d);
+    float swellFade=1.-smoothstep(950.,2900.,d);
     vec2 grad=wave(p,vec2(.86,.51),.075,.70,.71)+wave(p,vec2(-.37,.929),.14,.42,1.04)+wave(p,vec2(.42,-.907),.27,.16,1.36);
     grad+=wave(p,vec2(.98,-.20),.49,.075,1.75)+detail*(wave(p,vec2(.62,.784),1.31,.04,2.6)+wave(p,vec2(-.82,.572),2.21,.023,3.21)+wave(p,vec2(.26,.965),4.15,.011,4.1));
+    grad*=swellFade;
     vec3 n=normalize(vec3(-grad.x,1.,-grad.y)),v=-ray;
     float fres=.025+.975*pow(1.-max(dot(n,v),0.),5.);
-    vec3 reflected=reflect(ray,n);vec3 sky=skyAt(vec3(reflected.x,max(.015,reflected.y),reflected.z));
-    float variation=.5+.5*sin(dot(p,vec2(.021,.016))+sin(dot(p,vec2(-.037,.041)))*1.7-uTime*.16);
+    vec3 reflected=reflect(ray,n);vec3 sky=skyAt(normalize(vec3(reflected.x,max(.015,reflected.y),reflected.z)));
+    float variation=.5+.5*sin(dot(p,vec2(.021,.016))+sin(dot(p,vec2(-.037,.041)))*1.7-uTime*.16)*swellFade;
     vec3 water=mix(vec3(.009,.045,.078),vec3(.018,.105,.146),variation);
     float glint=pow(max(dot(reflect(-normalize(uSun),n),v),0.),170.);
     float broad=pow(max(dot(reflect(-normalize(uSun),n),v),0.),24.);
@@ -201,6 +203,8 @@ export function createOpenOcean(){
     vec3 col=mix(water,sky,fres)+uSunColor*(glint*.85+broad*.08)+vec3(.28,.40,.43)*min(.18,crest)+vec3(.52,.64,.64)*max(0.,foam);
     // Exact same sky gradient at the horizon; no distant edge, even beyond camera far.
     col=mix(col,skyAt(ray),smoothstep(1200.,8500.,d));
+    // No wave contrast can survive the atmospheric horizon or pixel footprint.
+    col=mix(col,skyAt(ray),smoothstep(2600.,4500.,d));
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
    }`

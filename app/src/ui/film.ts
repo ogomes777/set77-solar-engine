@@ -86,6 +86,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     miniatureLoading=import('../scene/service-miniatures.ts').then(({createServiceMiniature})=>{
       miniature=createServiceMiniature(miniatureHost,opts.reducedMotion);
       miniatureIndex=-1;
+      miniature.prepare(SERVICE_FRAMES[0].id as MiniatureKind);
       // Bootstrap while scroll is stationary: no need to wait for another scroll event.
       const frame=serviceGalleryAt(director.frame.T,opts.reducedMotion);
       if(frame.active&&!inspecting&&!document.hidden){
@@ -113,7 +114,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     photo.alt=`Conceito ilustrativo de ${frame.title.toLowerCase()}`;
     photo.width=1600; photo.height=900;
     photo.decoding='async';
-    photo.loading=frame.id==='industria' || frame.id==='usina'?'eager':'lazy';
+    photo.loading='lazy';
     media.append(photo);
     const copy=document.createElement('div');copy.className='service-frame-copy';
     const eyebrow=document.createElement('span');eyebrow.textContent=frame.eyebrow;
@@ -123,7 +124,17 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     copy.append(eyebrow,title,description);card.append(media,copy,slot);serviceDeck.append(card);
     return card;
   });
+  // Decode before the gallery comes into view; do not create a WebGL renderer on the first visible frame.
+  let photoWarm=false,miniWarm=false,lastPrepared=-1;
+  const idle=(fn:()=>void)=>{if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(fn,{timeout:900});else setTimeout(fn,80);};
+  const warmPhotos=()=>{
+    if(photoWarm)return;photoWarm=true;
+    const photos=serviceCards.map(c=>c.querySelector<HTMLImageElement>('.service-frame-photo')!);
+    let i=0;const next=()=>{const photo=photos[i++];if(!photo)return;photo.loading='eager';void photo.decode().catch(()=>{}).finally(()=>idle(next));};idle(next);
+  };
   function paintServices(f:FilmFrame){
+    if(f.T>4.65)warmPhotos();
+    if(f.T>5.65&&!miniWarm){miniWarm=true;idle(ensureMiniature);}
     const s=serviceGalleryAt(f.T,opts.reducedMotion);
     const active=s.active&&!inspecting&&f.mode==='film';
     serviceCinema.dataset.active=String(active);
@@ -141,7 +152,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
         miniature?.show(SERVICE_FRAMES[s.index].id as MiniatureKind);
       }
       if(miniature){
-        if(miniatureIndex===s.index)miniature.show(SERVICE_FRAMES[s.index].id as MiniatureKind);
+        if(lastPrepared!==s.index){lastPrepared=s.index;const next=SERVICE_FRAMES[s.index+1];if(next)idle(()=>miniature?.prepare(next.id as MiniatureKind));}
         miniature.setBuild(Math.min(1,Math.max(0,(s.panelPosition-.05)/.48)));
         miniature.setVisible(!document.hidden);
       }
@@ -156,9 +167,10 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       card.style.opacity=opacity.toFixed(3);
       const inAmt=s.enter;
       const outAmt=s.leave;
-      const y=opts.reducedMotion?0:((1-inAmt)*11-(1-outAmt)*11);
+      const y=opts.reducedMotion?0:((1-inAmt)*3.2-(1-outAmt)*2.4);
       const drift=opts.reducedMotion?0:(i%2===0?1:-1)*1.4*Math.sin(Math.PI*s.panelPosition);
-      const scale=opts.reducedMotion?1:.955+.045*Math.min(inAmt,outAmt);
+      const scale=opts.reducedMotion?1:.985+.015*Math.min(inAmt,outAmt);
+      card.style.setProperty('--gallery-reveal',String(opts.reducedMotion?1:inAmt));
       card.style.transform=`translate3d(${drift.toFixed(2)}vw,${y.toFixed(2)}svh,0) scale(${scale.toFixed(4)})`;
       card.setAttribute('aria-hidden',String(opacity<.3));
       card.style.pointerEvents='none';

@@ -258,6 +258,7 @@ function clearModel(model:MiniModel|undefined){
 }
 export interface MiniatureController {
  show(kind:MiniatureKind):void;
+ prepare(kind:MiniatureKind):void;
  setBuild(progress:number):void;
  setVisible(value:boolean):void;
  dispose():void;
@@ -279,12 +280,14 @@ export function createServiceMiniature(host:HTMLElement,reducedMotion=false):Min
  const canvas=renderer.domElement;canvas.className='service-mini-canvas';
  canvas.setAttribute('aria-hidden','true');host.append(canvas);
  let model:MiniModel|undefined, kind:MiniatureKind|undefined, progress=1,visible=false,disposed=false;
+ const prepared=new Map<MiniatureKind,MiniModel>();let fitExtent=6.8;
+ const prepare=(next:MiniatureKind)=>{if(disposed||kind===next||prepared.has(next))return;prepared.set(next,createMiniatureModel(next));while(prepared.size>2){const oldest=prepared.keys().next().value;if(oldest===undefined)break;clearModel(prepared.get(oldest));prepared.delete(oldest);}};
  let raf=0, t0=performance.now(), pointerX=0,pointerY=0,velocityX=0,velocityY=0,targetX=0,targetY=0;
  let dragging:number|null=null,prevX=0,prevY=0,last=performance.now();
  const width=()=>Math.max(1,host.clientWidth),height=()=>Math.max(1,host.clientHeight);
  function resize(){
    const w=width(),h=height(),aspect=w/h;
-   const extent=matchMedia('(max-width: 680px)').matches?6.2:5.5;
+   const extent=fitExtent/Math.min(1,aspect);
    camera.left=-extent*aspect;camera.right=extent*aspect;
    camera.top=extent;camera.bottom=-extent;camera.updateProjectionMatrix();
    renderer.setSize(w,h,false);
@@ -338,10 +341,14 @@ export function createServiceMiniature(host:HTMLElement,reducedMotion=false):Min
  host.addEventListener('keyup',onLeave);
  resize();
  return {
+   prepare,
    show(next){
      if(disposed)return;if(kind===next)return;
      if(model){scene.remove(model.root);clearModel(model);}
-     kind=next;model=createMiniatureModel(next);scene.add(model.root);progress=0;targetX=0;targetY=0;pointerX=0;pointerY=0;t0=performance.now();wake();
+     kind=next;model=prepared.get(next)??createMiniatureModel(next);prepared.delete(next);
+     // Fit the complete model plus maximum assembly travel and cursor tilt inside the view.
+     const box=new THREE.Box3().setFromObject(model.root);box.max.y+=3.4;const sphere=box.getBoundingSphere(new THREE.Sphere());fitExtent=Math.max(5.7,sphere.radius*1.13);camera.lookAt(sphere.center);resize();
+     scene.add(model.root);progress=0;targetX=0;targetY=0;pointerX=0;pointerY=0;t0=performance.now();wake();
    },
    setBuild(value){progress=clamp01(value);wake();},
    setVisible(value){
@@ -352,7 +359,7 @@ export function createServiceMiniature(host:HTMLElement,reducedMotion=false):Min
      host.removeEventListener('pointerdown',onDown);host.removeEventListener('pointermove',pointerMove);
      host.removeEventListener('pointerup',onUp);host.removeEventListener('pointercancel',onUp);
      host.removeEventListener('pointerleave',onLeave);host.removeEventListener('keydown',onKey);
-     host.removeEventListener('keyup',onLeave);clearModel(model);renderer.dispose();canvas.remove();
+     host.removeEventListener('keyup',onLeave);clearModel(model);for(const cached of prepared.values())clearModel(cached);prepared.clear();renderer.dispose();canvas.remove();
    },
  };
 }
