@@ -1522,26 +1522,30 @@ html[data-hero-beacon-blocked='true'] .light-beacon[data-beacon='empresa']{displ
 /* No discovery UI during the hero or its industrial film, including reverse scroll. */
 html[data-hero-beacon-blocked='true'] .light-beacons{display:none!important;pointer-events:none;}
 
-/* Golden Earth: a reversible SVG epilogue, independent of WebGL. */
-.act-7 { padding-top: 0; }
-.golden-earth { position:relative; height:240svh; margin-inline:calc(-1 * var(--gutter)); }
-.golden-earth-stage { position:sticky; top:0; height:100svh; min-height:380px; overflow:hidden; display:grid; grid-template-columns:minmax(0, .78fr) minmax(0, 1.22fr); align-items:center; padding:calc(var(--nav-h) + 22px) var(--gutter) 48px; isolation:isolate; background:radial-gradient(ellipse at 68% 48%,#211608 0%,#0e0b07 42%,#080705 77%); }
-.golden-earth-art { grid-column:2; grid-row:1; width:min(100%, 80svh); justify-self:center; transform:scale(var(--earth-scale,.92)); }
-.golden-earth-svg { display:block; width:100%; height:auto; overflow:visible; }
-.golden-earth-copy { grid-column:1; grid-row:1; position:relative; z-index:1; max-width:670px; }
-.golden-earth-kicker { font-size:10px; font-weight:650; letter-spacing:.22em; color:#e0b85a; margin:0 0 24px; }
-.golden-earth-copy h2 { font-size:clamp(2.6rem,5.8vw,6.2rem); font-weight:400; line-height:.98; letter-spacing:-.055em; margin:0; max-width:12ch; color:#fff9ec; }
-.golden-earth-copy h2 em { display:block; color:#ffd166; }
-.golden-earth-note { font-size:13px; color:#9c907e; margin:26px 0 0; }
-.golden-earth-progress { position:absolute; bottom:25px; left:var(--gutter); right:var(--gutter); height:1px; background:#664b253b; }
-.golden-earth-progress span { display:block; width:100%; height:1px; background:#dba64a; transform:scaleX(var(--earth-progress,0)); transform-origin:left; }
+
+/* Final act: seamless connection from the world and decision station to black. */
+.act-7 { padding-top:calc(var(--nav-h) + 8vh); padding-bottom:clamp(18px,4vh,44px); }
+.act-7 .content-station { padding-top:0; margin-inline:auto; }
+.act-7 .station { margin-top:28px; gap:clamp(24px,5vw,66px); }
+.act-7 .application-stories { margin-top:clamp(36px,6vw,76px); }
+.act-7 .application-story { background:transparent; border:0; border-radius:0; }
+.act-7 .application-story-image { border-radius:clamp(8px,1vw,14px); }
+.act-7 .application-story-info { padding-inline:0; }
+.act-7 .footer { margin-top:clamp(32px,6vw,74px); }
+.golden-earth { position:relative; height:250svh; width:100%; --earth-bg:0; --earth-first:1; --earth-second:1; --earth-art:1; --earth-sweep:150%; --earth-scale:.94; }
+.golden-earth-stage { position:absolute; inset:0 0 auto; height:100svh; min-height:360px; overflow:hidden; display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); align-items:center; padding:calc(var(--nav-h) + 16px) var(--gutter) 5svh; isolation:isolate; background:transparent; }
+.golden-earth-stage::before { content:''; position:absolute; inset:0; z-index:-1; background:#000; opacity:var(--earth-bg); pointer-events:none; }
+.golden-earth[data-earth-pin='fixed'] .golden-earth-stage { position:fixed; inset:0 0 auto; z-index:20; }
+.golden-earth[data-earth-pin='end'] .golden-earth-stage { position:absolute; inset:auto 0 0; }
+.golden-earth-art { grid-column:2; grid-row:1; width:min(100%,84svh); justify-self:center; transform:scale(var(--earth-scale)); opacity:var(--earth-art); }
+.golden-earth-canvas { width:100%; aspect-ratio:1; height:auto; display:block; }
+.golden-earth-copy { grid-column:1; grid-row:1; position:relative; z-index:1; }
+.golden-earth-copy h2 { margin:0; font:900 clamp(2.5rem,5vw,5.5rem)/1.04 Inter,system-ui,sans-serif; letter-spacing:-.055em; color:#fff; text-wrap:balance; }
+.ge-first,.ge-second { display:block; position:relative; }
+.ge-first { opacity:var(--earth-first); transform:translate3d(0,calc((1 - var(--earth-first))*34px),0); clip-path:inset(0 0 calc((1 - var(--earth-first))*100%) 0); }
+.ge-second { color:#ffe327; opacity:var(--earth-second); transform:translate3d(0,calc((1 - var(--earth-second))*38px),0); clip-path:inset(-15% -8% calc((1 - var(--earth-second))*115% - 15%) -8%); text-shadow:0 0 20px #ffd71944; }
+.ge-glint { position:absolute; inset:0; color:#fffac7; text-shadow:0 0 7px #fff35d,0 0 20px #ffdf1b; pointer-events:none; -webkit-mask-image:linear-gradient(108deg,transparent 36%,#000 49%,transparent 64%); mask-image:linear-gradient(108deg,transparent 36%,#000 49%,transparent 64%); -webkit-mask-size:240% 100%; mask-size:240% 100%; -webkit-mask-position:var(--earth-sweep) 50%; mask-position:var(--earth-sweep) 50%; }
 html[data-golden-earth-active='true'] .light-beacons { display:none!important; }
 html[data-mode='inspect'] .golden-earth-stage { visibility:hidden; }
-.act-7 .content-station { padding-top:clamp(60px,12vh,140px); }
-@media(max-width:700px){.golden-earth{height:220svh}.golden-earth-stage{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:calc(var(--nav-h) + 10px) 24px 44px}.golden-earth-art{grid-column:1;grid-row:1;width:min(100%,52svh);align-self:center}.golden-earth-copy{grid-column:1;grid-row:2;text-align:center;justify-self:center}.golden-earth-copy h2{font-size:clamp(2.3rem,9vw,3.7rem);max-width:16ch}.golden-earth-kicker{font-size:9px;letter-spacing:.14em;margin-bottom:12px}.golden-earth-note{font-size:12px;margin-top:14px}}
-@media(prefers-reduced-motion:reduce){.golden-earth{height:100svh}.golden-earth-art{transform:none}}
-
-/* Explicit pin avoids ancestor overflow/sticky differences on mobile Safari. */
-.golden-earth-stage{position:absolute;inset:0 0 auto;}
-.golden-earth[data-earth-pin='fixed'] .golden-earth-stage{position:fixed;inset:0 0 auto;z-index:20;}
-.golden-earth[data-earth-pin='end'] .golden-earth-stage{position:absolute;inset:auto 0 0;}
+@media(max-width:860px){.act-7 .station{grid-template-columns:1fr;gap:40px}.golden-earth{height:230svh}.golden-earth-stage{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:calc(var(--nav-h) + 8px) 24px 8svh}.golden-earth-art{grid-column:1;grid-row:1;width:min(100%,57svh);align-self:center}.golden-earth-copy{grid-column:1;grid-row:2;text-align:center;justify-self:center}.golden-earth-copy h2{font-size:clamp(2rem,8vw,3.5rem);max-width:16ch}}
+@media(prefers-reduced-motion:reduce){.golden-earth{height:100svh}.golden-earth-art,.ge-first,.ge-second{transform:none;clip-path:none;opacity:1}.ge-glint{display:none}}

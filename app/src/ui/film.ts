@@ -350,7 +350,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function paintDom(f: FilmFrame) {
     paintServices(f);
     earthCovered=goldenEarth.paint(f.mode==='film');
-    html.dataset.goldenEarthActive=String(earthCovered);
+    html.dataset.goldenEarthActive=String(goldenEarth.visible);
     const ci=industrialCinemaAt(f.ts,opts.reducedMotion);
     const enabled=!inspecting&&f.mode==='film'&&!liteMode&&world.dataset.state==='live'&&!opts.reducedMotion;
     html.dataset.industrialCinema=String(enabled&&ci.active);
