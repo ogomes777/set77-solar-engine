@@ -6,6 +6,7 @@ import '@fontsource-variable/manrope/wght.css';
 import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/instrument-serif/latin-400-italic.css';
 import './styles/main.css';
+import './styles/navigation.css';
 import { createStore } from './core/store.ts';
 import { SET77_TENANT, validateTenant } from './tenant/set77.ts';
 import { initFilm } from './ui/film.ts';

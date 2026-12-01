@@ -17,12 +17,79 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
 const layout = computeRooftopLayout();
 
 // ───────────────────────── NAV + capítulos
+type NavItem={title:string;description:string;href:string;image?:string};
+const NAV_GROUPS:Record<string,{title:string;items:NavItem[]}>={
+  sectors:{title:'Segmentos',items:[
+    {title:'Indústria e comércio',description:'Grandes coberturas e geração distribuída',href:'#superficie',image:'act-1-1600.webp'},
+    {title:'Cidades',description:'Energia residencial e infraestrutura urbana',href:'#cidade',image:'act-5-1600.webp'},
+    {title:'Campo',description:'Soluções solares para o território rural',href:'#campo',image:'act-6-1600.webp'},
+    {title:'Seu projeto',description:'Explore o cenário ideal',href:'#configurar',image:'act-7-1600.webp'}]},
+  solutions:{title:'Soluções',items:[
+    {title:'Energia fotovoltaica',description:'Da superfície ao módulo',href:'#superficie',image:'act-1-1600.webp'},
+    {title:'Tecnologia solar',description:'Precisão em cada componente',href:'#celula',image:'act-2-1600.webp'},
+    {title:'Distribuição de energia',description:'Conexão da geração à rede',href:'#rede',image:'act-4-1600.webp'},
+    {title:'Energia no campo',description:'Geração em diferentes escalas',href:'#campo',image:'act-6-1600.webp'}]},
+  products:{title:'Produtos e serviços',items:[
+    {title:'Módulos solares',description:'Conheça a arquitetura fotovoltaica',href:'#celula',image:'act-2-1600.webp'},
+    {title:'Sistemas integrados',description:'Da luz ao uso',href:'#caminho',image:'act-3-1600.webp'},
+    {title:'Dimensionamento',description:'Configure um cenário solar',href:'#configurar',image:'act-7-1600.webp'},
+    {title:'Fale com a SET77',description:'Envie seu briefing',href:'#briefing'}]},
+  experience:{title:'Experiência',items:[
+    {title:'O início',description:'A energia tem uma arquitetura',href:'#lugar',image:'act-0-1600.webp'},
+    {title:'Da luz ao uso',description:'A jornada da energia',href:'#caminho',image:'act-3-1600.webp'},
+    {title:'A rede',description:'A energia segue seu caminho',href:'#rede',image:'act-4-1600.webp'},
+    {title:'Seu cenário',description:'Explore e decida',href:'#decidir',image:'act-7-1600.webp'}]}
+};
 export function initNav() {
-  const toggle = $('.nav-toggle'); const menu = $('#chapters');
-  const close = () => { menu.hidden = true; toggle.setAttribute('aria-expanded', 'false'); };
-  toggle.addEventListener('click', () => { const open = toggle.getAttribute('aria-expanded') === 'true'; toggle.setAttribute('aria-expanded', String(!open)); menu.hidden = open; if (!open) (menu.querySelector('a') as HTMLElement | null)?.focus(); });
-  menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) close(); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { close(); toggle.focus(); } });
+  const nav=$<HTMLElement>('[data-nav]'),toggle=$<HTMLButtonElement>('.nav-toggle'),menu=$('#chapters');
+  const panel=$<HTMLElement>('#solar-nav-panel'),content=$('[data-nav-content]'),searchbox=$('[data-nav-searchbox]'),search=$<HTMLButtonElement>('[data-nav-search]'),query=$<HTMLInputElement>('#solar-nav-query'),results=$('[data-nav-results]');
+  const groups=$$<HTMLButtonElement>('[data-nav-group]'),desktop=matchMedia('(min-width: 960px)');
+  let active='',closeTimer=0,scrollQueued=false;
+  const cancelClose=()=>{window.clearTimeout(closeTimer);closeTimer=0;};
+  const close=()=>{cancelClose();active='';nav.dataset.open='false';panel.inert=true;groups.forEach(b=>b.setAttribute('aria-expanded','false'));search.setAttribute('aria-expanded','false');};
+  const closeMobile=()=>{menu.hidden=true;toggle.setAttribute('aria-expanded','false');nav.dataset.mobileOpen='false';};
+  const scheduleClose=()=>{cancelClose();closeTimer=window.setTimeout(close,160);};
+  const link=(item:NavItem,card=false)=>{
+    const a=el('a',{href:item.href,className:card?'solar-nav-card':'solar-nav-result'});
+    if(card&&item.image)a.append(el('img',{src:import.meta.env.BASE_URL+'renders/'+item.image,alt:'',loading:'lazy',decoding:'async'}));
+    const body=el('span',{className:'solar-nav-card-body'},el('strong',{textContent:item.title}),el('small',{textContent:item.description}),el('span',{className:'solar-nav-arrow',textContent:'↗'}));a.append(body);return a;
+  };
+  const all=Object.values(NAV_GROUPS).flatMap(g=>g.items);
+  const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const renderSearch=()=>{const term=normalize(query.value.trim());const unique=all.filter((item,i)=>all.findIndex(x=>x.href===item.href)===i);
+    const matches=unique.filter(item=>normalize(item.title+' '+item.description).includes(term));
+    results.replaceChildren(...(matches.length?matches.map(x=>link(x)): [el('p',{textContent:'Nenhum capítulo encontrado.'})]));
+  };
+  function open(key:string,focus=false){
+    if(!desktop.matches)return;
+    cancelClose();if(active===key){if(key==='search'&&focus)query.focus();return;}
+    active=key;nav.dataset.open='true';panel.inert=false;
+    groups.forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.navGroup===key)));search.setAttribute('aria-expanded',String(key==='search'));
+    content.hidden=key==='search';searchbox.hidden=key!=='search';
+    if(key==='search'){renderSearch();if(focus)query.focus();return;}
+    const group=NAV_GROUPS[key];if(!group){close();return;}
+    content.replaceChildren(el('div',{className:'solar-nav-explore'},el('span',{className:'solar-nav-kicker',textContent:'SET77 SOLAR ENGINE'}),el('strong',{textContent:group.title}),el('a',{href:group.items[0].href,textContent:'Explorar ↗'})),...group.items.map(x=>link(x,true)));
+  }
+  const hover=matchMedia('(hover:hover) and (pointer:fine)');
+  groups.forEach(b=>{const key=b.dataset.navGroup!;b.addEventListener('pointerenter',()=>{if(hover.matches)open(key);});b.addEventListener('click',()=>{if(active===key&&!hover.matches)close();else open(key);});b.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();open(key);content.querySelector<HTMLElement>('a')?.focus();}});});
+  search.addEventListener('click',()=>{if(active==='search')close();else open('search',true);});
+  query.addEventListener('input',renderSearch);
+  nav.addEventListener('pointerenter',cancelClose);nav.addEventListener('pointerleave',()=>{if(hover.matches&&active!=='search'&&!nav.matches(':focus-within'))scheduleClose();});
+  nav.addEventListener('focusout',()=>{window.setTimeout(()=>{if(!nav.contains(document.activeElement))close();},0);});
+  const mobile=$('[data-nav-mobile]');
+  for(const group of Object.values(NAV_GROUPS)){
+    const detail=el('details',{className:'solar-mobile-group'},el('summary',{textContent:group.title}),el('div',{className:'solar-mobile-items'},...group.items.map(x=>link(x,true))));
+    mobile.append(detail);
+  }
+  toggle.addEventListener('click',()=>{const wasOpen=toggle.getAttribute('aria-expanded')==='true';close();menu.hidden=wasOpen;toggle.setAttribute('aria-expanded',String(!wasOpen));nav.dataset.mobileOpen=String(!wasOpen);if(!wasOpen)menu.querySelector<HTMLElement>('summary')?.focus();});
+  nav.addEventListener('click',e=>{if((e.target as Element).closest('a')){close();closeMobile();}});
+  menu.addEventListener('click',e=>{if((e.target as Element).closest('a'))closeMobile();});
+  document.addEventListener('pointerdown',e=>{const target=e.target as Node;if(!nav.contains(target)&&!menu.contains(target)){close();closeMobile();}});
+  addEventListener('keydown',e=>{if(e.key==='Escape'){if(!menu.hidden){closeMobile();toggle.focus();}else if(active){const trigger=active==='search'?search:groups.find(x=>x.dataset.navGroup===active);close();trigger?.focus();}}});
+  desktop.addEventListener('change',()=>{close();closeMobile();});
+  const syncScroll=()=>{scrollQueued=false;nav.dataset.scrolled=String(scrollY>24);if(document.documentElement.dataset.mode==='inspect'){close();closeMobile();}};
+  addEventListener('scroll',()=>{if(!scrollQueued){scrollQueued=true;requestAnimationFrame(syncScroll);}},{passive:true});syncScroll();
+  new MutationObserver(()=>{if(document.documentElement.dataset.mode==='inspect'){close();closeMobile();}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']});
 }
 
 const ZONE_FOR_MODE: Record<ModeId, ZoneId> = { residencial: 'casa', industrial: 'industrial', usina: 'usina', carport: 'carport' };
