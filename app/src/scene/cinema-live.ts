@@ -100,16 +100,18 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
           uniform vec3 tint;varying vec2 vUv;varying vec3 vN,vV;varying float vDepth;
           void main(){
             float facing=max(0.,dot(normalize(vN),normalize(vV)));
-            float wave=.5+.5*sin(vUv.x*43.-time*(4.5+energy*5.5)+phase*16.+lane*.6);
-            float surge=pow(wave,5.);
-            float pulse=.86+.14*wave;
+            // Moving energy packets travel toward the vanishing point even at fixed scroll.
+            float wave=.5+.5*sin(vUv.x*76.+time+lane*.85);
+            float surge=pow(wave,7.);
+            float stream=.5+.5*sin(vUv.x*27.+time*.52+lane*1.2);
+            float pulse=.58+.25*stream+.17*wave;
             float nearFade=smoothstep(.16,1.25,vDepth);
             // Stronger color and a clear emitter at the climax, not an expanded blur.
             float profile=mix(pow(facing,2.2)*.78,.94+.06*facing,core);
-            float opacity=clamp(alpha*profile*pulse*(1.+energy*(.18+.28*core)+surge*.13*core),0.,1.)
+            float opacity=clamp(alpha*profile*pulse*(1.+energy*(.12+.19*core)+surge*.42*core),0.,1.)
               *mix(nearFade,smoothstep(.075,.25,vDepth),core);
             vec3 col=mix(tint,vec3(1.,.91,.78),core*.11);
-            col*=1.+energy*.46+surge*.15;
+            col*=1.+energy*.42+surge*.30;
             gl_FragColor=vec4(col,opacity);
             #include <colorspace_fragment>
           }`});
@@ -159,7 +161,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
         for(int i=0;i<6;i++){
           float lane=float(i);
           float offset=(lane-2.5)*.034;
-          float pulse=.87+.23*sin(along*22.-time*3.6+lane*.82);
+          float pulse=.75+.32*sin(along*32.-time*8.2+lane*.82);
           float curve=across-sweep-offset-.007*sin(along*8.+lane*.8-time*.62);
           vec3 tint=lane<2.?vec3(1.,.27,.035):lane<4.?vec3(1.,.52,.10):vec3(.025,.43,1.);
           energy+=filament(curve,width*(lane==2.?1.5:1.),tint,pulse);
@@ -171,9 +173,13 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
         #include <colorspace_fragment>
       }`});
   const dataQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),dataMat);dataQuad.frustumCulled=false;dataScene.add(dataQuad);
-  let T=0;let state=industrialCinemaAt(T,reduced);
+  let T=0;let flowClock=0;let state=industrialCinemaAt(T,reduced);
   function setProgress(t:number){if(t===T)return false;T=t;state=industrialCinemaAt(t,reduced);return true;}
-  function tick(dt:number){elapsed+=dt;if(state.room>.04&&elapsed-lastDraw>.083){lastDraw=elapsed;paintDashboard();}for(const u of uniforms){u.time.value=elapsed;u.phase.value=state.progress;u.energy.value=cinemaClimax(cinemaOpticsAt(T).progress).energy;}}
+  function tick(dt:number){elapsed+=dt;const energy=cinemaClimax(cinemaOpticsAt(T).progress).energy;
+    // Integrate speed over time, avoiding phase jumps when the scroll reverses.
+    flowClock+=dt*(15+energy*22);
+    if(state.room>.04&&elapsed-lastDraw>.083){lastDraw=elapsed;paintDashboard();}
+    for(const u of uniforms){u.time.value=flowClock;u.phase.value=state.progress;u.energy.value=energy;}}
   // Blend adjacent real 3D renders in a single compositor. No stills or CSS scene substitutes.
   const targetA=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});
   const targetB=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});

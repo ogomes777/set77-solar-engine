@@ -32,3 +32,13 @@ test('glass lens enlarges the real headline glyphs and leaves white base text',(
  const ui=readFileSync(new URL('../src/ui/film.ts',import.meta.url),'utf8');
  assert.match(ui,/card.addEventListener\('touchmove',touch,\{passive:true\}\)/);
 });
+
+test('two cinematic headlines have rounded open font and independent white glint',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../src/styles/cinematic-v2.css',import.meta.url),'utf8');
+ assert.match(html,/family=MuseoModerno:wght@900/);assert.match(html,/Da energia à inteligência\.<span class="cinema-integrated-reflection"/);
+ assert.match(css,/font-family:'MuseoModerno'/);assert.match(css,/cinema-copy-white-glint 3.2s linear infinite/);
+ assert.match(css,/text-shadow:0 0 5px #fff,0 0 13px #fff9/);
+ const s=readFileSync(new URL('../src/scene/cinema-live.ts',import.meta.url),'utf8');
+ assert.match(s,/flowClock\+=dt\*\(15\+energy\*22\)/);assert.match(s,/u.time.value=flowClock/);assert.match(s,/vUv.x\*76.\+time/);
+});
