@@ -3,6 +3,7 @@ export function initProjectReel(reduced:boolean){
  const root=document.querySelector<HTMLElement>('[data-project-reel]');if(!root)return;
  const gallery=root.querySelector<HTMLElement>('[data-pr-gallery]')!;
  const caption=root.querySelector<HTMLElement>('[data-pr-caption]')!;
+ const more=root.querySelector<HTMLAnchorElement>('[data-pr-more]')!;
  const cards=[...gallery.querySelectorAll<HTMLButtonElement>('[data-pr-index]')];
  if(!cards.length)return;
  let open=-1,hover:number|null=null,raf=0,lastCaption=-2,visible=false;
@@ -33,6 +34,8 @@ export function initProjectReel(reduced:boolean){
    }
    const index=open>=0?open:Number.isFinite(focus)?clampIndex(Math.round(focus)):-1;
    if(index!==lastCaption){lastCaption=index;caption.textContent=index<0?'':cards[index].dataset.prTitle??'';}
+   more.hidden=open<0;
+   if(open>=0){more.href=cards[open].dataset.prLink??'#configurar';more.setAttribute('aria-label','Saiba mais: '+(cards[open].dataset.prTitle??''));}
  }
  function setOpen(index:number){open=index;queue();}
  function targetIndex(target:EventTarget|null){

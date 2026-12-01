@@ -20,3 +20,5 @@ test('gallery has five existing local assets, native drag and no wheel intercept
  assert.equal((html.match(/data-pr-index="/g)||[]).length,5);
  assert.match(html,/id="projects-title">Destaques/);assert.match(ui,/setPointerCapture/);assert.doesNotMatch(ui,/addEventListener\('wheel'/);assert.match(css,/touch-action:pan-y/);
 });
+
+test('selected project exposes a real detail link without cluttering the closed reel',()=>{const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');const ui=readFileSync(new URL('../src/ui/project-reel.ts',import.meta.url),'utf8');assert.equal((html.match(/data-pr-link="/g)||[]).length,5);assert.match(html,/data-pr-more[^>]*hidden>Saiba mais/);assert.match(ui,/more.hidden=open<0/);assert.match(ui,/more.href=cards\[open\].dataset.prLink/);});
