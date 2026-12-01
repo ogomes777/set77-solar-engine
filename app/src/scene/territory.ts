@@ -35,6 +35,7 @@ export interface Territory {
   /** objetos clicáveis no filme para entrar na exploração de cada lugar */
   zoneRoots: Partial<Record<ZoneId, THREE.Object3D>>;
   coastalTick(t:number,visible:boolean):void;
+  coastalLight(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color):void;
 }
 
 const LIME = new THREE.Color('#d7ec96');
@@ -714,5 +715,5 @@ export function buildTerritory(k: TerritoryKit): Territory {
     conductors.push({id:site===AIRPORT?'ac_airport_drop':'ac_port_drop',kind:'ac',steps:['consumo'],pts});
     root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat));
   }
-  return { conductors, anchors, parts, life, zoneRoots, coastalTick(t:number,visible:boolean){coastal.visible=visible;if(visible){facilities.tick(t);ocean.tick(t);}} };
+  return { conductors, anchors, parts, life, zoneRoots, coastalLight:ocean.light, coastalTick(t:number,visible:boolean){coastal.visible=visible;if(visible){facilities.tick(t);ocean.tick(t);}} };
 }

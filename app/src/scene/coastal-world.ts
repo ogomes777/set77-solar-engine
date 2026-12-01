@@ -69,6 +69,18 @@ export function buildCoastalWorld(quality:'high'|'low'){
  airframe(apron,36,-42,Math.PI/2);airframe(apron,84,-37,-Math.PI/2,.91);
  airframe(apron,142,-41,Math.PI/2,1.08);airframe(apron,183,-3,Math.PI,.87);
  const taxi=airframe(apron,-65,-230,0);moving.push(t=>{taxi.position.z=-240+70*Math.sin(t*.018);taxi.rotation.y=Math.cos(t*.018)>=0?0:Math.PI;});
+ // Independent landing and departing flight paths. The landing jet flares before contact and decelerates on the runway.
+ const landing=airframe(apron,-125,-580,0),departing=airframe(apron,-255,-175,Math.PI,1.02);
+ moving.push(t=>{
+   const u=((t+10)%58)/58;
+   const a=Math.min(1,u/.65),s=a*a*(3-2*a);
+   landing.position.set(-125,.22+Math.max(0,1-s)*96,-830+950*s);
+   landing.rotation.x=u<.65?-.032*Math.sin(a*Math.PI):0;
+   landing.visible=u<.77;
+   const v=((t+4)%52)/52;
+   departing.position.set(-255-75*v,42+180*v,-140-1250*v);
+   departing.rotation.x=-.095;departing.visible=v<.88;
+ });
  const shuttle=truck(apron,179,57);shuttle.rotation.y=Math.PI/2;moving.push(t=>{shuttle.position.x=179+14*Math.sin(t*.095);});
  // Port: proper quay, segregated yard cells and a working crane trolley/hoist.
  const yard=group(port),warehouse=group(port),cargo=group(port),vessels=group(port);
@@ -79,7 +91,7 @@ export function buildCoastalWorld(quality:'high'|'low'){
  const colors=[0x9f4a3b,0x385b79,0xd1b580,0x538074,0x8a8e91].map(c=>M(c,.17,.72));
  // Containers use real dimensions with horizontal/vertical separation. Ribbed normal map, no coincident face meshes.
  const rib=T.ribNormal(20,256);for(const m of colors){m.normalMap=rib;m.normalScale.set(.6,.6);}
- const container=(p:THREE.Object3D,x:number,y:number,z:number,c:number,len=12.06)=>{const o=B(p,len,2.59,2.43,x,y+1.295,z,colors[c%colors.length]);for(const xx of [-1,1])B(p,.075,2.34,2.22,x+xx*(len/2+.05),y+1.3,z,colors[c%colors.length]);return o;};
+ const container=(p:THREE.Object3D,x:number,y:number,z:number,c:number,len=12.06)=>{const o=B(p,len,2.59,2.43,x,y+1.295,z,colors[c%colors.length]);return o;};
  for(let row=0;row<10;row++)for(let col=0;col<12;col++)for(let h=0;h<1+(row*3+col)%4;h++){
    const x=-220+col*14.1,z=-54+row*6.1;container(cargo,x,.65+h*2.68,z,row+col+h);
  }
@@ -93,49 +105,71 @@ export function buildCoastalWorld(quality:'high'|'low'){
    const trolley=group(crane,0,39.9,20);B(trolley,3.5,2.2,3.8,0,0,0,yellow);
    const cable=B(trolley,.12,1,.12,0,-8,0,steel),load=group(trolley,0,-16,0);container(load,0,-2.6,0,i+1);B(load,12.2,.22,2.5,0,.18,0,yellow);
    // A slow continuous cycle; cable length follows the load, no teleport or stack intersection.
-   moving.push(t=>{const phase=(1-Math.cos(t*.12+i*1.8))*.5;const down=9+phase*20;trolley.position.z=7+41*(1-Math.cos(t*.085+i))*.5;load.position.y=-down;cable.position.y=-down*.5;cable.scale.y=down;});
+   moving.push(t=>{const phase=(1-Math.cos(t*.12+i*1.8))*.5;const down=8+phase*13;trolley.position.z=7+41*(1-Math.cos(t*.085+i))*.5;load.position.y=-down;cable.position.y=-down*.5;cable.scale.y=down;});
  }
  const ship=(p:THREE.Object3D,x:number,z:number,L:number,W:number)=>{
    const g=group(p,x,0,z);
    // Longitudinal hull loft with a fine tapered bow and rounded bilges.
-   const rings=[[-.5,.02],[-.47,.55],[-.40,.92],[-.27,1],[.26,1],[.40,.83],[.47,.47],[.5,.015]];
+   const rings=[[-.5,.035],[-.47,.55],[-.40,.92],[-.27,1],[.26,1],[.40,.83],[.47,.47],[.5,.025]];
    const vert:number[]=[],idx:number[]=[],N=hi?16:12;
-   for(const [u,w] of rings)for(let i=0;i<N;i++){const th=i/(N-1)*Math.PI;vert.push(u*L,2.1-6.8*Math.sin(th),Math.cos(th)*W*.5*w);}
+   // One closed hull + deck topology, with disjoint triangle groups (no duplicate surface).
+   for(const [u,w] of rings)for(let i=0;i<N;i++){const th=i/(N-1)*Math.PI;vert.push(u*L,4.8-10.2*Math.sin(th),Math.cos(th)*W*.5*w);}
    for(let j=0;j<rings.length-1;j++)for(let i=0;i<N-1;i++){const a=j*N+i,b=a+N;idx.push(a,b,a+1,b,b+1,a+1);}
-   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vert,3));geo.setIndex(idx);geo.computeVertexNormals();const hull=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x213745,metalness:.3,roughness:.48,side:THREE.DoubleSide}));g.add(hull);
-   const outline=new THREE.Shape();outline.moveTo(-L*.5,0);for(const [u,w] of rings)outline.lineTo(u*L,W*.5*w);for(const [u,w] of [...rings].reverse())outline.lineTo(u*L,-W*.5*w);outline.closePath();const deck=new THREE.Mesh(new THREE.ExtrudeGeometry(outline,{depth:2.8,bevelEnabled:false}),red);deck.rotation.x=-Math.PI/2;deck.position.y=2.0;g.add(deck);
-   B(g,24,17,W*.78,-L*.35,13.3,0,white);for(let i=0;i<4;i++)B(g,23,.65,W*.79,-L*.35,8+i*3.8,0,steel);B(g,24,2.4,W*.8,-L*.35,21,0,glass);B(g,3,9,3,-L*.35,27,0,steel);
+   for(const j of [0,rings.length-1])for(let i=1;i<N-1;i++)idx.push(j*N,j*N+i,j*N+i+1);
+   const hullCount=idx.length;
+   for(let j=0;j<rings.length-1;j++){const a=j*N,b=(j+1)*N;idx.push(a,a+N-1,b,b,a+N-1,b+N-1);}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vert,3));geo.setIndex(idx);geo.addGroup(0,hullCount,0);geo.addGroup(hullCount,idx.length-hullCount,1);geo.computeVertexNormals();
+   const hullMat=new THREE.MeshStandardMaterial({color:0x213745,metalness:.3,roughness:.48,side:THREE.DoubleSide});const deckMat=red.clone();deckMat.side=THREE.DoubleSide;
+   const hull=new THREE.Mesh(geo,[hullMat,deckMat]);g.add(hull);
+   // Bridge tiers separated in height; no coplanar facade or deck overlays.
+   B(g,24,16,W*.78,-L*.35,12.9,0,white);
+   B(g,23.3,2.2,W*.76,-L*.35,22.15,0,glass);
+   B(g,24.4,.38,W*.81,-L*.35,23.46,0,steel);
+   for(let i=0;i<4;i++)B(g,23.4,.34,W*.81,-L*.35,7.2+i*3.5,0,steel);
+   B(g,3,9,3,-L*.35,28,0,steel);B(g,7,5.5,5,-L*.43,8,0,white);
+   for(const side of [-1,1])for(let i=0;i<8;i++)B(g,.20,.42,.045,-L*.35-10+i*2.6,21.9,side*(W*.38+.06),steel);
    const cols=Math.floor(L*.62/12.8),rows=Math.floor((W-3)/2.8);for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)for(let h=0;h<2+(i+j)%2;h++)container(g,-L*.17+i*12.8,4.9+h*2.68,-(rows-1)*1.4+j*2.8,i+j+h);
    return g;
  };
  const s1=ship(vessels,-112,182,228,32),s2=ship(vessels,171,183,198,29),s3=ship(vessels,-300,415,245,36);
- moving.push(t=>{s1.position.y=.20+.17*Math.sin(t*.55);s2.position.y=.16+.14*Math.sin(t*.48+1);s3.position.z=415+18*Math.sin(t*.015);s3.position.y=.18+.2*Math.sin(t*.49);});
+ // Ship in open water: continuous forward travel with wake in the opposite direction.
+ const wakeTime={value:0};const wakeMat=new THREE.ShaderMaterial({uniforms:{uTime:wakeTime},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 vUv;uniform float uTime;void main(){float d=vUv.x;float y=abs(vUv.y-.5);float edge=.035+.40*d;float arms=exp(-pow((y-edge)/(.012+.025*d),2.));float foam=exp(-y*y/(.004+.018*d));float ripple=.48+.52*sin(d*95.-uTime*2.+sin(vUv.y*89.)*1.7);float fade=smoothstep(0.,.035,d)*(1.-smoothstep(.55,1.,d));float alpha=(arms*.64+foam*.26)*ripple*fade;gl_FragColor=vec4(.80,.94,1.,alpha);}`});
+ const wake=new THREE.Mesh(new THREE.PlaneGeometry(420,180).rotateX(-Math.PI/2).rotateY(Math.PI),wakeMat);wake.renderOrder=5;const wakeRoot=group(vessels);wake.position.x=-245/2-210;wakeRoot.add(wake);wakeRoot.rotation.y=-.39;
+ moving.push(t=>{
+   s1.position.y=.13+.10*Math.sin(t*.55);s2.position.y=.11+.09*Math.sin(t*.48+1);
+   const travel=Math.min(t,420)*4.6;s3.position.set(-300+travel*.925,.14+.13*Math.sin(t*.49),415+travel*.38);s3.rotation.y=-.39;s3.rotation.z=.0025*Math.sin(t*.7);
+   wakeRoot.position.set(s3.position.x,-.16,s3.position.z);wakeTime.value=t;
+ });
  // Instanced batches for hundreds of static boxes; animated children retain local transforms.
  function batch(p:THREE.Object3D){const by=new Map<THREE.Material,THREE.Mesh[]>();for(const c of [...p.children])if(c instanceof THREE.Mesh&&c.geometry===unit&&!Array.isArray(c.material)){const a=by.get(c.material)||[];a.push(c);by.set(c.material,a);}for(const [mat,list] of by)if(list.length>3){const im=new THREE.InstancedMesh(unit,mat,list.length);list.forEach((c,i)=>{c.updateMatrix();im.setMatrixAt(i,c.matrix);p.remove(c);});im.receiveShadow=true;p.add(im);}for(const c of [...p.children])if(c instanceof THREE.Group)batch(c);}
  batch(airport);batch(port);
  return {airport,port,airportParts:[ar,hangars,terminal,apron,bess],portParts:[yard,warehouse,cargo,vessels],tick(t:number){for(const fn of moving)fn(t);}};
 }
 export function createOpenOcean(){
- const time={value:0};const material=new THREE.ShaderMaterial({uniforms:{uTime:time},vertexShader:`
+ const time={value:0},sunDir={value:new THREE.Vector3(-.66,.28,.70)},horizon={value:new THREE.Color('#aec9d6')},sunColor={value:new THREE.Color('#fff4d7')};
+ const material=new THREE.ShaderMaterial({uniforms:{uTime:time,uSun:sunDir,uHorizon:horizon,uSunColor:sunColor},vertexShader:`
  varying vec3 vWorld;
  void main(){vWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);}
  `,fragmentShader:`
- varying vec3 vWorld;uniform float uTime;
+ varying vec3 vWorld;uniform float uTime;uniform vec3 uSun,uHorizon,uSunColor;
+ vec2 wave(vec2 p,vec2 direction,float frequency,float amplitude,float speed){return direction*frequency*amplitude*cos(dot(p,direction)*frequency-uTime*speed);}
  void main(){
  vec2 p=vWorld.xz;vec3 v=normalize(cameraPosition-vWorld);float d=length(cameraPosition-vWorld);
- float a=dot(p,vec2(.115,.071))-uTime*.76,b=dot(p,vec2(-.21,.12))-uTime*1.13,c=dot(p,vec2(.36,.29))+uTime*1.31;
- float micro=1.-smoothstep(100.,950.,d);
- vec2 grad=vec2(.115,.071)*.48*cos(a)+vec2(-.21,.12)*.19*cos(b)+vec2(.36,.29)*.07*cos(c);
- grad+=micro*.075*vec2(cos(dot(p,vec2(1.4,.62))-uTime*2.),sin(dot(p,vec2(-.73,1.6))+uTime*2.2));
+ float detail=1.-smoothstep(250.,1500.,d);
+ vec2 grad=wave(p,vec2(.86,.51),.075,.70,.71)+wave(p,vec2(-.37,.929),.14,.42,1.04)+wave(p,vec2(.42,-.907),.27,.16,1.36);
+ grad+=wave(p,vec2(.98,-.20),.49,.075,1.75)+detail*(wave(p,vec2(.62,.784),1.31,.04,2.6)+wave(p,vec2(-.82,.572),2.21,.023,3.21)+wave(p,vec2(.26,.965),4.15,.011,4.1));
  vec3 n=normalize(vec3(-grad.x,1.,-grad.y));float fres=.025+.975*pow(1.-max(dot(n,v),0.),5.);
- vec3 sky=mix(vec3(.30,.53,.67),vec3(.62,.74,.79),pow(1.-max(v.y,0.),3.));
- vec3 water=mix(vec3(.017,.105,.16),vec3(.038,.235,.30),.5+.5*sin(a+b*.25));
- vec3 sun=normalize(vec3(-.66,.28,.70));float glint=pow(max(dot(reflect(-sun,n),v),0.),130.);float broad=pow(max(dot(reflect(-sun,n),v),0.),19.);
- vec3 col=mix(water,sky,fres)+vec3(1.,.78,.48)*(glint*.9+broad*.085);
- col=mix(col,vec3(.60,.72,.78),smoothstep(700.,3600.,d)*.86);
+ vec3 sky=mix(uHorizon*.77,uHorizon,1.-max(v.y,0.));float variation=.5+.5*sin(dot(p,vec2(.021,.016))+sin(dot(p,vec2(-.037,.041)))*1.7-uTime*.16);
+ vec3 water=mix(vec3(.009,.045,.078),vec3(.018,.105,.146),variation);
+ float glint=pow(max(dot(reflect(-normalize(uSun),n),v),0.),170.);float broad=pow(max(dot(reflect(-normalize(uSun),n),v),0.),24.);
+ float crest=pow(max(0.,dot(grad,vec2(.8,.6))-.095)*3.8,2.)*detail;
+ vec3 col=mix(water,sky,fres)+uSunColor*(glint*1.1+broad*.10)+vec3(.28,.40,.43)*min(.18,crest);
+ col=mix(col,uHorizon,smoothstep(950.,3300.,d));
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,side:THREE.DoubleSide});
- const sea=new THREE.Mesh(new THREE.PlaneGeometry(12000,10500).rotateX(-Math.PI/2),material);sea.position.set(-7800,0,5390);sea.name='open_ocean_horizon';return {sea,tick(t:number){time.value=t;}};
+ const sea=new THREE.Mesh(new THREE.PlaneGeometry(22000,16000).rotateX(-Math.PI/2),material);sea.position.set(-12800,-.45,8146);sea.name='open_ocean_horizon';return {sea,tick(t:number){time.value=t;},light(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color){sunDir.value.copy(dir);horizon.value.copy(sky);sunColor.value.copy(sun);}};
 }

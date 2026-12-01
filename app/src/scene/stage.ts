@@ -157,6 +157,7 @@ export function createStage(opts: StageOptions) {
     hour = h;
     const L = lightAt(h);
     sunDirection(h, dir);
+    world.coastalLight(dir,L.horizon,L.sun);
     flow.setProduction(dir.y > 0.01);
     sunCapture.setSun(dir,L.sunI);
     su.sunPosition.value.copy(dir);
@@ -202,7 +203,7 @@ export function createStage(opts: StageOptions) {
   let zone: ZoneId = 'industrial';
   let glowBase = 1, cityBurst = 0; let heroPose: ReturnType<typeof explodeAt> | null = null;
   // A mesma placa macro é usada no hero e depois na desmontagem, sem instância duplicada.
-  let heroPreviewLift = 0; const t0 = performance.now();
+  let heroPreviewLift = 0; const t0 = performance.now();let coastalElapsed=0;
   const heroPointerTarget = new THREE.Vector2();
   const heroPointerValue = new THREE.Vector2();
   const heroPointerVelocity = new THREE.Vector2();
@@ -243,7 +244,7 @@ export function createStage(opts: StageOptions) {
   /** near plane dinâmico: macro a centímetros sem z-fighting no plano geral */
   function fitNear() {
     const d = camera.position.distanceTo(controls.target);
-    const n = camera.position.x<-1150 ? THREE.MathUtils.clamp(d*.012,.55,3.2) : THREE.MathUtils.clamp(d * 0.02, 0.015, 0.3);
+    const n = mode==='film'&&camera.position.x<-1150 ? THREE.MathUtils.clamp(d*.035,1.8,12) : THREE.MathUtils.clamp(d * 0.02, 0.015, 0.3);
     if (Math.abs(n - camera.near) > 0.002) { camera.near = n; camera.updateProjectionMatrix(); }
   }
   function frame() {
@@ -266,7 +267,8 @@ export function createStage(opts: StageOptions) {
     const worldNeeded=mode!=='film'||liveCinema.worldNeeded;
     if(worldNeeded){
       const coastalVisible=camera.position.x<-950||controls.target.x<-1100;
-      world.coastalTick(reducedMotion?0:(now-t0)/1000,coastalVisible);
+      if(coastalVisible&&!reducedMotion)coastalElapsed+=dt;
+      world.coastalTick(reducedMotion?0:coastalElapsed,coastalVisible);
       if(coastalVisible&&!reducedMotion)needsRender=true;
       sunCapture.setCamera(camera.position);
       if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }

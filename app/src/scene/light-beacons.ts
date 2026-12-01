@@ -28,9 +28,9 @@ export const LIGHT_BEACONS: readonly LightBeacon[] = [
   { id: 'recarga_posto', zone: 'posto', anchor: 'posto_recarga', label: 'Recarga no posto', focus: 'posto_recarga', lift: 4, from: 4.98, to: 8 },
   { id: 'usina', zone: 'usina', anchor: 'usina_mesas', label: 'Usina solar em solo', lift: 11, from: 5.95, to: 8 },
   { id: 'baterias', zone: 'usina', anchor: 'usina_bateria', label: 'Sistema de baterias', focus: 'usina_bateria', lift: 5, from: 6.04, to: 8 },
-  { id: 'curral', zone: 'curral', anchor: 'curral_pv', label: 'Curral solar', lift: 7, from: 6.0, to: 8 },
-  {id:'aeroporto',zone:'aeroporto',anchor:'aeroporto_pv',label:'Aeroporto solar',lift:10,from:6.72,to:8},
-  {id:'porto',zone:'porto',anchor:'porto_logistica',label:'Porto solar',lift:12,from:6.88,to:8},
+  { id: 'curral', zone: 'curral', anchor: 'curral_pv', label: 'Curral solar', lift: 10, from: 6.0, to: 8 },
+  {id:'aeroporto',zone:'aeroporto',anchor:'aeroporto_pv',label:'Aeroporto solar',lift:18,from:6.66,to:8},
+  {id:'porto',zone:'porto',anchor:'porto_logistica',label:'Porto solar',lift:24,from:6.84,to:8},
 ];
 
 /** Reveal is monotonic within the visit, even when the scroll reverses. */
@@ -41,6 +41,8 @@ export interface BeaconScreenPoint { id: string; x: number; y: number; distance:
 export interface BeaconPlacement extends BeaconScreenPoint { opacity: number }
 /** Distâncias em metros do mundo 3D; equipamentos pequenos desaparecem antes dos grandes complexos. */
 export function beaconRange(id: string): readonly [number,number] {
+  if(id==='aeroporto'||id==='porto')return [650,1150];
+  if(id==='curral')return [320,620];
   if (id==='empresa') return [145,260];
   if (id==='recarga'||id==='recarga_posto'||id==='baterias') return [165,300];
   if (id==='futebol'||id==='usina') return [325,490];

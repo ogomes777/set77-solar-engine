@@ -25,6 +25,7 @@ export interface World {
   zoneRoots: Partial<Record<import('../experience/territory-plan.ts').ZoneId, THREE.Object3D>>;
   nightMaterials: Array<{ mat: THREE.MeshStandardMaterial; max: number }>;
   coastalTick(t:number,visible:boolean):void;
+  coastalLight(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color):void;
   nightGlows: Array<{ mat: THREE.MeshBasicMaterial; max: number }>;
   anchors: Record<string, THREE.Vector3>;
   bounds: THREE.Box3;
@@ -102,6 +103,10 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const coastGeo=new THREE.PlaneGeometry(1800,3400,hi?110:66,hi?200:120).rotateX(-Math.PI/2).translate(-2900,0,0);
   const coastPos=coastGeo.attributes.position;for(let i=0;i<coastPos.count;i++)coastPos.setY(i,terrainHeight(coastPos.getX(i),coastPos.getZ(i))-.04);coastGeo.computeVertexNormals();
   const coastGround=new THREE.Mesh(coastGeo,std({map:repeatTex(grass.map,1800/7,3400/7),normalMap:repeatTex(grass.normal,1800/7,3400/7),roughness:1,color:'#b0aa83'}));root.add(shadow(coastGround,false,true));
+  // Land continues inland and along the shore beyond the camera's far plane.
+  const coastalHinterland=(w:number,d:number,x:number,z:number)=>{const g=new THREE.PlaneGeometry(w,d,64,48).rotateX(-Math.PI/2).translate(x,0,z);const a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,terrainHeight(a.getX(i),a.getZ(i))-.04);g.computeVertexNormals();const m=new THREE.Mesh(g,std({map:repeatTex(grass.map,w/7,d/7),color:'#b0aa83',roughness:1}));root.add(m);};
+  coastalHinterland(6800,3400,-7200,0);
+  coastalHinterland(8600,5200,-6300,-4300);
 
   // pavimentos (malhas próprias = bordas nítidas e microtextura de perto)
   const asphalt = T.asphaltSurface(), concrete = T.concreteSurface();
@@ -581,7 +586,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const bounds = new THREE.Box3(new THREE.Vector3(-SITE.w / 2, -SITE.depth, -SITE.d / 2), new THREE.Vector3(SITE.w / 2, 14, SITE.d / 2));
 
   return {
-    root, layout, modules, rails, coastalTick:territory.coastalTick, parts: { ...parts, ...territory.parts }, life: territory.life, zoneRoots: { ...territory.zoneRoots, industrial: bldg }, nightMaterials, nightGlows, anchors: { ...anchors, ...territory.anchors }, bounds, macro, conductors, polePts,
+    root, layout, modules, rails, coastalTick:territory.coastalTick, coastalLight:territory.coastalLight, parts: { ...parts, ...territory.parts }, life: territory.life, zoneRoots: { ...territory.zoneRoots, industrial: bldg }, nightMaterials, nightGlows, anchors: { ...anchors, ...territory.anchors }, bounds, macro, conductors, polePts,
     setModulesShown(n: number) {
       modules.count = Math.max(0, Math.min(layout.modules.length, Math.round(n)));
       macro.group.visible = modules.count > macroIdx;
