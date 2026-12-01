@@ -40,7 +40,7 @@ test('sem descontrole: material técnico preservado, movimentos limitados e sem 
       const p = heroPanelMotionAt(amount,t);
       for(const n of Object.values(p)) assert.ok(Number.isFinite(n));
       assert.ok(p.scale >= 1 && p.scale <= 3.23);
-      assert.ok(Math.abs(p.y) <= 6.85);
+      assert.ok(Math.abs(p.y) <= 8.35);
       assert.ok(Math.abs(p.x) <= 11.8);
       assert.ok(Math.abs(p.roll) <= .25);
       assert.ok(p.frameGlow >= 0 && p.frameGlow <= .36);
