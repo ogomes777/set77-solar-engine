@@ -74,6 +74,17 @@ export function createEarthCityHandoff(world:Pick<World,'conductors'>,quality:'h
   fragmentShader:`varying vec2 vUv;uniform float uK,uCharge,uClock;uniform vec3 uGold;void main(){vec2 p=(vUv-.5)*2.;float r=length(p),ang=atan(p.y,p.x);float beat=.90+.10*sin(uClock*(3.+uCharge*5.));float a=exp(-r*r*12.)*.22+exp(-r*r*110.)*.97+uCharge*exp(-r*r*36.)*.48*beat;gl_FragColor=vec4(mix(uGold,vec3(1.,.96,.72),exp(-r*r*25.)),clamp(a*uK*(1.-smoothstep(.7,1.,r)),0.,1.));}`,
   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
  const glow=new THREE.Mesh(new THREE.PlaneGeometry(12,12),glowMat);glow.position.copy(pole);glow.rotation.y=Math.PI*.5;root.add(glow);
+ const plasmaMat=new THREE.ShaderMaterial({uniforms:{uK:{value:0},uClock:{value:0},uGold:{value:color}},
+  vertexShader:`varying vec3 vP;varying vec3 vN,vV;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vV=-p.xyz;gl_Position=projectionMatrix*p;}`,
+  fragmentShader:`varying vec3 vP,vN,vV;uniform float uK,uClock;uniform vec3 uGold;
+   void main(){vec3 p=normalize(vP);float rim=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.);
+    float noise=sin(p.x*16.+p.y*12.+sin(p.z*10.+uClock*2.4)*2.)*sin(p.z*14.-p.y*9.-uClock*3.);
+    float fold=pow(max(0.,1.-abs(noise)*2.6),4.);
+    float alpha=uK*(rim*.34+fold*.20+pow(max(0.,noise),5.)*.15);
+    gl_FragColor=vec4(mix(uGold,vec3(1.,.95,.69),fold*.55),alpha);
+    #include <colorspace_fragment>
+   }`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+ const plasma=new THREE.Mesh(new THREE.SphereGeometry(1,quality==='high'?40:24,24),plasmaMat);plasma.position.copy(pole);root.add(plasma);
  const light=new THREE.PointLight(EARTH_GOLD.gold,0,34,2);light.position.copy(pole);root.add(light);
  let progress=0,clock=0;
  const wideEye=new THREE.Vector3(),wideTarget=new THREE.Vector3(),nearEye=new THREE.Vector3(),nearTarget=new THREE.Vector3();
@@ -89,9 +100,12 @@ export function createEarthCityHandoff(world:Pick<World,'conductors'>,quality:'h
   p=reduced?0:p;if(Math.abs(progress-p)<.00001)return false;progress=p;
   const f=finaleAt(p);root.visible=f.network>.001||f.ignition>.001;
   for(const mat of materials){mat.uniforms.uProgress.value=p;mat.uniforms.uStrength.value=f.network;}
-  glowMat.uniforms.uK.value=f.ignition;glowMat.uniforms.uCharge.value=f.charge;glow.scale.setScalar(.20+f.charge*.74);light.intensity=f.ignition*(40+f.charge*290);
+  glowMat.uniforms.uK.value=f.ignition;glowMat.uniforms.uCharge.value=f.charge;glow.scale.setScalar(.20+f.charge*.74);
+  const release=Math.exp(-Math.pow((p-.39)/.027,2));
+  light.intensity=f.ignition*(40+f.charge*290)+release*480;
+  plasma.visible=f.charge>.10&&p<.435;plasma.scale.setScalar(.22+f.charge*1.45+release*2.3);plasmaMat.uniforms.uK.value=f.ignition*f.charge*(1-THREE.MathUtils.smoothstep(p,.385,.435));
   const hold=1-THREE.MathUtils.smoothstep(p,.372,.43);for(const layer of chargeLayers){layer.mat.uniforms.uCharge.value=f.charge;layer.mat.uniforms.uK.value=f.ignition*hold;layer.mesh.visible=f.charge>.04&&hold>.001;}return true;
  }
  function projectOrigin(camera:THREE.Camera){const p=pole.clone().project(camera);return {x:THREE.MathUtils.clamp(p.x,-1.2,1.2),y:THREE.MathUtils.clamp(p.y,-1.2,1.2)};}
- return {root,samplePose,setProgress,projectOrigin,get active(){return root.visible;},tick(dt:number){clock+=dt;glowMat.uniforms.uClock.value=clock;for(const l of chargeLayers)l.mat.uniforms.uClock.value=clock;for(const m of materials)m.uniforms.uClock.value=clock;}};
+ return {root,samplePose,setProgress,projectOrigin,get active(){return root.visible;},tick(dt:number){clock+=dt;plasmaMat.uniforms.uClock.value=clock;glowMat.uniforms.uClock.value=clock;for(const l of chargeLayers)l.mat.uniforms.uClock.value=clock;for(const m of materials)m.uniforms.uClock.value=clock;}};
 }

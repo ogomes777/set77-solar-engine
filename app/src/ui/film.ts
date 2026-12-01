@@ -350,7 +350,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   }
   function paintDom(f: FilmFrame) {
     paintServices(f);
-    earthCovered=goldenEarth.paint(f.mode==='film');
+    earthCovered=goldenEarth.paint(f.mode==='film',!!stage&&!liteMode&&!inspecting&&world.dataset.state==='live');
     html.dataset.goldenEarthActive=String(goldenEarth.visible);
     const ci=industrialCinemaAt(f.ts,opts.reducedMotion);
     const enabled=!inspecting&&f.mode==='film'&&!liteMode&&world.dataset.state==='live'&&!opts.reducedMotion;
@@ -511,6 +511,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     // Restore the world to the current reverse-scroll pose before uncovering it.
     if(earthWorldPaused){earthWorldPaused=false;stage.renderNow();}
   }
+  goldenEarth.setCutFrame(()=>{paintDom(director.frame);applyFilm(director.frame);});
   director.subscribe((f) => { paintDom(f); applyFilm(f); });
 
   // ───────── posters por ato (sem WebGL) — mesma cena, mesmos planos

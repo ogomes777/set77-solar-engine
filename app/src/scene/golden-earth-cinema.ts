@@ -102,16 +102,18 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
        float t=clamp((uProgress-.375)/.24,0.,1.);
        float env=smoothstep(.372,.398,uProgress)*(1.-smoothstep(.53,.66,uProgress));
        float front=t*2.8;
-       float shock=exp(-pow((r-front)*19.,2.));
+       float distortion=.085*sin(theta*7.+t*8.)+.038*sin(theta*17.-t*13.);
+       float shock=exp(-pow((r-front-distortion*t)*17.,2.));
+       float inner=exp(-pow((r-front*.63+distortion*t*.6)*24.,2.));
        float decay=exp(-r*2.2);
-       float rays=pow(.5+.5*sin(theta*19.+sin(theta*7.)*2.1),14.);
-       float fine=pow(.5+.5*sin(theta*43.+sin(theta*13.)*1.4),22.);
-       float stream=pow(.5+.5*sin(r*32.-uClock*6.+theta*5.),4.);
+       float turbulence=.5+.5*sin(theta*11.+r*17.+sin(theta*5.-r*9.)*2.4);
+       float plasma=pow(turbulence,3.)*exp(-pow((r-front*.82-distortion*t)*7.,2.));
+       float jet=pow(.5+.5*cos(theta-.32+sin(r*5.)*.12),35.)+pow(.5+.5*cos(theta+2.73),45.);
        float reach=1.-smoothstep(front-.10,front+.13,r);
        float halo=exp(-r*r/(.008+.14*t));
        float core=exp(-r*r/(.0008+.011*t));
        float kick=exp(-pow((t-.095)*9.,2.));
-       float a=env*(core*1.6+halo*(.44+.55*kick)+shock*.65*exp(-r*.8)+(rays*.50+fine*.18)*stream*reach*exp(-r*1.35));
+       float a=env*(core*1.3+halo*(.28+.56*kick)+shock*.42*exp(-r*.9)+inner*.18*exp(-r*1.4)+plasma*.36+jet*reach*.19*exp(-r*1.2));
        vec3 col=mix(uGold,uHot,core*.75+shock*.20);
        gl_FragColor=vec4(col,clamp(a,0.,.95));
        #include <colorspace_fragment>
@@ -133,6 +135,40 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
     fragmentShader:`varying float vPhase;uniform float uClock,uK;uniform vec3 uGold;void main(){float cycle=fract(uClock*.19+floor(vPhase)*.173);float t=fract(vPhase)*2.0833;float gate=smoothstep(.05,.18,cycle)*(1.-smoothstep(.34,.56,cycle));float head=exp(-pow((t-cycle*2.6)*7.,2.));gl_FragColor=vec4(uGold,uK*gate*head*.66);#include <colorspace_fragment>
     }`.replace(';#include',';\n#include'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   const arcs=new THREE.LineSegments(arcGeo,arcMat);planet.add(arcs);
+  // The discharge has depth: anisotropic ballistic sparks and luminous
+  // filament fragments leave the pole, rather than a flat radial line graphic.
+  const discharge=new THREE.Group();scene.add(discharge);
+  const sparkDirs:number[]=[],sparkSeed:number[]=[],sparkPos:number[]=[];
+  const streakDirs:number[]=[],streakSeed:number[]=[],streakEnd:number[]=[],streakPos:number[]=[];
+  for(let i=0;i<(low?170:420);i++){
+    const theta=i*2.39996323,z=Math.sin(i*17.318)*.92,rr=Math.sqrt(1-z*z);
+    const d=[Math.cos(theta)*rr,Math.sin(theta)*rr,z];
+    const seed=(Math.sin(i*91.17+2)*43758.5453)%1;const k=seed<0?seed+1:seed;
+    sparkDirs.push(...d);sparkSeed.push(k);sparkPos.push(0,0,0);
+    if(i%3===0){for(const end of [0,1]){streakDirs.push(...d);streakSeed.push(k);streakEnd.push(end);streakPos.push(0,0,0);}}
+  }
+  const dischargeUniforms={uTime:{value:0},uK:{value:0},uPixel:{value:1},uGold:solarColors.uGold,uHot:solarColors.uHot};
+  const sparkGeo=new THREE.BufferGeometry();sparkGeo.setAttribute('position',new THREE.Float32BufferAttribute(sparkPos,3));sparkGeo.setAttribute('aDir',new THREE.Float32BufferAttribute(sparkDirs,3));sparkGeo.setAttribute('aSeed',new THREE.Float32BufferAttribute(sparkSeed,1));
+  const sparkMat=new THREE.ShaderMaterial({uniforms:dischargeUniforms,vertexShader:`
+    attribute vec3 aDir;attribute float aSeed;uniform float uTime,uK,uPixel;varying float vA,vHot;
+    void main(){float t=max(0.,uTime-aSeed*.10);float launch=1.-exp(-t*5.);vec3 pos=aDir*launch*(1.0+aSeed*3.7);pos.y-=t*t*.65;
+     vec4 p=modelViewMatrix*vec4(pos,1.);gl_Position=projectionMatrix*p;
+     gl_PointSize=clamp((1.8+5.*aSeed)*uPixel*(4.5/max(1.,-p.z)),1.,12.);
+     vA=uK*smoothstep(0.,.045,t)*(1.-smoothstep(.36+aSeed*.17,.89,t));vHot=1.-smoothstep(.06,.55,t);}
+    `,fragmentShader:`
+    varying float vA,vHot;uniform vec3 uGold,uHot;void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*7.)*(1.-smoothstep(.7,1.,r));gl_FragColor=vec4(mix(uGold,uHot,vHot),a*vA);
+    #include <colorspace_fragment>
+    }`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const sparks=new THREE.Points(sparkGeo,sparkMat);sparks.frustumCulled=false;discharge.add(sparks);
+  const streakGeo=new THREE.BufferGeometry();streakGeo.setAttribute('position',new THREE.Float32BufferAttribute(streakPos,3));streakGeo.setAttribute('aDir',new THREE.Float32BufferAttribute(streakDirs,3));streakGeo.setAttribute('aSeed',new THREE.Float32BufferAttribute(streakSeed,1));streakGeo.setAttribute('aEnd',new THREE.Float32BufferAttribute(streakEnd,1));
+  const streakMat=new THREE.ShaderMaterial({uniforms:dischargeUniforms,vertexShader:`
+    attribute vec3 aDir;attribute float aSeed,aEnd;uniform float uTime,uK;varying float vA;
+    void main(){float t=max(0.,uTime-aSeed*.09-(1.-aEnd)*.085);float launch=1.-exp(-t*5.);vec3 pos=aDir*launch*(1.1+aSeed*4.);pos.y-=t*t*.65;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);vA=uK*(.18+.82*aEnd)*smoothstep(0.,.04,t)*(1.-smoothstep(.24,.74,t));}
+    `,fragmentShader:`uniform vec3 uGold,uHot;varying float vA;void main(){gl_FragColor=vec4(mix(uGold,uHot,.24),vA*.75);
+    #include <colorspace_fragment>
+    }`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const streaks=new THREE.LineSegments(streakGeo,streakMat);streaks.frustumCulled=false;discharge.add(streaks);
   const originWorld=new THREE.Vector3(),targetWorld=new THREE.Vector3();
   let width=0,height=0,last='';
   function paint(f:EarthFrame,offset=0,tilt=0,clock=0,origin={x:0,y:0}){
@@ -146,6 +182,11 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
     originWorld.set(origin.x*halfH*a,origin.y*halfH,0);
     targetWorld.set(portrait?0:.50*1.6*a,portrait?.43:0,0);
     root.position.copy(originWorld).lerp(targetWorld,f.handoff);
+    discharge.position.copy(originWorld);
+    discharge.visible=f.progress>.372&&f.progress<.67;
+    dischargeUniforms.uTime.value=THREE.MathUtils.clamp((f.progress-.372)/.27,0,1);
+    dischargeUniforms.uK.value=THREE.MathUtils.smoothstep(f.progress,.372,.398)*(1-THREE.MathUtils.smoothstep(f.progress,.54,.67));
+    dischargeUniforms.uPixel.value=renderer.getPixelRatio();
     root.scale.setScalar(scale);
     planet.rotation.set(.09+tilt*Math.PI/180,-(f.longitude+offset)*Math.PI/180,-.13);
     planet.scale.setScalar(f.scale);atmosphere.scale.setScalar(f.scale*1.035);
