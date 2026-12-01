@@ -47,9 +47,12 @@ test('GPU-only continuous movement replaces CPU particle and shard updates',()=>
   assert.match(field,/get active\(\)\{return strength>\.002&&!reducedMotion;\}/);
   assert.match(field,/if\(strength<=\.002\|\|reducedMotion\)return/);
   assert.doesNotMatch(field,/InstancedMesh|PointLight|setMatrixAt|CanvasTexture|placeParticles/);
-  assert.match(field,/high: \{ lanes: 3, segments: 112/);
-  assert.match(field,/low: \{ lanes: 2, segments: 72/);
-  assert.match(field,/if\(i===0\)/);
+  assert.match(field,/high: \{ lanes: 8, segments: 156/);
+  assert.match(field,/low: \{ lanes: 5, segments: 96/);
+  assert.match(field,/mergeGeometries\(parts,false\)/);
+  assert.match(field,/batch\(halos,aura,6\);batch\(cores,core,7\)/);
+  assert.match(field,/\(\.42\+\(\(i-1\)%4\)\*\.26\)\*budget.spread/);
+  assert.match(field,/attribute float aLane/);
   assert.match(stage,/adaptResolution\(now,frameMs\)/);
   assert.match(stage,/slowFrames>=18/);
 });
