@@ -1424,3 +1424,6 @@ html[data-service-gallery='true'] .act-6 .cue { opacity: 0 !important; pointer-e
 @media (max-width:620px) {
   .service-frame-photo { object-fit: cover; }
 }
+
+/* Coastal discovery: preserve actual projected location and keep names readable in daylight. */
+.light-beacon[data-beacon='curral'] .beacon-label,.light-beacon[data-beacon='aeroporto'] .beacon-label,.light-beacon[data-beacon='porto'] .beacon-label{opacity:1;transform:translate(-50%,0);background:rgba(17,22,26,.72);font-size:12px;backdrop-filter:blur(6px);}

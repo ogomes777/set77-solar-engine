@@ -529,7 +529,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   let revealedThrough = 0;
   function onBeaconProject(list: ProjectedBeacon[]) {
     revealedThrough = discoveredThrough(revealedThrough,director.frame.T);
-    const candidates = !inspecting && !liteMode && html.dataset.industrialCinema!=='true' && html.dataset.cinemaAnalytics!=='true' && html.dataset.serviceGallery!=='true' ? list.filter(p => LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
+    const candidates = !inspecting && !liteMode && html.dataset.industrialCinema!=='true' && html.dataset.cinemaAnalytics!=='true' ? list.filter(p => (html.dataset.serviceGallery!=='true'||['curral','aeroporto','porto'].includes(p.id))&&LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
     const layout = layoutBeacons(candidates,canvas.clientWidth,canvas.clientHeight);
     for (const beacon of LIGHT_BEACONS) {
       const button = beaconButtons.get(beacon.id)!;
@@ -539,7 +539,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       if (p) {
         const transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
         if (button.style.transform !== transform) button.style.transform = transform;
-        const opacity = p.opacity.toFixed(2), scale = Math.max(.72,Math.min(1.15,1.18-p.distance/850)).toFixed(2);
+        const opacity = p.opacity.toFixed(2), scale = (['curral','aeroporto','porto'].includes(beacon.id)?Math.max(1.03,Math.min(1.35,1.46-p.distance/2200)):Math.max(.72,Math.min(1.15,1.18-p.distance/850))).toFixed(2);
         if (button.style.getPropertyValue('--beacon-opacity') !== opacity) button.style.setProperty('--beacon-opacity',opacity);
         if (button.style.getPropertyValue('--distance-scale') !== scale) button.style.setProperty('--distance-scale',scale);
         const clickable = p.opacity >= .18;
