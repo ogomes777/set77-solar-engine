@@ -344,10 +344,12 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     cinemaFlash.style.setProperty('--integrated-glint',(130-160*copy.glint).toFixed(2)+'%');
     cinemaFlash.dataset.second=String(ci.progress>=.77);
     cinemaFlash.setAttribute('aria-hidden',String(copy.flash<.1));
+    cinemaFlash.dataset.glowActive=String(copy.flash>.28&&!opts.reducedMotion);
     cinemaRoom.style.opacity=copy.room.toFixed(3);
     cinemaRoom.style.setProperty('--room-flight',String(ci.progress));
     cinemaRoom.style.setProperty('--copy-y',copy.roomY.toFixed(2)+'px');
     cinemaRoom.setAttribute('aria-hidden',String(copy.room<.1));
+    cinemaRoom.dataset.glowActive=String(copy.room>.28&&!opts.reducedMotion);
     analytics.style.opacity=copy.analytics.toFixed(3);
     analytics.setAttribute('aria-hidden',String(copy.analytics<.1));
     html.dataset.cinemaAnalytics=String(copy.analytics>.001);
