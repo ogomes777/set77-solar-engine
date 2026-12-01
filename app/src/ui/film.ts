@@ -463,7 +463,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const finale=goldenEarth.visible&&!opts.reducedMotion?goldenEarth.progress:0;
     const finaleFrame=finaleAt(finale);
     stage.setEarthFinale(finale);
-    if(earthCovered&&world.dataset.state==='live'){earthWorldPaused=true;stage.setActive(false);return;}
+    if(earthCovered&&world.dataset.state==='live'&&!goldenEarth.locked){earthWorldPaused=true;stage.setActive(false);return;}
     stage.setActive(!document.hidden);
     const sceneT=galleryBackgroundTime(f.ts);
     rig.sample(sceneT, stage.aspect, pose);
@@ -512,7 +512,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if(earthWorldPaused){earthWorldPaused=false;stage.renderNow();}
   }
   goldenEarth.setCutFrame(()=>{paintDom(director.frame);applyFilm(director.frame);});
-  director.subscribe((f) => { paintDom(f); applyFilm(f); });
+  // The cutscene owns its own rAF. Native director scroll/resize events must not
+  // submit a second frame while it is locked, even at the return boundary.
+  director.subscribe((f) => { if(goldenEarth.locked)return;paintDom(f);applyFilm(f); });
 
   // ───────── posters por ato (sem WebGL) — mesma cena, mesmos planos
   function swapPoster(act: number) {

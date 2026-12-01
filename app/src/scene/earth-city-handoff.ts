@@ -101,8 +101,8 @@ export function createEarthCityHandoff(world:Pick<World,'conductors'>,quality:'h
   const f=finaleAt(p);root.visible=f.network>.001||f.ignition>.001;
   for(const mat of materials){mat.uniforms.uProgress.value=p;mat.uniforms.uStrength.value=f.network;}
   glowMat.uniforms.uK.value=f.ignition;glowMat.uniforms.uCharge.value=f.charge;glow.scale.setScalar(.20+f.charge*.74);
-  const release=Math.exp(-Math.pow((p-.39)/.027,2));
-  light.intensity=f.ignition*(40+f.charge*290)+release*480;
+  const release=Math.exp(-Math.pow((p-.39)/.039,2));
+  light.intensity=f.ignition*(40+f.charge*240)+release*210;
   plasma.visible=f.charge>.10&&p<.435;plasma.scale.setScalar(.22+f.charge*1.45+release*2.3);plasmaMat.uniforms.uK.value=f.ignition*f.charge*(1-THREE.MathUtils.smoothstep(p,.385,.435));
   const hold=1-THREE.MathUtils.smoothstep(p,.372,.43);for(const layer of chargeLayers){layer.mat.uniforms.uCharge.value=f.charge;layer.mat.uniforms.uK.value=f.ignition*hold;layer.mesh.visible=f.charge>.04&&hold>.001;}return true;
  }

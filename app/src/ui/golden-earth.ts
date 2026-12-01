@@ -8,9 +8,11 @@ import { finaleAt } from '../experience/golden-earth-finale.ts';
 import { EARTH_CUT_START, EARTH_CUT_END, EARTH_CUT_DURATION, earthCutAt, earthCutDirection, type EarthCutDirection } from '../experience/earth-cutscene.ts';
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
+// Fast emergence, smooth deceleration; no second camera move after the release.
+const settle=(v:number)=>{const t=clamp(v);return 1-Math.pow(1-t,3);};
 export function goldenEarthAt(progress:number,reduced=false){
   const p=reduced?1:clamp(Number.isFinite(progress)?progress:0);
-  return {progress:p,longitude:-48+360*smooth((p-.43)/.57),light:smooth((p-.44)/.35),scale:.13+.87*smooth((p-.40)/.25),
+  return {progress:p,longitude:-48+360*settle((p-.43)/.57),light:smooth((p-.44)/.35),scale:.13+.87*settle((p-.42)/.22),
     background:smooth((p-.38)/.21),first:smooth((p-.42)/.12),second:smooth((p-.445)/.13),
     sweep:150-200*smooth((p-.54)/.12),art:smooth((p-.40)/.23),
     transfer:smooth((p-.37)/.06)*(1-smooth((p-.68)/.20)),reveal:smooth((p-.42)/.21),...finaleAt(p)};
@@ -28,11 +30,14 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
   let cinema:EarthCinema|null=null,loading=false,visible=false,lastProgress=0;
   let offset=0,tilt=0,velocity=0,clock=0,raf=0,lastTick=0,lastScroll=0,activePointer:number|null=null,px=0,py=0,pt=0;
   let origin={x:0,y:0};
-  let cut: {direction:EarthCutDirection;start:number;progress:number}|null=null,cutRaf=0,previousRaw:number|null=null;
+  let cut: {direction:EarthCutDirection;start:number;progress:number;anchor:number;last:number}|null=null,cutRaf=0,previousRaw:number|null=null;
   let onCutFrame:()=>void=()=>{};
   const html=document.documentElement;
   const scrollFor=(p:number)=>{const r=root.getBoundingClientRect();return scrollY+r.top+p*Math.max(1,r.height-(stage.offsetHeight||innerHeight));};
-  function moveScroll(p:number){window.scrollTo(0,scrollFor(p));}
+  function moveScroll(p:number){window.scrollTo({top:scrollFor(p),behavior:'auto'});}
+  // The native document stays at the entry while the virtual timeline plays.
+  // Inertial touch/trackpad or a scrollbar drag cannot move the underlying page.
+  addEventListener('scroll',()=>{if(cut&&Math.abs(scrollY-cut.anchor)>2)window.scrollTo({top:cut.anchor,behavior:'auto'});},{passive:true});
   const prevent=(e:Event)=>{if(cut&&e.cancelable)e.preventDefault();};
   const scrollKeys=new Set(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageDown','PageUp','Home','End',' ']);
   addEventListener('wheel',prevent,{capture:true,passive:false});
@@ -43,31 +48,33 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     const p=complete?(cut.direction===1?EARTH_CUT_END:EARTH_CUT_START):cut.progress;
     cut=null;if(cutRaf)cancelAnimationFrame(cutRaf);cutRaf=0;
     delete html.dataset.earthCutscene;delete root.dataset.earthCutscene;
-    previousRaw=p;moveScroll(p);onCutFrame();
+    previousRaw=p;moveScroll(p);previousRaw=-root.getBoundingClientRect().top/Math.max(1,root.getBoundingClientRect().height-(stage.offsetHeight||innerHeight));onCutFrame();
   }
   function runCut(now:number){
     cutRaf=0;if(!cut)return;
     try{
       const elapsed=Math.max(0,(now-cut.start)/1000);
       if(elapsed>=EARTH_CUT_DURATION){finishCut(true);return;}
+      clock+=Math.min(.06,Math.max(0,(now-cut.last)/1000));cut.last=now;
       cut.progress=earthCutAt(elapsed,cut.direction);
-      moveScroll(cut.progress);onCutFrame();
+      onCutFrame();
       if(cut)cutRaf=requestAnimationFrame(runCut);
     }catch(err){console.warn('[SET77] cutscene released after error',err);finishCut(false);}
   }
   function startCut(direction:EarthCutDirection){
     if(cut||reduced||!cinema||document.hidden)return;
-    cut={direction,start:performance.now(),progress:direction===1?EARTH_CUT_START:EARTH_CUT_END};
+    const now=performance.now(),progress=direction===1?EARTH_CUT_START:EARTH_CUT_END;
+    cut={direction,start:now,last:now,progress,anchor:scrollFor(progress)};
     html.dataset.earthCutscene='true';root.dataset.earthCutscene='true';
     if(activePointer!==null){const id=activePointer;activePointer=null;if(drag.hasPointerCapture(id))drag.releasePointerCapture(id);}
-    velocity=0;moveScroll(cut.progress);cutRaf=requestAnimationFrame(runCut);
+    velocity=0;stop();moveScroll(cut.progress);cut.anchor=scrollY;cutRaf=requestAnimationFrame(runCut);
   }
   addEventListener('pagehide',()=>finishCut(false));
   const low=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
   function render(){cinema?.paint(goldenEarthAt(lastProgress,reduced),offset,tilt,clock,origin);}
   function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastTick=0;}
   function tick(now:number){
-    raf=0;if(!visible||document.hidden||reduced||!cinema)return;
+    raf=0;if(cut||!visible||document.hidden||reduced||!cinema)return;
     const dt=lastTick?Math.min(.06,(now-lastTick)/1000):0;
     if(!low||!lastTick||now-lastTick>=29){
       lastTick=now;clock+=dt;
@@ -79,7 +86,7 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     }
     raf=requestAnimationFrame(tick);
   }
-  function wake(){if(!raf&&visible&&!reduced&&cinema&&!document.hidden)raf=requestAnimationFrame(tick);}
+  function wake(){if(!cut&&!raf&&visible&&!reduced&&cinema&&!document.hidden)raf=requestAnimationFrame(tick);}
   drag.addEventListener('pointerdown',e=>{
     if(cut||reduced||!visible||lastProgress<.52||activePointer!==null||e.button!==0)return;
     activePointer=e.pointerId;px=e.clientX;py=e.clientY;pt=performance.now();velocity=0;drag.setPointerCapture(e.pointerId);wake();
@@ -116,13 +123,14 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     root.style.setProperty('--earth-first',String(f.first));
     root.style.setProperty('--earth-second',String(f.second));
     root.style.setProperty('--earth-sweep',f.sweep.toFixed(1)+'%');
-    root.dataset.earthGlow=String(f.second>.99&&visible&&!reduced);
+    root.dataset.earthGlow=String(!cut&&f.progress>=.68&&f.second>.99&&visible&&!reduced);
     root.style.setProperty('--earth-scale',String(f.scale));
     root.style.setProperty('--earth-art',String(f.art));
     title.dataset.active=String(!cut&&!reduced&&f.second>.25&&visible);
     if(title.dataset.active!=='true')clearTitle();
     root.dataset.earthInteractive=String(!cut&&!reduced&&f.reveal>.18&&visible);
-    render();wake();
+    // While locked, the film callback sets the pole projection first, then draws once.
+    if(!cut)render();wake();
   }
   function paint(enabled:boolean,allowAuto=false){
     if(!enabled){if(cut)finishCut(false);visible=false;previousRaw=null;stop();root.dataset.earthPin='start';root.dataset.earthInteractive='false';title.dataset.active='false';clearTitle();return false;}

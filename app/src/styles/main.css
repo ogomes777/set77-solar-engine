@@ -1622,7 +1622,9 @@ html[data-mode='inspect'] .golden-earth-stage { visibility:hidden; }
 .golden-earth .ge-fallback{filter:saturate(.8) contrast(1.08);background-blend-mode:normal,normal;background-color:transparent;box-shadow:0 0 24px color-mix(in srgb,var(--earth-gold) 15%,transparent);}
 
 /* The bounded cutscene owns the viewport only during its automatic passage. */
-html[data-earth-cutscene='true']{overflow:hidden!important;scroll-behavior:auto!important;overscroll-behavior:none;}
+/* Stable gutter prevents viewport-width / WebGL canvas reallocations at lock/unlock. */
+html{scrollbar-gutter:stable;}
+html[data-earth-cutscene='true']{overflow-y:hidden!important;scroll-behavior:auto!important;overscroll-behavior:none;}
 html[data-earth-cutscene='true'] body{overscroll-behavior:none;touch-action:none!important;}
 html[data-earth-cutscene='true'] .golden-earth-stage{touch-action:none!important;cursor:default;}
 html[data-earth-cutscene='true'] .ge-drag,html[data-earth-cutscene='true'] .golden-earth-copy,html[data-earth-cutscene='true'] .nav{pointer-events:none!important;}

@@ -112,10 +112,10 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
        float reach=1.-smoothstep(front-.10,front+.13,r);
        float halo=exp(-r*r/(.008+.14*t));
        float core=exp(-r*r/(.0008+.011*t));
-       float kick=exp(-pow((t-.095)*9.,2.));
-       float a=env*(core*1.3+halo*(.28+.56*kick)+shock*.42*exp(-r*.9)+inner*.18*exp(-r*1.4)+plasma*.36+jet*reach*.19*exp(-r*1.2));
+       float kick=exp(-pow((t-.095)*5.5,2.));
+       float a=env*(core*.94+halo*(.20+.26*kick)+shock*.42*exp(-r*.9)+inner*.18*exp(-r*1.4)+plasma*.36+jet*reach*.19*exp(-r*1.2));
        vec3 col=mix(uGold,uHot,core*.75+shock*.20);
-       gl_FragColor=vec4(col,clamp(a,0.,.95));
+       gl_FragColor=vec4(col,clamp(a,0.,.78));
        #include <colorspace_fragment>
       }`,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   burstScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),burstMat));
