@@ -14,6 +14,7 @@ import { TIME_PRESETS, formatHour } from '../core/time.ts';
 import { ACTS, flowAt, hourAt, modulesFollowStateAt, ramp, veilAt } from '../experience/shots.ts';
 import { createFilmDirector, type FilmFrame } from '../experience/film-director.ts';
 import { createGoldenEarth } from './golden-earth.ts';
+import { createFinaleGate } from './finale-gate.ts';
 import { finaleAt } from '../experience/golden-earth-finale.ts';
 import { explodeAt, LAYERS } from '../experience/exploded.ts';
 import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
@@ -60,6 +61,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const layout = computeRooftopLayout();
   const director = createFilmDirector({ reducedMotion: opts.reducedMotion });
   const goldenEarth=createGoldenEarth($<HTMLElement>('[data-golden-earth]'),opts.reducedMotion);
+  const finaleGate=createFinaleGate(opts.reducedMotion);
   let earthCovered=false,earthWorldPaused=false;
   let stage: Stage | null = null, rig: CameraRig | null = null, loading: Promise<void> | null = null;
   let liteMode = false, inspecting = false, flowOn = false, userHour: number | null = null;
@@ -351,7 +353,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function paintDom(f: FilmFrame) {
     paintServices(f);
     earthCovered=goldenEarth.paint(f.mode==='film',!!stage&&!liteMode&&!inspecting&&world.dataset.state==='live');
-    html.dataset.goldenEarthActive=String(goldenEarth.visible);
+    finaleGate.update(goldenEarth.progress,goldenEarth.visible,goldenEarth.locked,f.mode==='film');
+    earthCovered=earthCovered||finaleGate.covered;
+    html.dataset.goldenEarthActive=String(goldenEarth.visible||finaleGate.visible);
     const ci=industrialCinemaAt(f.ts,opts.reducedMotion);
     const enabled=!inspecting&&f.mode==='film'&&!liteMode&&world.dataset.state==='live'&&!opts.reducedMotion;
     html.dataset.industrialCinema=String(enabled&&ci.active);
@@ -759,13 +763,13 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   let filmGesture: {id:number; x:number; y:number; startX:number; startY:number; dragging:boolean; touch:boolean} | null = null;
   let ignoreClickUntil = 0;
   addEventListener('pointerdown', (e) => {
-    if (!stage || inspecting || liteMode || goldenEarth.visible || stage.returning || !e.isPrimary || e.button!==0 || interactive(e.target)) return;
+    if (!stage || inspecting || liteMode || goldenEarth.visible || stage.returning || finaleGate.visible || !e.isPrimary || e.button!==0 || interactive(e.target)) return;
     filmGesture = {id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragging:false,touch:e.pointerType==='touch'};
   }, {passive:true});
   addEventListener('pointermove', (e) => {
     const g = filmGesture;
     if (!g || g.id!==e.pointerId || !stage || inspecting || liteMode) return;
-    if(goldenEarth.visible){endFilmOrbit();return;}
+    if(goldenEarth.visible||finaleGate.visible){endFilmOrbit();return;}
     const dx=e.clientX-g.x, dy=e.clientY-g.y;
     const totalX=e.clientX-g.startX, totalY=e.clientY-g.startY;
     if (!g.dragging) {
@@ -792,7 +796,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const z = interactive(e.target) ? null : stage.pickZone(e.clientX, e.clientY); html.dataset.hoverZone = z ?? '';
   }, { passive: true });
   addEventListener('click', (e) => {
-    if (!stage || inspecting || liteMode || goldenEarth.visible || performance.now()<ignoreClickUntil || interactive(e.target) || (e as PointerEvent).pointerType === 'touch') return; // no toque, os botões do texto (evita entrar sem querer ao rolar)
+    if (!stage || inspecting || liteMode || goldenEarth.visible || finaleGate.visible || performance.now()<ignoreClickUntil || interactive(e.target) || (e as PointerEvent).pointerType === 'touch') return; // no toque, os botões do texto (evita entrar sem querer ao rolar)
     const z = stage.pickZone(e.clientX, e.clientY); if (z) { lastEnter = null; void enterInspect(undefined, z); }
   });
   document.documentElement.addEventListener('pointerleave', () => stage?.setCityPointer(null));

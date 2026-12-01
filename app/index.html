@@ -303,13 +303,10 @@
             </article>
           </div>
         </div>
-        <footer class="footer">
-          <a href="#lugar" class="footer-logo" aria-label="Voltar ao início">SET<span>77</span></a>
-          <p>© 2026 SET77 Labs · demonstração conceitual · cenas, cidade e propriedades ilustrativas · Solar Engine™ V0.6</p>
-        </footer>
+
       </div>
     </section>
-    <!-- Final cinematic page. No other content follows the golden Earth. -->
+    <!-- Final cinematic page. The FAQ and sky footer are opt-in, not part of the film scroll. -->
     <section id="golden-earth" class="golden-earth" data-golden-earth aria-labelledby="golden-earth-title">
       <div class="golden-earth-stage">
         <div class="golden-earth-art" aria-hidden="true"><canvas class="golden-earth-canvas" data-ge-canvas></canvas><div class="ge-fallback" data-ge-fallback></div></div>
@@ -317,8 +314,58 @@
         <div class="golden-earth-copy">
           <h2 id="golden-earth-title" data-cinema-reactive-title data-active="false"><span class="cinema-title-base"><span class="ge-first">Energia renovável</span><span class="ge-second">dando luz ao mundo<span class="ge-glint" aria-hidden="true">dando luz ao mundo</span></span></span><span class="cinema-title-lens" aria-hidden="true"><span class="cinema-title-refracted"><span class="ge-first">Energia renovável</span><span class="ge-second">dando luz ao mundo</span></span></span></h2>
         </div>
+        <button class="ge-next" type="button" data-final-gate aria-controls="solar-final-extra" aria-expanded="false" hidden><span>Explore mais</span><span class="ge-next-ring" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4v15m-6-6 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sr-only">Abrir dúvidas frequentes e rodapé</span></button>
       </div>
     </section>
+    <div id="solar-final-extra" class="finale-extra" data-final-extra hidden>
+      <section id="duvidas" class="sf-faq" data-final-faq aria-labelledby="sf-faq-title">
+        <div class="sf-faq-inner">
+          <div class="sf-faq-intro">
+            <span class="sf-eyebrow"><i></i> SET77 SOLAR ENGINE™ / DÚVIDAS</span>
+            <h2 id="sf-faq-title" tabindex="-1">Clareza em<br>cada <em>decisão.</em></h2>
+            <p>Entenda o caminho da energia, do primeiro módulo ao seu próximo projeto.</p>
+            <a class="sf-text-link" href="#configurar">Simular meu cenário <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="sf-questions">
+            <p class="sf-list-label">PERGUNTAS FREQUENTES <span>07</span></p>
+            <details name="solar-faq"><summary><span class="sf-number">01</span><span>Como funciona a energia solar fotovoltaica?</span><span class="sf-plus" aria-hidden="true"></span></summary><div class="sf-answer"><p>Os módulos convertem a luz do sol em eletricidade. O inversor adapta essa energia para o consumo da instalação; a integração com a rede ou com baterias depende do projeto.</p></div></details>
+            <details name="solar-faq"><summary><span class="sf-number">02</span><span>Quanto posso economizar na conta de luz?</span><span class="sf-plus" aria-hidden="true"></span></summary><div class="sf-answer"><p>O potencial depende do consumo, da tarifa, da incidência solar, do dimensionamento e das condições de conexão. Uma simulação é o primeiro passo; o resultado precisa ser validado para o imóvel.</p></div></details>
+            <details name="solar-faq"><summary><span class="sf-number">03</span><span>O sistema funciona em dias nublados e à noite?</span><span class="sf-plus" aria-hidden="true"></span></summary><div class="sf-answer"><p>Em dias nublados os módulos podem gerar menos energia. À noite não há geração fotovoltaica; a instalação utiliza a rede ou a energia disponível em baterias, quando previstas no projeto.</p></div></details>
+            <details name="solar-faq"><summary><span class="sf-number">04</span><span>Posso instalar painéis na minha casa ou empresa?</span><span class="sf-plus" aria-hidden="true"></span></summary><div class="sf-answer"><p>É necessário avaliar o espaço, a estrutura, a orientação, as sombras e a instalação elétrica. Existem soluções para coberturas residenciais, comerciais, industriais e áreas em solo.</p></div></details>
+            <details name="solar-faq"><summary><span class="sf-number">05</span><span>Como funciona a instalação e a conexão à rede?</span><span class="sf-plus" aria-hidden="true"></span></summary><div class="sf-answer"><p>Um projeto técnico define os equipamentos e a configuração. O processo de instalação, inspeção e eventual conexão à distribuidora depende das características do sistema e do local.</p></div></details>
+            <details name="solar-faq"><summary><span class="sf-number">06</span><span>Qual manutenção um sistema solar precisa?</span><span class="sf-plus" aria-hidden="true"></span></summary><div class="sf-answer"><p>A manutenção inclui acompanhamento da geração, inspeções e limpeza conforme as condições do ambiente e as orientações dos fabricantes. O acesso e o trabalho elétrico devem ser seguros.</p></div></details>
+            <details name="solar-faq"><summary><span class="sf-number">07</span><span>Como começar a planejar meu projeto?</span><span class="sf-plus" aria-hidden="true"></span></summary><div class="sf-answer"><p>Reúna informações sobre seu consumo, localização e espaço disponível. Use o configurador desta experiência como estimativa ilustrativa e envie um briefing para discutir o próximo passo.</p></div></details>
+          </div>
+        </div>
+      </section>
+      <footer class="footer" id="solar-footer" aria-labelledby="sf-footer-title">
+        <div class="sf-sky-scene" data-sf-scene data-theme="day" data-visible="false">
+          <div class="sf-layer sf-sky" data-sf-depth=".05" aria-hidden="true"><div class="sf-sky-day"></div><div class="sf-sky-night"></div><div class="sf-sun"></div><div class="sf-stars"></div></div>
+          <div class="sf-layer sf-distance" data-sf-depth=".18" data-sf-clouds="distance" aria-hidden="true"></div>
+          <div class="sf-layer sf-horizon" data-sf-depth=".34" data-sf-clouds="horizon" aria-hidden="true"><div class="sf-horizon-mist"></div></div>
+          <div class="sf-layer sf-property" data-sf-depth=".58" aria-hidden="true">
+            <div class="sf-island"><div class="sf-island-float">
+              <img class="sf-mansion-day" data-sf-day src="/media/finale/mansion-day.webp" width="1448" height="1086" loading="lazy" decoding="async" alt="">
+              <img class="sf-mansion-night" data-sf-night src="/media/finale/mansion-night.webp" width="1448" height="1086" loading="lazy" decoding="async" alt="">
+              <div class="sf-island-air"></div>
+            </div><div class="sf-island-mist"></div></div>
+          </div>
+          <div class="sf-layer sf-foreground" data-sf-depth="1" data-sf-clouds="foreground" aria-hidden="true"><div class="sf-front-mist"></div></div>
+          <div class="sf-scene-shade" aria-hidden="true"></div><div class="sf-grain" aria-hidden="true"></div>
+          <div class="sf-scene-top"><span class="sf-eyebrow"><i></i> ENERGIA EM OUTRA PERSPECTIVA</span>
+            <div class="sf-theme" role="group" aria-label="Iluminação da mansão"><button type="button" data-sf-theme="day" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg> Dia</button><button type="button" data-sf-theme="night" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.6 15.4A9 9 0 0 1 8.6 3.4a9 9 0 1 0 12 12Z"/></svg> Noite</button></div>
+          </div>
+          <div class="sf-scene-copy"><div><p class="sf-scene-kicker">SET77 LABS · SOLAR ENGINE™</p><h2 id="sf-footer-title">SET<span>77</span><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M32 5v54M5 32h54M13 13l38 38M13 51l38-38"/></g></svg></h2></div>
+            <div class="sf-scene-cta"><p>Um novo olhar sobre a energia.<br>Do sol ao seu próximo projeto.</p><a href="#briefing" class="sf-cta">Vamos conversar <span aria-hidden="true">↗</span></a></div>
+          </div>
+          <p class="sf-visual-note">Visualização conceitual · dia e noite são demonstrações de iluminação.</p>
+        </div>
+        <div class="sf-footer-base">
+          <div class="sf-footer-links"><a href="#lugar" class="sf-footer-brand" aria-label="SET77 Solar Engine, voltar ao início">SET77 <span>Solar Engine™</span></a><div><span>EXPERIÊNCIA</span><a href="#superficie">Tecnologia solar</a><a href="#cidade">Energia em casa</a><a href="#campo">Energia no campo</a></div><div><span>SEU PROJETO</span><a href="#configurar">Simulação</a><a href="#briefing">Contato e briefing</a><a href="#duvidas">Dúvidas frequentes</a></div><a class="sf-backtop" href="#lugar" aria-label="Voltar ao início">Voltar ao início <span aria-hidden="true">↑</span></a></div>
+          <div class="sf-footer-legal"><span>© 2026 SET77 Labs · Solar Engine™</span><span>Experiência demonstrativa · cenas e estimativas ilustrativas</span><span>DESIGNED &amp; DEVELOPED BY SET77 LABS</span></div>
+        </div>
+      </footer>
+    </div>
   </main>
 
   <!-- MODO EXPLORAR: controles só aparecem quando o visitante assume a câmera -->
