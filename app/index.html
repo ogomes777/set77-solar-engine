@@ -318,12 +318,18 @@
       </div>
     </section>
     <div id="solar-final-extra" class="finale-extra" data-final-extra data-theme="day" hidden>
-      <div class="sf-continuous-sky" aria-hidden="true"><div class="sf-sky-day"></div><div class="sf-sky-night"></div><div class="sf-stars"></div></div>
+      <div class="sf-continuous-sky" data-sf-atmosphere aria-hidden="true">
+        <div class="sf-sky-day"></div><div class="sf-sky-night"></div><div class="sf-stars"></div>
+        <div class="sf-layer sf-distance" data-sf-depth=".18" data-sf-clouds="distance"></div>
+        <div class="sf-layer sf-faq-distant" data-sf-depth=".18" data-sf-clouds="faq-distance"></div>
+        <div class="sf-layer sf-horizon" data-sf-depth=".34" data-sf-clouds="horizon"></div>
+        <div class="sf-layer sf-faq-near" data-sf-depth=".34" data-sf-clouds="faq-near"></div>
+        <div class="sf-layer sf-foreground" data-sf-depth=".7" data-sf-clouds="foreground"></div>
+        <div class="sf-atmospheric-light"></div><div class="sf-atmospheric-shade"></div><div class="sf-grain"></div>
+      </div>
       <section id="duvidas" class="sf-faq" data-final-faq aria-labelledby="sf-faq-title" data-visible="false">
-        <div class="sf-faq-atmosphere" aria-hidden="true"><div class="sf-layer sf-faq-distant" data-sf-depth=".18" data-sf-clouds="faq-distance"></div><div class="sf-layer sf-faq-near" data-sf-depth=".34" data-sf-clouds="faq-near"></div></div>
         <div class="sf-faq-inner">
           <div class="sf-faq-intro">
-            <span class="sf-eyebrow"><i></i> SET77 SOLAR ENGINE™ / DÚVIDAS</span>
             <h2 id="sf-faq-title" tabindex="-1" data-cinema-reactive-title data-lit="false" aria-label="Clareza em cada decisão."><span class="cinema-title-base">Clareza em<br>cada <em>decisão.</em></span><span class="cinema-title-lens" aria-hidden="true"><span class="cinema-title-refracted">Clareza em<br>cada <em>decisão.</em></span></span></h2>
             <p>Entenda o caminho da energia, do primeiro módulo ao seu próximo projeto.</p>
           </div>
@@ -341,9 +347,6 @@
       </section>
       <footer class="footer" id="solar-footer" aria-labelledby="sf-footer-title">
         <div class="sf-sky-scene" data-sf-scene data-theme="day" data-visible="false">
-          <div class="sf-layer sf-sky" data-sf-depth=".05" aria-hidden="true"><div class="sf-sun"></div></div>
-          <div class="sf-layer sf-distance" data-sf-depth=".18" data-sf-clouds="distance" aria-hidden="true"></div>
-          <div class="sf-layer sf-horizon" data-sf-depth=".34" data-sf-clouds="horizon" aria-hidden="true"><div class="sf-horizon-mist"></div></div>
           <div class="sf-layer sf-property" data-sf-depth=".58" aria-hidden="true">
             <div class="sf-island"><div class="sf-island-float">
               <img class="sf-mansion-day" data-sf-day src="/media/finale/mansion-day.webp" width="1448" height="1086" loading="lazy" decoding="async" alt="">
@@ -351,8 +354,6 @@
               <div class="sf-island-air"></div>
             </div><div class="sf-island-mist"></div></div>
           </div>
-          <div class="sf-layer sf-foreground" data-sf-depth="1" data-sf-clouds="foreground" aria-hidden="true"><div class="sf-front-mist"></div></div>
-          <div class="sf-scene-shade" aria-hidden="true"></div><div class="sf-grain" aria-hidden="true"></div>
           <div class="sf-scene-top">
             <div class="sf-theme" role="group" aria-label="Iluminação da mansão"><button type="button" data-sf-theme="day" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg> Dia</button><button type="button" data-sf-theme="night" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.6 15.4A9 9 0 0 1 8.6 3.4a9 9 0 1 0 12 12Z"/></svg> Noite</button></div>
           </div>
