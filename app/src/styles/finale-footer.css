@@ -146,3 +146,8 @@ html[data-finale-extra='true'] .light-beacons,html[data-finale-extra='true'] .ho
 .finale-extra[data-theme='night'] .sf-faq::after{background:radial-gradient(ellipse at 32% 42%,#03091345,transparent 75%),radial-gradient(ellipse at 78% 45%,#03091365,transparent 72%)}
 @media(max-width:860px){.sf-faq{padding-top:125px}.sf-scene-top{justify-content:flex-end}.sf-footer-brand{font-size:34px}.sf-footer-legal{font-size:12px;gap:10px}.sf-footer-base{padding:42px 24px 26px}}
 @media(prefers-reduced-motion:reduce){.sf-continuous-sky *,.sf-faq .sf-cloud,.sf-faq .sf-layer{animation:none!important;transition:none!important}.sf-faq .sf-cloud{transform:translate3d(var(--initial),0,0)!important}.sf-faq .sf-layer{transform:none!important}.sf-faq-intro h2[data-cinema-reactive-title]{pointer-events:none}}
+
+/* Fade local fog into the shared sky before the legal block, not at its edge. */
+.sf-horizon,.sf-foreground{mask-image:linear-gradient(180deg,transparent,#000 12%,#000 80%,transparent 100%)}
+.sf-scene-shade{background:linear-gradient(180deg,transparent 0%,transparent 56%,#0b17241a 67%,#101c2a66 84%,transparent 100%),radial-gradient(ellipse at 78% 80%,#0b172455,transparent 48%)}
+.finale-extra[data-theme='night'] .sf-sky-scene[data-theme='night']{--sf-mist:inherit;--sf-cloud-filter:inherit}
