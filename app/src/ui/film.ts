@@ -550,7 +550,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   let revealedThrough = 0;
   function onBeaconProject(list: ProjectedBeacon[]) {
     revealedThrough = discoveredThrough(revealedThrough,director.frame.T);
-    const candidates = !inspecting && !liteMode && html.dataset.industrialCinema!=='true' && html.dataset.cinemaAnalytics!=='true' ? list.filter(p => (p.id!=='empresa'||!heroBlocksIndustrialBeacon(director.frame.T,opts.reducedMotion?director.frame.T:director.frame.ts))&&(html.dataset.serviceGallery!=='true'||['curral','aeroporto','porto'].includes(p.id))&&LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
+    const candidates = !heroBlocksIndustrialBeacon(director.frame.T,opts.reducedMotion?director.frame.T:director.frame.ts) && !inspecting && !liteMode && html.dataset.industrialCinema!=='true' && html.dataset.cinemaAnalytics!=='true' ? list.filter(p => (p.id!=='empresa'||!heroBlocksIndustrialBeacon(director.frame.T,opts.reducedMotion?director.frame.T:director.frame.ts))&&(html.dataset.serviceGallery!=='true'||['curral','aeroporto','porto'].includes(p.id))&&LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
     const layout = layoutBeacons(candidates,canvas.clientWidth,canvas.clientHeight);
     for (const beacon of LIGHT_BEACONS) {
       const button = beaconButtons.get(beacon.id)!;

@@ -1518,3 +1518,6 @@ html[data-service-gallery='true'] .act-6 .cue { opacity: 0 !important; pointer-e
 
 /* The opening hero owns the frame in both scroll directions; discovery is retained. */
 html[data-hero-beacon-blocked='true'] .light-beacon[data-beacon='empresa']{display:none!important;pointer-events:none;}
+
+/* No discovery UI during the hero or its industrial film, including reverse scroll. */
+html[data-hero-beacon-blocked='true'] .light-beacons{display:none!important;pointer-events:none;}

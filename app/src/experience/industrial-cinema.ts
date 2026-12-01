@@ -88,3 +88,6 @@ export function cinemaOverdriveAt(T:number,reduced=false){
     cable:envelope(p,.505,.53,.555,.586),impact:envelope(p,.515,.543,.575,.61),
     boost:p>=.505&&p<.75?easeRange(q,.55,1):0};
 }
+
+/** Yellow before cutaway; smoothly turns orange as the shell opens. The later red overdrive stays independent. */
+export function industrialWarmColorAt(T:number){return easeRange(T-1,.13,.235);}
