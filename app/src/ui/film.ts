@@ -13,6 +13,7 @@ import { computeRooftopLayout, modulesShownFor } from '../core/industrial-layout
 import { TIME_PRESETS, formatHour } from '../core/time.ts';
 import { ACTS, flowAt, hourAt, modulesFollowStateAt, ramp, veilAt } from '../experience/shots.ts';
 import { createFilmDirector, type FilmFrame } from '../experience/film-director.ts';
+import { createGoldenEarth } from './golden-earth.ts';
 import { explodeAt, LAYERS } from '../experience/exploded.ts';
 import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
 import { LIGHT_BEACONS, discoveredThrough, layoutBeacons } from '../scene/light-beacons.ts';
@@ -57,6 +58,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const capInput = $<HTMLInputElement>('[data-cap]');
   const layout = computeRooftopLayout();
   const director = createFilmDirector({ reducedMotion: opts.reducedMotion });
+  const goldenEarth=createGoldenEarth($<HTMLElement>('[data-golden-earth]'),opts.reducedMotion);
+  let earthCovered=false;
   let stage: Stage | null = null, rig: CameraRig | null = null, loading: Promise<void> | null = null;
   let liteMode = false, inspecting = false, flowOn = false, userHour: number | null = null;
   let zone: ZoneId = 'industrial'; let lastEnter: HTMLElement | null = null;
@@ -346,6 +349,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   }
   function paintDom(f: FilmFrame) {
     paintServices(f);
+    earthCovered=goldenEarth.paint(f.mode==='film');
+    html.dataset.goldenEarthActive=String(earthCovered);
     const ci=industrialCinemaAt(f.ts,opts.reducedMotion);
     const enabled=!inspecting&&f.mode==='film'&&!liteMode&&world.dataset.state==='live'&&!opts.reducedMotion;
     html.dataset.industrialCinema=String(enabled&&ci.active);
@@ -454,6 +459,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function shownFromState(): number { return modulesShownFor(estimateSolar(industrialKWp).panelCount, layout).shown; }
   function applyFilm(f: FilmFrame) {
     if (!stage || !rig || inspecting || liteMode) return;
+    if(earthCovered&&world.dataset.state==='live'){stage.setActive(false);return;}
+    stage.setActive(!document.hidden);
     const sceneT=galleryBackgroundTime(f.ts);
     rig.sample(sceneT, stage.aspect, pose);
     const ci=industrialCinemaAt(sceneT,opts.reducedMotion);
@@ -812,7 +819,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
           });
           stage.setMode('film');
           lastShown = -1; applyFilm(director.frame);
-          document.addEventListener('visibilitychange', () => stage?.setActive(!document.hidden && !liteMode));
+          document.addEventListener('visibilitychange', () => stage?.setActive(!document.hidden && !liteMode && (!earthCovered || inspecting)));
         } catch (err) { console.warn('[SET77] WebGL indisponível:', err); enterLite('falha no WebGL · imagens da mesma cena'); resolve(); }
       });
     })).catch((err) => { console.warn('[SET77] falha ao carregar a cena 3D:', err); enterLite('falha ao carregar · imagens da mesma cena'); });
