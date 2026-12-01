@@ -265,6 +265,7 @@ export function createStage(opts: StageOptions) {
     // While the optical insert fully owns the screen, don't animate hidden city geometry.
     const worldNeeded=mode!=='film'||liveCinema.worldNeeded;
     if(worldNeeded){
+      if(!reducedMotion&&(camera.position.x<-1080||controls.target.x<-1200)){world.coastalTick((now-t0)/1000);needsRender=true;}
       sunCapture.setCamera(camera.position);
       if (sunCapture.active) { sunCapture.tick(dt); needsRender = true; }
       if (flow.active) { flow.tick(dt); needsRender = true; }

@@ -23,7 +23,7 @@ const NAV_GROUPS:Record<string,{title:string;items:NavItem[]}>={
     {title:'Indústria e comércio',description:'Grandes coberturas e geração distribuída',href:'#superficie',image:'act-1-1600.webp'},
     {title:'Cidades',description:'Energia residencial e infraestrutura urbana',href:'#cidade',image:'act-5-1600.webp'},
     {title:'Campo',description:'Soluções solares para o território rural',href:'#campo',image:'act-6-1600.webp'},
-    {title:'Seu projeto',description:'Explore o cenário ideal',href:'#configurar',image:'act-7-1600.webp'}]},
+    {title:'Aeroportos e portos',description:'Aviação executiva e logística marítima',href:'#campo',image:'act-6-1600.webp'}]},
   solutions:{title:'Soluções',items:[
     {title:'Energia fotovoltaica',description:'Da superfície ao módulo',href:'#superficie',image:'act-1-1600.webp'},
     {title:'Tecnologia solar',description:'Precisão em cada componente',href:'#celula',image:'act-2-1600.webp'},

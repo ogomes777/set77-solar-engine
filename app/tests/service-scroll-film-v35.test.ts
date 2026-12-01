@@ -14,7 +14,7 @@ test('8 reais assets visuais gerados e armazenados localmente; nenhum case inven
    assert.ok(existsSync(asset),'missing independent service image: '+f.id);
    assert.ok(statSync(asset).size>150000, 'full-frame service image: '+f.id);
  }
- assert.equal(SERVICE_FRAMES.length,8);
+ assert.equal(SERVICE_FRAMES.length,10);
  assert.equal(ACTS.length,8,'must not introduce a ninth site section');
  assert.equal((html.match(/data-act="/g)||[]).length,8);
  assert.match(html,/VISUAIS CONCEITUAIS/);
@@ -43,7 +43,7 @@ test('one-by-one vertical reveal scrubs reversibly and remains independent of ti
    assert.ok(f.sceneDim>.6 || i===0);
    assert.deepEqual(serviceGalleryAt(T),serviceGalleryAt(T));
  }
- const frame=serviceGalleryAt(6.6);
+ const frame=serviceGalleryAt(6.8);
  assert.ok(frame.index>=0);
  assert.ok(frame.progress>0&&frame.progress<1);
  assert.equal(galleryBackgroundTime(6.6),6.6); // cenário 3D nunca congela
@@ -60,7 +60,7 @@ test('stage links scroll and backgrounds, while preserving native touch and FPS'
  assert.match(css,/\.service-cinema \{/);
  assert.match(css,/\.service-frame-art \{/);
  assert.match(css,/\.service-frame-photo \{/);
- assert.match(css,/\.act-6 \{ height: 860svh; \}/);
- assert.match(css,/\.act-6 \{ height: 930svh; \}/);
+ assert.match(css,/\.act-6 \{ height: 2380svh; \}/);
+ assert.match(css,/\.act-6 \{ height: 2550svh; \}/);
  assert.match(css,/pointer-events: none/);
 });

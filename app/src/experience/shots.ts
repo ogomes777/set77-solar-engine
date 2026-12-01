@@ -21,7 +21,7 @@ export const ACTS: ReadonlyArray<Act> = Object.freeze([
   { id: 'caminho', index: 3, kicker: 'O caminho', title: 'Da luz ao uso.', hold: 3.8 },
   { id: 'rede', index: 4, kicker: 'A rede', title: 'A energia segue pela rede.', hold: 4.88 },
   { id: 'cidade', index: 5, kicker: 'A cidade', title: 'A cidade acende aos poucos.', hold: 5.35 },
-  { id: 'campo', index: 6, kicker: 'O campo', title: 'Do telhado ao território.', hold: 6.66 },
+  { id: 'campo', index: 6, kicker: 'O campo', title: 'Do telhado ao território.', hold: 6.24 },
   { id: 'decidir', index: 7, kicker: 'Decidir', title: 'Seu cenário, no mesmo mundo.', hold: 7.5 },
 ]);
 export const FILM_END = ACTS.length; // 8
@@ -67,10 +67,18 @@ export const SHOTS: ReadonlyArray<ShotKey> = Object.freeze([
   { T: 5.87, eye: [-519, 92, -62], target: [-640, 4, -40], lens: 30, portrait: { eye: [-519, 112, -60], target: [-640, 4, -40], lens: 24 } },
   { T: 5.96, eye: [-600, 130, 60], target: [-820, 0, 30], lens: 30, portrait: { eye: [-590, 160, 90], target: [-820, 0, 30], lens: 24 } },
   // 06 · O CAMPO — volta à linha rural: usina em solo (faces ao norte) e curral solar com gado
-  { T: 6.16, eye: [-760, 60, 76], target: [-900, 4, 18], lens: 30, portrait: { eye: [-752, 76, 96], target: [-900, 4, 18], lens: 24 } },
-  { T: 6.38, eye: [-852, 56, -252], target: [-986, 0, -130], lens: 30, portrait: { eye: [-838, 84, -296], target: [-986, 0, -130], lens: 24 } },
-  { T: 6.66, eye: [-905, 28, 60], target: [-955, 2, 112], lens: 32, portrait: { eye: [-896, 40, 46], target: [-955, 2, 112], lens: 24 } },
-  { T: 6.88, eye: [-930, 4.6, 92], target: [-955, 1.5, 114], lens: 28, portrait: { eye: [-928, 4.8, 90], target: [-955, 1.6, 114], lens: 22 } },
+  { T: 6.06, eye: [-760, 60, 76], target: [-900, 4, 18], lens: 30, portrait: { eye: [-752, 76, 96], target: [-900, 4, 18], lens: 24 } },
+  { T: 6.14, eye: [-852, 56, -252], target: [-986, 0, -130], lens: 30, portrait: { eye: [-838, 84, -296], target: [-986, 0, -130], lens: 24 } },
+  { T: 6.24, eye: [-905, 28, 60], target: [-955, 2, 112], lens: 32, portrait: { eye: [-896, 40, 46], target: [-955, 2, 112], lens: 24 } },
+  { T: 6.30, eye: [-930, 4.6, 92], target: [-955, 1.5, 114], lens: 28, portrait: { eye: [-928, 4.8, 90], target: [-955, 1.6, 114], lens: 22 } },
+  // Coast: travel along the same overhead line, then explore the airport and harbor.
+  { T:6.35,eye:[-980,25,54],target:[-1120,10,37],lens:29,portrait:{eye:[-980,27,57],target:[-1120,10,37],lens:23}},
+  { T:6.41,eye:[-1130,13,45],target:[-1280,10,37],lens:26,portrait:{eye:[-1130,15,47],target:[-1280,10,37],lens:20}},
+  { T:6.48,eye:[-1290,80,80],target:[-1350,8,-75],lens:30,portrait:{eye:[-1280,120,118],target:[-1350,8,-75],lens:24}},
+  { T:6.53,eye:[-1415,88,50],target:[-1350,8,-75],lens:30,portrait:{eye:[-1430,120,95],target:[-1350,8,-75],lens:23}},
+  { T:6.57,eye:[-1510,24,50],target:[-1660,12,37],lens:27,portrait:{eye:[-1510,30,56],target:[-1660,12,37],lens:22}},
+  { T:6.63,eye:[-1570,95,240],target:[-1710,8,85],lens:30,portrait:{eye:[-1550,132,290],target:[-1710,8,85],lens:24}},
+  { T:6.98,eye:[-1575,210,410],target:[-1690,3,95],lens:30,portrait:{eye:[-1550,260,480],target:[-1690,3,95],lens:24}},
   // 07 · DECIDIR — sobe até o território integrado: galpão, linha, cidade e campo; a estação de decisão abre sobre o mesmo mundo
   { T: 7.3, eye: [-470, 250, 330], target: [-690, 0, -40], lens: 30, portrait: { eye: [-470, 420, 560], target: [-690, 0, -20], lens: 24 } },
   { T: 8.0, eye: [-440, 240, 315], target: [-670, 0, -40], lens: 30, portrait: { eye: [-440, 400, 540], target: [-670, 0, -20], lens: 24 } },

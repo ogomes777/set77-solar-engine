@@ -1092,7 +1092,7 @@ html[data-mode='inspect'] .act-0 .cue-hero { visibility: hidden; }
 
 /* V3.5 | Galeria integrada ao ATO 06: transfere temporariamente a atenção do
  * filme 3D para imagens autorais sem criar seção ou substituir o mundo. */
-.act-6 { height: 860svh; }
+.act-6 { height: 2380svh; }
 .service-cinema {
   position: fixed; inset: 0; z-index: 9;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
@@ -1213,7 +1213,7 @@ html[data-service-gallery='true'] .act-6 .cue { opacity: 0 !important; pointer-e
 .application-story details a { display: inline-flex; padding: 10px 0 6px; color: #ffe26a; font-size: 12px; font-weight: 650; }
 
 @media(max-width: 900px){
-  .act-6 { height: 930svh; }
+  .act-6 { height: 2550svh; }
   .service-cinema { padding: calc(var(--nav-h) + 2svh) 24px 4svh; }
   .service-frame { grid-template-columns: 1fr; grid-template-rows: minmax(0,1fr) auto; gap: 11px; }
   .service-frame-art { height: min(55svh,500px); width: min(69vw,340px); justify-self: center; align-self: end; }

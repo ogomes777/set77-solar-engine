@@ -24,6 +24,7 @@ export interface World {
   life: LifeUniforms;
   zoneRoots: Partial<Record<import('../experience/territory-plan.ts').ZoneId, THREE.Object3D>>;
   nightMaterials: Array<{ mat: THREE.MeshStandardMaterial; max: number }>;
+  coastalTick(t:number):void;
   nightGlows: Array<{ mat: THREE.MeshBasicMaterial; max: number }>;
   anchors: Record<string, THREE.Vector3>;
   bounds: THREE.Box3;
@@ -111,7 +112,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
     p.name = `pave_${kind}`; root.add(shadow(p, false, true)); return p;
   };
   const ROAD_Z0 = BZ + 48, ROAD_Z1 = BZ + 60; // via pública E-O que some no horizonte
-  pave(-1400, ROAD_Z0, 1400, ROAD_Z1, 'asphalt', 0.025);
+  pave(-1920, ROAD_Z0, 1400, ROAD_Z1, 'asphalt', 0.025);
   pave(-44, BZ + 14.5, 70, BZ + 38, 'asphalt', 0.03);   // pátio de manobras
   pave(30, BZ - 26, 66, BZ + 14.5, 'asphalt', 0.031);   // estacionamento
   pave(4, BZ + 38, 22, ROAD_Z0, 'asphalt', 0.03);       // acesso
@@ -576,7 +577,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const bounds = new THREE.Box3(new THREE.Vector3(-SITE.w / 2, -SITE.depth, -SITE.d / 2), new THREE.Vector3(SITE.w / 2, 14, SITE.d / 2));
 
   return {
-    root, layout, modules, rails, parts: { ...parts, ...territory.parts }, life: territory.life, zoneRoots: { ...territory.zoneRoots, industrial: bldg }, nightMaterials, nightGlows, anchors: { ...anchors, ...territory.anchors }, bounds, macro, conductors, polePts,
+    root, layout, modules, rails, coastalTick:territory.coastalTick, parts: { ...parts, ...territory.parts }, life: territory.life, zoneRoots: { ...territory.zoneRoots, industrial: bldg }, nightMaterials, nightGlows, anchors: { ...anchors, ...territory.anchors }, bounds, macro, conductors, polePts,
     setModulesShown(n: number) {
       modules.count = Math.max(0, Math.min(layout.modules.length, Math.round(n)));
       macro.group.visible = modules.count > macroIdx;
