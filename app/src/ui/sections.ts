@@ -42,29 +42,41 @@ const NAV_GROUPS:Record<string,{title:string;items:NavItem[]}>={
 };
 export function initNav() {
   const nav=$<HTMLElement>('[data-nav]'),toggle=$<HTMLButtonElement>('.nav-toggle'),menu=$<HTMLElement>('#chapters');
+  const chapterPanel=$('[data-nav-chapters]'),searchCaption=$('[data-nav-search-caption]');
   const content=$('[data-nav-content]'),searchbox=$('[data-nav-searchbox]'),search=$<HTMLButtonElement>('[data-nav-search]'),query=$<HTMLInputElement>('#solar-nav-query'),results=$('[data-nav-results]');
   const groups=$$<HTMLButtonElement>('[data-nav-group]'),hover=matchMedia('(hover:hover) and (pointer:fine)');
   let active='',scrollQueued=false;
   const link=(item:NavItem,card=false)=>{
     const a=el('a',{href:item.href,className:card?'solar-nav-card':'solar-nav-result'});
-    if(card&&item.image)a.append(el('img',{src:import.meta.env.BASE_URL+'renders/'+item.image,alt:'',loading:'lazy',decoding:'async'}));
+    if(card&&item.image)a.append(el('img',{src:import.meta.env.BASE_URL+(item.image.includes('/')?item.image:'renders/'+item.image),alt:'',loading:'lazy',decoding:'async'}));
     a.append(el('span',{className:'solar-nav-card-body'},el('strong',{textContent:item.title}),el('small',{textContent:item.description}),el('span',{className:'solar-nav-arrow',textContent:'↗'})));return a;
   };
   const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const renderSearch=()=>{
     const term=normalize(query.value.trim());
-    const chapters=$$<HTMLAnchorElement>('[data-chapter-list] a').map(a=>({title:a.textContent||'',description:'Capítulo da experiência',href:a.hash}));
-    const all=[...Object.values(NAV_GROUPS).flatMap(g=>g.items),...chapters];
+    const chapters:NavItem[]=$<HTMLAnchorElement>('[data-chapter-list] a').map((a,i)=>({title:a.textContent||'',description:'Capítulo da experiência',href:a.hash,image:'act-'+i+'-1600.webp'}));
+    const featured:NavItem[]=[
+      {title:'Indústria solar',description:'Coberturas e geração fotovoltaica',href:'#superficie',image:'media/services/industria.jpg'},
+      {title:'Energia em casa',description:'Soluções residenciais',href:'#cidade',image:'media/services/residencia.jpg'},
+      {title:'Aeroporto solar',description:'Aviação executiva e operações aeroportuárias',href:'#campo',image:'media/services/aeroporto.jpg'},
+      {title:'Porto solar',description:'Exportação, navios e logística marítima',href:'#campo',image:'media/services/porto.jpg'},
+      {title:'Usina solar',description:'Geração em solo e energia no campo',href:'#campo',image:'media/services/usina.jpg'},
+      {title:'Recarga elétrica',description:'Estações de carregamento de veículos',href:'#cidade',image:'media/services/recarga.jpg'},
+      {title:'Baterias BESS',description:'Armazenamento de energia',href:'#campo',image:'media/services/bess.jpg'}
+    ];
+    const all=[...featured,...Object.values(NAV_GROUPS).flatMap(g=>g.items).map(item=>({...item,image:item.image??'act-7-1600.webp'})),...chapters];
     // Filter first: related sectors share a destination but remain individually searchable.
     const matching=all.filter(item=>normalize(item.title+' '+item.description).includes(term));
     const matches=matching.filter((item,i)=>matching.findIndex(x=>x.title===item.title&&x.href===item.href)===i);
-    results.replaceChildren(...(matches.length?matches.map(x=>link(x)):[el('p',{textContent:'Nenhum capítulo encontrado.'})]));
+    const shown=term?matches:featured.slice(0,4);
+    searchCaption.textContent=term?(shown.length+' '+(shown.length===1?'resultado':'resultados')):'Explore nossas soluções';
+    results.replaceChildren(...(shown.length?shown.map(x=>link(x,true)):[el('p',{className:'solar-search-empty',textContent:'Nenhum resultado encontrado. Experimente outro termo.'})]));
   };
   function selectGroup(key:string,focus=false){
     if(active===key){if(key==='search'&&focus)query.focus();return;}
     active=key;
     groups.forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.navGroup===key)));search.setAttribute('aria-expanded',String(key==='search'));
-    content.hidden=key==='search';searchbox.hidden=key!=='search';
+    content.hidden=key==='search';searchbox.hidden=key!=='search';chapterPanel.hidden=key==='search';
     if(key==='search'){renderSearch();if(focus)query.focus();return;}
     const group=NAV_GROUPS[key];if(!group)return;
     content.replaceChildren(el('div',{className:'solar-nav-explore'},el('span',{className:'solar-nav-kicker',textContent:'SET77 SOLAR ENGINE'}),el('strong',{textContent:group.title}),el('a',{href:group.items[0].href,textContent:'Explorar ↗'})),...group.items.map(x=>link(x,true)));
