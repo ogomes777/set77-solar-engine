@@ -354,6 +354,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     cinemaFlash.style.opacity=copy.flash.toFixed(3);
     cinemaFlash.style.setProperty('--flight',String(ci.progress));
     cinemaFlash.style.setProperty('--copy-y',copy.flashY.toFixed(2)+'px');
+    cinemaFlash.style.setProperty('--copy-x',copy.flashX.toFixed(2)+'px');
     cinemaFlash.style.setProperty('--integrated-glint',(130-160*copy.glint).toFixed(2)+'%');
     cinemaFlash.dataset.second=String(ci.progress>=.77);
     cinemaFlash.setAttribute('aria-hidden',String(copy.flash<.1));
@@ -361,6 +362,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     cinemaRoom.style.opacity=copy.room.toFixed(3);
     cinemaRoom.style.setProperty('--room-flight',String(ci.progress));
     cinemaRoom.style.setProperty('--copy-y',copy.roomY.toFixed(2)+'px');
+    cinemaRoom.style.setProperty('--copy-x',copy.roomX.toFixed(2)+'px');
     cinemaRoom.setAttribute('aria-hidden',String(copy.room<.1));
     cinemaRoom.dataset.glowActive=String(copy.room>.28&&!opts.reducedMotion);
     analytics.style.opacity=copy.analytics.toFixed(3);

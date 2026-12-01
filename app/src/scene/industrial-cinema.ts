@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { World } from './world.ts';
-import { industrialCinemaAt, industrialCutawayAt } from '../experience/industrial-cinema.ts';
+import { industrialCinemaAt, industrialCutawayAt, cinemaIgnitionAt } from '../experience/industrial-cinema.ts';
 
 /** Local reversible architectural cutaway, not a replacement for the electrical model. */
 export function createIndustrialCinema(world:World,reduced:boolean){
@@ -111,9 +111,9 @@ export function createIndustrialCinema(world:World,reduced:boolean){
   const dotsGeo=new THREE.BufferGeometry();const pos=new Float32Array(paths.length*3*3);dotsGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const dotMat=new THREE.PointsMaterial({color:'#d3f8ff',size:.44,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});
   const dots=new THREE.Points(dotsGeo,dotMat);dots.frustumCulled=false;root.add(dots);
-  let state=industrialCinemaAt(0,reduced),last=-1;
+  let state=industrialCinemaAt(0,reduced),ignition=cinemaIgnitionAt(0,reduced),last=-1;
   function setProgress(T:number){
-    if(T===last)return false;last=T;state=industrialCinemaAt(T,reduced);
+    if(T===last)return false;last=T;state=industrialCinemaAt(T,reduced);ignition=cinemaIgnitionAt(T,reduced);
     const cutaway=industrialCutawayAt(T,reduced);
     clipX.constant=L/2+2-L*cutaway.x-2*cutaway.opening;
     clipZ.constant=z0+W/2+2-W*cutaway.z-2*cutaway.opening;
@@ -126,9 +126,9 @@ export function createIndustrialCinema(world:World,reduced:boolean){
   }
   let clock=0;
   function tick(dt:number){if(!root.visible)return;clock+=dt;const pulse=.88+.12*Math.sin(clock*3.5);
-    gold.opacity=state.amber*.92*pulse;goldHalo.opacity=state.amber*.20;
-    blue.opacity=state.blue*.96*pulse;blueHalo.opacity=state.blue*.23;
-    dotMat.opacity=Math.max(state.amber,state.blue)*.95;dotMat.color.set(state.blue>state.amber?'#c7f7ff':'#fff1aa');
+    gold.opacity=Math.min(1,state.amber*.92*pulse+ignition.charge*.65);goldHalo.opacity=Math.min(.88,state.amber*.20+ignition.burst*.72);
+    blue.opacity=Math.min(1,state.blue*.96*pulse+ignition.burst*.58);blueHalo.opacity=Math.min(.64,state.blue*.23+ignition.burst*.45);
+    dotMat.opacity=Math.min(1,Math.max(state.amber,state.blue,ignition.charge)*.95+ignition.burst*.4);dotMat.size=.44+ignition.burst*.85;dotMat.color.set(state.blue>state.amber?'#c7f7ff':'#fff1aa');
     paths.forEach((p,i)=>{for(let j=0;j<3;j++){const t=(clock*.19+j/3+i*.071)%1;const v=p.getPoint(t);pos.set([v.x,v.y,v.z],(i*3+j)*3);}});
     dotsGeo.attributes.position.needsUpdate=true;
   }
