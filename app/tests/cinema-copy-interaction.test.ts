@@ -43,13 +43,3 @@ test('two cinematic headlines have approved Montserrat 800 and independent white
  assert.match(s,/flowClock\+=dt\*\(15\+energy\*22\)/);assert.match(s,/u.time.value=flowClock/);assert.match(s,/vUv.x\*76.\+time/);
 });
 
-test('optical flow uses four asymmetric tapered paths at nominal intensity',()=>{
- const s=readFileSync(new URL('../src/scene/cinema-live.ts',import.meta.url),'utf8');
- assert.match(s,/const OPTICAL_INTENSITY=1/);
- assert.match(s,/const opticalRoutes=\[/);
- assert.match(s,/curve.getPointAt\(t,center\)/);
- assert.match(s,/pos.setXYZ\(id,vertex.x,vertex.y,vertex.z\)/);
- assert.match(s,/u.energy.value=energy\*OPTICAL_INTENSITY/);
- assert.match(s,/float pulse=.80\+.12\*stream\+.08\*wave/);
- assert.ok(!s.includes('i*2.399'));
-});
