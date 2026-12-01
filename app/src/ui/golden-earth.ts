@@ -4,14 +4,15 @@
 import type { EarthCinema } from '../scene/golden-earth-cinema.ts';
 import { cinemaPointerAt } from '../experience/industrial-cinema.ts';
 import { EARTH_GOLD } from '../experience/golden-earth-palette.ts';
+import { finaleAt } from '../experience/golden-earth-finale.ts';
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
 export function goldenEarthAt(progress:number,reduced=false){
   const p=reduced?1:clamp(Number.isFinite(progress)?progress:0);
-  return {progress:p,longitude:-48+360*p,light:smooth((p-.24)/.70),scale:.64+.36*smooth((p-.06)/.52),
-    background:smooth((p-.02)/.64),first:smooth((p-.38)/.22),second:smooth((p-.52)/.22),
-    sweep:150-200*smooth((p-.68)/.30),art:smooth((p-.10)/.37),
-    transfer:smooth(p/.12)*(1-smooth((p-.57)/.32)),reveal:smooth((p-.07)/.46)};
+  return {progress:p,longitude:-48+360*smooth((p-.28)/.72),light:smooth((p-.33)/.55),scale:.38+.62*smooth((p-.29)/.38),
+    background:smooth((p-.20)/.37),first:smooth((p-.55)/.19),second:smooth((p-.67)/.20),
+    sweep:150-200*smooth((p-.78)/.21),art:smooth((p-.29)/.29),
+    transfer:smooth((p-.18)/.16)*(1-smooth((p-.67)/.25)),reveal:smooth((p-.30)/.34),...finaleAt(p)};
 }
 export type EarthFrame=ReturnType<typeof goldenEarthAt>;
 export function createGoldenEarth(root:HTMLElement,reduced:boolean){
@@ -97,5 +98,5 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     const p=clamp(-r.top/Math.max(1,r.height-h));draw(p);
     return pinned&&goldenEarthAt(p,reduced).background>=.999;
   }
-  return {paint,get visible(){return visible;}};
+  return {paint,get visible(){return visible;},get progress(){return visible?lastProgress:0;}};
 }

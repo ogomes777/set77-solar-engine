@@ -12,6 +12,8 @@ import { createLiveCinema } from './cinema-live.ts';
 import { buildSunCapture } from './sun-capture.ts';
 import { createHeroBacktype } from './hero-backtype.ts';
 import { createCinematicNetwork } from './cinematic-network.ts';
+import { createEarthCityHandoff } from './earth-city-handoff.ts';
+import type { FilmPose } from './camera-rig.ts';
 import { HOTSPOTS, type PartKey } from './hotspots.ts';
 import { LIGHT_BEACONS, beaconRange } from './light-beacons.ts';
 import { applyFilmOrbit, dragOrbit, resumeOrbit, type FilmOrbitOffset } from '../experience/film-orbit.ts';
@@ -134,6 +136,8 @@ export function createStage(opts: StageOptions) {
   scene.add(sunCapture.group);
   const cinematicNetwork = createCinematicNetwork(quality, reducedMotion, world);
   scene.add(cinematicNetwork.root);
+  const earthCity=createEarthCityHandoff(world,quality,reducedMotion);
+  scene.add(earthCity.root);
 
   // ── ambiente (reflexos do céu nos módulos), regenerado com throttle
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -292,6 +296,7 @@ export function createStage(opts: StageOptions) {
     if (liveCinema.active && mode==='film') { liveCinema.tick(dt); needsRender=true; }
     if (worldNeeded) {
       if (cinematicNetwork.active) { cinematicNetwork.tick(dt); needsRender = true; }
+      if (earthCity.active && mode==='film') { earthCity.tick(dt); needsRender=true; }
     }
     if ((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion) {
       const k = (now - t0) / 1000; const h = world.macro;
@@ -310,7 +315,7 @@ export function createStage(opts: StageOptions) {
       if(worldNeeded) project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
       if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
-    } else if (!liveCinema.active && !tweens.length && !flow.active && !cinematicNetwork.active && !sunCapture.active && !envPending && !((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
+    } else if (!liveCinema.active && !tweens.length && !flow.active && !cinematicNetwork.active && !earthCity.active && !sunCapture.active && !envPending && !((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
   }
 
   // ── projeção dos hotspots para HTML
@@ -444,6 +449,8 @@ export function createStage(opts: StageOptions) {
       moveCamera(pos, target, animate ? 1700 : 0); invalidate();
     },
     /** Explosão de luz quando a cidade termina de acender (0..1, dirigida pelo scroll). */
+    setEarthFinale(p: number) { if(earthCity.setProgress(p))invalidate(); },
+    sampleEarthFinale(pose:FilmPose,p:number) { earthCity.samplePose(pose,p,camera.aspect); },
     setCinematicProgress(T: number) { if (cinematicNetwork.setProgress(T)) invalidate(); if(industrialCinema.setProgress(T))invalidate(); if(liveCinema.setProgress(T))invalidate(); },
     /** Letreiro “SOLAR ENERGY”: linha de base e escala no mundo (oclusão real pelo galpão; ver hero-backtype.ts). */
     setHeroLettering(f: { visible: boolean; base: number; scale: number; hollow?: number; organic?: number; charge?: number; burst?: number; shock?: number; gold?: number; heat?: number }) { heroBackdrop.setFrame(f); invalidate(); },
@@ -558,7 +565,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** O diretor mantém o progresso; o gesto de órbita é uma camada sobre a câmera do filme. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { industrialCinema.setProgress(0); liveCinema.setProgress(0); filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { earthCity.setProgress(0); industrialCinema.setProgress(0); liveCinema.setProgress(0); filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number, progress: number) {
       if (mode !== 'film' || returning) return;
       if (filmProgress !== null) filmOffset = resumeOrbit(filmOffset,filmProgress,progress,filmDragging);

@@ -14,6 +14,7 @@ import { TIME_PRESETS, formatHour } from '../core/time.ts';
 import { ACTS, flowAt, hourAt, modulesFollowStateAt, ramp, veilAt } from '../experience/shots.ts';
 import { createFilmDirector, type FilmFrame } from '../experience/film-director.ts';
 import { createGoldenEarth } from './golden-earth.ts';
+import { finaleAt } from '../experience/golden-earth-finale.ts';
 import { explodeAt, LAYERS } from '../experience/exploded.ts';
 import { HOTSPOTS, hotspotById, hotspotsForZone } from '../scene/hotspots.ts';
 import { LIGHT_BEACONS, discoveredThrough, layoutBeacons } from '../scene/light-beacons.ts';
@@ -406,7 +407,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
         const stageEl = stages[i]; if (stageEl) stageEl.dataset.off = String(v <= 0.01);
       }
     }
-    const vv = Math.min(0.9, Math.round((veilAt(f.ts) + f.jump * 0.55) * 100) / 100);
+    const vv = Math.min(0.9, Math.round((veilAt(f.ts) + f.jump * 0.55) * 100) / 100)*(1-finaleAt(goldenEarth.progress).approach);
     if (vv !== lastVeil) { lastVeil = vv; veil.style.setProperty('--veil', String(vv)); }
     const step = flowAt(f.ts).step ?? (f.ts >= 4.25 && f.ts < 5 ? 'consumo' : null);
     const ex = explodeAt(Math.min(1, Math.max(0, (opts.reducedMotion ? f.T : f.ts) - 2)));
@@ -459,6 +460,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function shownFromState(): number { return modulesShownFor(estimateSolar(industrialKWp).panelCount, layout).shown; }
   function applyFilm(f: FilmFrame) {
     if (!stage || !rig || inspecting || liteMode) return;
+    const finale=goldenEarth.visible&&!opts.reducedMotion?goldenEarth.progress:0;
+    const finaleFrame=finaleAt(finale);
+    stage.setEarthFinale(finale);
     if(earthCovered&&world.dataset.state==='live'){stage.setActive(false);return;}
     stage.setActive(!document.hidden);
     const sceneT=galleryBackgroundTime(f.ts);
@@ -485,13 +489,15 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       pose.lens+=((portrait?42:52)-pose.lens)*dive;
     }
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts), calm=1-cinemaOverdriveAt(sceneT).dive; pose.eye.x += breath[0]*calm; pose.eye.y += breath[1]*calm; pose.eye.z += breath[2]*calm; }
+    if(finaleFrame.approach>0)stage.sampleEarthFinale(pose,finale);
     stage.setFilmPose(pose.eye, pose.target, pose.lens, f.T);
     stage.setCinematicProgress(sceneT);
     const hero = heroFrameAt(f.T, opts.reducedMotion);
     stage.setHeroLettering(letteringPose(hero));
     stage.setExplode(Math.min(1, Math.max(0, f.ts - 2)));
     stage.setHeroPreviewLift(heroPanelFloatAt(f.T, opts.reducedMotion));
-    stage.setHourFast(hourAt(sceneT));
+    const baseHour=hourAt(sceneT);
+    stage.setHourFast(baseHour+(21.1-baseHour)*finaleFrame.night);
     stage.setHeroSunAccent(f.act === 0 && !opts.reducedMotion ? hero.warmth : 0);
     stage.setCityWave(cityWaveAt(f.ts)); stage.setCityBurst(opts.reducedMotion ? 0 : cityBurstAt(f.ts));
     const fl = flowAt(f.ts);

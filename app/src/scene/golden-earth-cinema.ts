@@ -53,22 +53,33 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
       // satellite relief, coastlines and visible urban texture beneath it.
       float spec=pow(max(dot(N,normalize(L+V)),0.),25.);
       gold+=uHot*spec*(.085+.14*uLight)*(.35+.65*(1.-landMask));
+      // Actual photographed city clusters, with a localized optical bloom.
       float citySignal=max(night.r,max(night.g,night.b));
-      float city=pow(citySignal,.53);
-      float core=smoothstep(.035,.68,citySignal);
+      vec2 px=vec2(1./4096.,1./2048.);
+      float surround=0.;
+      surround+=texture2D(uNight,vUv+px*vec2(2.,0.)).r;
+      surround+=texture2D(uNight,vUv-px*vec2(2.,0.)).r;
+      surround+=texture2D(uNight,vUv+px*vec2(0.,2.)).r;
+      surround+=texture2D(uNight,vUv-px*vec2(0.,2.)).r;
+      surround*=.25;
+      float city=pow(max(0.,citySignal),.40);
+      float core=smoothstep(.008,.48,citySignal);
       float sweep=smoothstep(-.15,.18,uLight*1.45-(vPosition.x*.32+vPosition.y*.18+.48));
-      gold+=city*uGold*1.8*sweep*uLight*(.70+.30*(1.-daySide));
-      gold+=core*uHot*.82*sweep*uLight;
-      gold+=borders*uGold*.27*uReveal*(.30+.70*daySide);
+      gold*=1.-.39*uLight;
+      gold+=uDeep*(.045+.14*landMask)*uLight;
+      gold+=city*uGold*3.4*sweep*uLight;
+      gold+=pow(max(0.,surround),.48)*uGold*1.22*sweep*uLight;
+      gold+=core*uHot*1.38*sweep*uLight;
+      gold+=borders*uGold*.095*uReveal*(.30+.70*daySide);
       float pulse=exp(-pow((vPosition.x*.55+vPosition.y*.26+.45-uPhase*1.4)*14.,2.));
       gold+=uGold*.88*pulse*landMask*uLight*(1.-uLight)*2.;
-      gold+=rim*uGold*(.12+.24*daySide);
+      gold+=rim*uGold*(.035+.065*daySide);
       // Compress only overbright values, protecting the yellow hue and texture
       // rather than allowing additive city highlights to clip to flat white.
       float peak=max(gold.r,max(gold.g,gold.b));
-      gold/=1.+max(0.,peak-.94)*.55;
+      gold/=1.+max(0.,peak-.90)*.75;
       float reveal=smoothstep(-.12,.19,uReveal*1.42-(vPosition.y*.28+vPosition.x*.27+.48));
-      float alpha=reveal*smoothstep(0.,.12,uReveal);
+      float alpha=mix(reveal*smoothstep(0.,.12,uReveal),1.,smoothstep(.75,1.,uReveal));
       if(alpha<.008)discard;
       gl_FragColor=vec4(gold,alpha);
       #include <colorspace_fragment>
@@ -124,12 +135,12 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
     if(w===width&&h===height&&key===last)return;last=key;
     if(w!==width||h!==height){width=w;height=h;const ratio=Math.min(window.devicePixelRatio||1,low?1:1.5,1920/w,1280/h);renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);const a=w/h;camera.aspect=a;camera.updateProjectionMatrix();}
     const a=w/h,portrait=w<=860,scale=portrait?Math.min(1.03,1.6*a*.86):Math.min(1.30,1.6*a*.56);
-    root.position.set(portrait?0:.50*1.6*a,portrait?.43:0,0);
+    root.position.set((portrait?0:.50*1.6*a)*f.handoff,(portrait?.43:0)*f.handoff,0);
     root.scale.setScalar(scale);
     planet.rotation.set(.09+tilt*Math.PI/180,-(f.longitude+offset)*Math.PI/180,-.13);
     planet.scale.setScalar(f.scale);atmosphere.scale.setScalar(f.scale*1.035);
     earthMat.uniforms.uLight.value=f.light;earthMat.uniforms.uReveal.value=f.reveal;earthMat.uniforms.uPhase.value=f.progress;
-    atmo.uniforms.uAlpha.value=f.art*(.25+.46*f.light);for(const layer of [flow,halo]){layer.mat.uniforms.uProgress.value=f.progress;layer.mat.uniforms.uTransfer.value=f.transfer;layer.mat.uniforms.uClock.value=clock;layer.mesh.visible=f.transfer>.001;}
+    atmo.uniforms.uAlpha.value=f.art*(.12+.25*f.light);for(const layer of [flow,halo]){layer.mat.uniforms.uProgress.value=f.progress;layer.mat.uniforms.uTransfer.value=f.transfer;layer.mat.uniforms.uClock.value=clock;layer.mesh.visible=f.transfer>.001;}
     planet.visible=f.reveal>.001;atmosphere.visible=f.art>.001;
     renderer.render(scene,camera);
   }
