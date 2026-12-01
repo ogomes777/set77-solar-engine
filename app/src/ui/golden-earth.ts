@@ -26,8 +26,9 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
   const title=root.querySelector<HTMLElement>('[data-cinema-reactive-title]')!;
   let cinema:EarthCinema|null=null,loading=false,visible=false,lastProgress=0;
   let offset=0,tilt=0,velocity=0,clock=0,raf=0,lastTick=0,lastScroll=0,activePointer:number|null=null,px=0,py=0,pt=0;
+  let origin={x:0,y:0};
   const low=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
-  function render(){cinema?.paint(goldenEarthAt(lastProgress,reduced),offset,tilt,clock);}
+  function render(){cinema?.paint(goldenEarthAt(lastProgress,reduced),offset,tilt,clock,origin);}
   function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastTick=0;}
   function tick(now:number){
     raf=0;if(!visible||document.hidden||reduced||!cinema)return;
@@ -98,5 +99,5 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     const p=clamp(-r.top/Math.max(1,r.height-h));draw(p);
     return pinned&&goldenEarthAt(p,reduced).background>=.999;
   }
-  return {paint,get visible(){return visible;},get progress(){return visible?lastProgress:0;}};
+  return {paint,setOrigin(p:{x:number;y:number}){origin=p;if(visible)render();},get visible(){return visible;},get progress(){return visible?lastProgress:0;}};
 }

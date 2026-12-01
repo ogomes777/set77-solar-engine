@@ -449,7 +449,8 @@ export function createStage(opts: StageOptions) {
       moveCamera(pos, target, animate ? 1700 : 0); invalidate();
     },
     /** Explosão de luz quando a cidade termina de acender (0..1, dirigida pelo scroll). */
-    setEarthFinale(p: number) { if(earthCity.setProgress(p))invalidate(); },
+    setEarthFinale(p: number) { if(p>0){filmOffset={yaw:0,pitch:0};filmDragging=false;}if(earthCity.setProgress(p))invalidate(); },
+    earthFinaleOrigin() { camera.updateMatrixWorld(true);return earthCity.projectOrigin(camera); },
     sampleEarthFinale(pose:FilmPose,p:number) { earthCity.samplePose(pose,p,camera.aspect); },
     setCinematicProgress(T: number) { if (cinematicNetwork.setProgress(T)) invalidate(); if(industrialCinema.setProgress(T))invalidate(); if(liveCinema.setProgress(T))invalidate(); },
     /** Letreiro “SOLAR ENERGY”: linha de base e escala no mundo (oclusão real pelo galpão; ver hero-backtype.ts). */

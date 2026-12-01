@@ -60,7 +60,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const layout = computeRooftopLayout();
   const director = createFilmDirector({ reducedMotion: opts.reducedMotion });
   const goldenEarth=createGoldenEarth($<HTMLElement>('[data-golden-earth]'),opts.reducedMotion);
-  let earthCovered=false;
+  let earthCovered=false,earthWorldPaused=false;
   let stage: Stage | null = null, rig: CameraRig | null = null, loading: Promise<void> | null = null;
   let liteMode = false, inspecting = false, flowOn = false, userHour: number | null = null;
   let zone: ZoneId = 'industrial'; let lastEnter: HTMLElement | null = null;
@@ -463,7 +463,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const finale=goldenEarth.visible&&!opts.reducedMotion?goldenEarth.progress:0;
     const finaleFrame=finaleAt(finale);
     stage.setEarthFinale(finale);
-    if(earthCovered&&world.dataset.state==='live'){stage.setActive(false);return;}
+    if(earthCovered&&world.dataset.state==='live'){earthWorldPaused=true;stage.setActive(false);return;}
     stage.setActive(!document.hidden);
     const sceneT=galleryBackgroundTime(f.ts);
     rig.sample(sceneT, stage.aspect, pose);
@@ -491,6 +491,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts), calm=1-cinemaOverdriveAt(sceneT).dive; pose.eye.x += breath[0]*calm; pose.eye.y += breath[1]*calm; pose.eye.z += breath[2]*calm; }
     if(finaleFrame.approach>0)stage.sampleEarthFinale(pose,finale);
     stage.setFilmPose(pose.eye, pose.target, pose.lens, f.T);
+    if(goldenEarth.visible)goldenEarth.setOrigin(stage.earthFinaleOrigin());
     stage.setCinematicProgress(sceneT);
     const hero = heroFrameAt(f.T, opts.reducedMotion);
     stage.setHeroLettering(letteringPose(hero));
@@ -507,6 +508,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage.setNarrativeFlow(f.ts);
     const shown = modulesFollowStateAt(f.ts) && store.get().mode === 'industrial' ? shownFromState() : layout.modules.length;
     if (shown !== lastShown) { lastShown = shown; stage.setModulesShown(shown); }
+    // Restore the world to the current reverse-scroll pose before uncovering it.
+    if(earthWorldPaused){earthWorldPaused=false;stage.renderNow();}
   }
   director.subscribe((f) => { paintDom(f); applyFilm(f); });
 
@@ -747,18 +750,19 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   };
   addEventListener('pointermove', cityPtr, { passive: true }); addEventListener('pointerdown', cityPtr, { passive: true });
   // clique direto num lugar do filme (casa, estádio, carport, posto, usina, curral, galpão) → mesma exploração completa
-  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],.service-mini-host,[data-cinema-reactive-title]');
+  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],.service-mini-host,[data-cinema-reactive-title],[data-ge-drag]');
   // Livre para orbitar no filme: mouse arrasta em qualquer direção, dedo desliza horizontalmente.
   // O eixo vertical do toque continua pertencendo ao scroll nativo; nenhum botão ou mudança de capítulo.
   let filmGesture: {id:number; x:number; y:number; startX:number; startY:number; dragging:boolean; touch:boolean} | null = null;
   let ignoreClickUntil = 0;
   addEventListener('pointerdown', (e) => {
-    if (!stage || inspecting || liteMode || stage.returning || !e.isPrimary || e.button!==0 || interactive(e.target)) return;
+    if (!stage || inspecting || liteMode || goldenEarth.visible || stage.returning || !e.isPrimary || e.button!==0 || interactive(e.target)) return;
     filmGesture = {id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragging:false,touch:e.pointerType==='touch'};
   }, {passive:true});
   addEventListener('pointermove', (e) => {
     const g = filmGesture;
     if (!g || g.id!==e.pointerId || !stage || inspecting || liteMode) return;
+    if(goldenEarth.visible){endFilmOrbit();return;}
     const dx=e.clientX-g.x, dy=e.clientY-g.y;
     const totalX=e.clientX-g.startX, totalY=e.clientY-g.startY;
     if (!g.dragging) {
@@ -785,7 +789,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const z = interactive(e.target) ? null : stage.pickZone(e.clientX, e.clientY); html.dataset.hoverZone = z ?? '';
   }, { passive: true });
   addEventListener('click', (e) => {
-    if (!stage || inspecting || liteMode || performance.now()<ignoreClickUntil || interactive(e.target) || (e as PointerEvent).pointerType === 'touch') return; // no toque, os botões do texto (evita entrar sem querer ao rolar)
+    if (!stage || inspecting || liteMode || goldenEarth.visible || performance.now()<ignoreClickUntil || interactive(e.target) || (e as PointerEvent).pointerType === 'touch') return; // no toque, os botões do texto (evita entrar sem querer ao rolar)
     const z = stage.pickZone(e.clientX, e.clientY); if (z) { lastEnter = null; void enterInspect(undefined, z); }
   });
   document.documentElement.addEventListener('pointerleave', () => stage?.setCityPointer(null));

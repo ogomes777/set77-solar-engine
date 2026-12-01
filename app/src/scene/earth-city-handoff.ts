@@ -55,7 +55,8 @@ export function createEarthCityHandoff(world:Pick<World,'conductors'>,quality:'h
   p=reduced?0:p;if(Math.abs(progress-p)<.00001)return false;progress=p;
   const f=finaleAt(p);root.visible=f.network>.001||f.ignition>.001;
   for(const mat of materials){mat.uniforms.uProgress.value=p;mat.uniforms.uStrength.value=f.network;}
-  glowMat.uniforms.uK.value=f.ignition;glow.scale.setScalar(.55+f.ignition*.85);light.intensity=f.ignition*130;return true;
+  glowMat.uniforms.uK.value=f.ignition;glow.scale.setScalar(.55+f.ignition*.85);light.intensity=f.ignition*240;return true;
  }
- return {root,samplePose,setProgress,get active(){return root.visible;},tick(dt:number){clock+=dt;for(const m of materials)m.uniforms.uClock.value=clock;}};
+ function projectOrigin(camera:THREE.Camera){const p=pole.clone().project(camera);return {x:THREE.MathUtils.clamp(p.x,-1.2,1.2),y:THREE.MathUtils.clamp(p.y,-1.2,1.2)};}
+ return {root,samplePose,setProgress,projectOrigin,get active(){return root.visible;},tick(dt:number){clock+=dt;for(const m of materials)m.uniforms.uClock.value=clock;}};
 }
