@@ -1549,3 +1549,17 @@ html[data-golden-earth-active='true'] .light-beacons { display:none!important; }
 html[data-mode='inspect'] .golden-earth-stage { visibility:hidden; }
 @media(max-width:860px){.act-7 .station{grid-template-columns:1fr;gap:40px}.golden-earth{height:230svh}.golden-earth-stage{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:calc(var(--nav-h) + 8px) 24px 8svh}.golden-earth-art{grid-column:1;grid-row:1;width:min(100%,57svh);align-self:center}.golden-earth-copy{grid-column:1;grid-row:2;text-align:center;justify-self:center}.golden-earth-copy h2{font-size:clamp(2rem,8vw,3.5rem);max-width:16ch}}
 @media(prefers-reduced-motion:reduce){.golden-earth{height:100svh}.golden-earth-art,.ge-first,.ge-second{transform:none;clip-path:none;opacity:1}.ge-glint{display:none}}
+
+/* GOLDEN EARTH V3 — full-viewport energy handoff, true satellite-textured sphere. */
+.golden-earth {height:290svh;--earth-art:0;}
+.golden-earth-stage {isolation:isolate;min-height:0;}
+.golden-earth-stage::before {background:#000;}
+.golden-earth-art {position:absolute;inset:0;z-index:0;width:100%;height:100%;transform:none;opacity:1;pointer-events:none;grid-column:auto;grid-row:auto;}
+.golden-earth-canvas {position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;}
+.golden-earth-copy {z-index:2;align-self:center;}
+.golden-earth-copy h2 {font-size:clamp(2.4rem,4.8vw,5.3rem);max-width:13ch;text-wrap:unset;text-shadow:0 2px 22px #0009;}
+.ge-second {color:#ffe200;text-shadow:0 0 23px #ffc70048;}
+.ge-fallback {display:none;position:absolute;right:5%;top:50%;width:min(47vw,70svh);aspect-ratio:1;transform:translateY(-50%) scale(var(--earth-scale));border-radius:50%;opacity:var(--earth-art);background:radial-gradient(circle at 34% 30%,#ffe7a322,transparent 40%,#000e 88%),url('/media/earth/blue-marble-4k.jpg') 40% 50%/200% 100%;box-shadow:0 0 35px #ffc62644;filter:sepia(1) saturate(1.4);}
+.golden-earth[data-earth-fallback='true'] .ge-fallback {display:block;}
+@media(max-width:860px){.golden-earth{height:260svh}.golden-earth-copy{align-self:end;padding-bottom:3svh}.golden-earth-copy h2{font-size:clamp(2rem,8vw,3.5rem);max-width:16ch}.ge-fallback{right:auto;left:50%;top:36%;width:min(86vw,53svh);transform:translate(-50%,-50%) scale(var(--earth-scale));}}
+@media(prefers-reduced-motion:reduce){.golden-earth{height:100svh}.ge-fallback{opacity:1}}
