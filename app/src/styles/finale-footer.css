@@ -226,3 +226,26 @@ html[data-finale-extra='true'] .light-beacons,html[data-finale-extra='true'] .ho
 .sf-cta:focus-visible span,.sf-cta:active span{transform:rotate(40deg)}
 @media(max-width:860px){.sf-brand-rotor{width:104px;height:104px}.sf-cta{gap:16px}}
 @media(prefers-reduced-motion:reduce){.sf-brand-rotor,#sf-footer-title,.sf-signature{animation:none!important}.sf-brand-rotor{transform:none!important}#sf-footer-title::after{display:none}.sf-cta span{transition:none}}
+
+/* V11.5: cool glass refraction, single-face rotation and a livelier island. */
+.sf-scene-copy h2#sf-footer-title{top:clamp(18px,3.8svh,38px)}
+.sf-signature{animation:none;filter:none}
+#sf-footer-title::after{
+ background:linear-gradient(112deg,transparent 38%,#e8f8ff12 43%,#ecfaff70 48%,#fff9 50%,#d6f3ff32 54%,transparent 62%) 180% 0/260% 100%;
+ mix-blend-mode:screen;
+}
+@keyframes sf-signature-glint{0%,18%{background-position:180% 0;opacity:0}23%{opacity:.72}50%{background-position:-80% 0;opacity:.72}56%,100%{background-position:-80% 0;opacity:0}}
+.sf-scene-copy h2#sf-footer-title .sf-signature-sun{position:absolute;top:12%;right:-1%;width:clamp(26px,4vw,48px);height:auto;aspect-ratio:1;margin:0;color:#ffe000;transform-origin:center;animation:sf-turn 9s linear infinite;animation-play-state:paused}
+.sf-sky-scene[data-visible='true'] #sf-footer-title .sf-signature-sun{animation-play-state:running}
+.sf-footer-brand .sf-brand-rotor img{transform:none;backface-visibility:visible;-webkit-backface-visibility:visible}
+.sf-brand-rotor{transform-style:flat;backface-visibility:visible;-webkit-backface-visibility:visible}
+.sf-brand-depth,.sf-brand-back{display:none!important}
+.sf-property .sf-island{perspective:1100px}
+.sf-property .sf-island-float{animation:sf-island-alive 5.4s ease-in-out infinite;animation-play-state:paused;transform-style:preserve-3d}
+@keyframes sf-island-alive{
+ 0%,100%{transform:translate3d(0,-7px,0) rotateX(calc(var(--sf-tilt-x,0deg) - .65deg)) rotateY(var(--sf-tilt-y,0deg)) rotateZ(-.65deg)}
+ 50%{transform:translate3d(0,13px,0) rotateX(calc(var(--sf-tilt-x,0deg) + .65deg)) rotateY(var(--sf-tilt-y,0deg)) rotateZ(.65deg)}
+}
+.sf-sky-scene[data-visible='true'] .sf-property .sf-island-float{animation-play-state:running}
+@media(max-width:860px){.sf-scene-copy h2#sf-footer-title{top:12px}.sf-scene-copy h2#sf-footer-title .sf-signature-sun{right:0}}
+@media(prefers-reduced-motion:reduce){.sf-signature-sun,.sf-property .sf-island-float{animation:none!important;transform:none!important}}

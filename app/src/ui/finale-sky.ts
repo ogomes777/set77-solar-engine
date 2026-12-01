@@ -24,6 +24,7 @@ export function createFinaleSky(root:HTMLElement,reduced:boolean){
  const faq=root.querySelector<HTMLElement>('[data-final-faq]')!;
  const atmosphere=root.querySelector<HTMLElement>('[data-sf-atmosphere]')!;
  const layers=[...root.querySelectorAll<HTMLElement>('[data-sf-depth]')];
+ const property=scene.querySelector<HTMLElement>('[data-sf-property]')!;
  const night=scene.querySelector<HTMLImageElement>('[data-sf-night]')!;
  const day=scene.querySelector<HTMLImageElement>('[data-sf-day]')!;
  const buttons=[...scene.querySelectorAll<HTMLButtonElement>('[data-sf-theme]')];
@@ -68,13 +69,15 @@ export function createFinaleSky(root:HTMLElement,reduced:boolean){
  function tick(){
    raf=0;if(!active||reduced)return;
    x+=(tx-x)*.09;y+=(ty-y)*.09;
-   for(const layer of layers){const depth=Number(layer.dataset.sfDepth);layer.style.transform='translate3d('+(-x*26*depth).toFixed(2)+'px,'+(-y*14*depth).toFixed(2)+'px,0)';}
+   for(const layer of layers){const depth=Number(layer.dataset.sfDepth);if(layer===property){layer.style.transform='translate3d('+(x*64).toFixed(2)+'px,'+(y*38).toFixed(2)+'px,0)';layer.style.setProperty('--sf-tilt-x',(-y*3.2).toFixed(2)+'deg');layer.style.setProperty('--sf-tilt-y',(x*4.8).toFixed(2)+'deg');}else layer.style.transform='translate3d('+(-x*26*depth).toFixed(2)+'px,'+(-y*14*depth).toFixed(2)+'px,0)';}
    if(Math.abs(tx-x)+Math.abs(ty-y)>.001)raf=requestAnimationFrame(tick);
  }
  function wake(){if(!raf&&active&&!reduced)raf=requestAnimationFrame(tick);}
  for(const host of [faq,scene]){
-   host.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||reduced)return;const r=host.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*2-1;ty=(e.clientY-r.top)/r.height*2-1;wake();},{passive:true});
+   host.addEventListener('pointermove',e=>{if(reduced)return;const r=host.getBoundingClientRect();tx=Math.max(-1,Math.min(1,(e.clientX-r.left)/r.width*2-1));ty=Math.max(-1,Math.min(1,(e.clientY-r.top)/r.height*2-1));wake();},{passive:true});
    host.addEventListener('pointerleave',()=>{tx=ty=0;wake();});
+   host.addEventListener('pointercancel',()=>{tx=ty=0;wake();});
+   host.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){tx=ty=0;wake();}},{passive:true});
  }
  // The same local refraction lens used by Golden Earth, with passive
  // touch tracking so vertical gestures remain native scrolling.
