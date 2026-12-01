@@ -62,7 +62,7 @@ export function initNav() {
   for(const group of Object.values(NAV_GROUPS)){
     groups.append(el('details',{className:'solar-mobile-group'},el('summary',{textContent:group.title}),el('div',{className:'solar-mobile-items'},...group.items.map(x=>link(x,true)))));
   }
-  toggle.addEventListener('click',()=>{const open=menu.hidden;setOpen(open);if(open)menu.querySelector<HTMLElement>('ol a,summary')?.focus();});
+  toggle.addEventListener('click',()=>{const open=Boolean(menu.hidden);setOpen(open);if(open)menu.querySelector<HTMLElement>('ol a,summary')?.focus();});
   nav.addEventListener('click',e=>{if((e.target as Element).closest('a'))setOpen(false);});
   menu.addEventListener('click',e=>{if((e.target as Element).closest('a'))setOpen(false);});
   document.addEventListener('pointerdown',e=>{const target=e.target as Node;if(!nav.contains(target)&&!menu.contains(target))setOpen(false);});
