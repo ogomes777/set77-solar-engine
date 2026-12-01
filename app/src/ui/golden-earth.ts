@@ -11,8 +11,8 @@ const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
 export function goldenEarthAt(progress:number,reduced=false){
   const p=reduced?1:clamp(Number.isFinite(progress)?progress:0);
   return {progress:p,longitude:-48+360*smooth((p-.43)/.57),light:smooth((p-.44)/.35),scale:.13+.87*smooth((p-.40)/.25),
-    background:smooth((p-.38)/.21),first:smooth((p-.65)/.15),second:smooth((p-.75)/.15),
-    sweep:150-200*smooth((p-.85)/.14),art:smooth((p-.40)/.23),
+    background:smooth((p-.38)/.21),first:smooth((p-.42)/.12),second:smooth((p-.445)/.13),
+    sweep:150-200*smooth((p-.54)/.12),art:smooth((p-.40)/.23),
     transfer:smooth((p-.37)/.06)*(1-smooth((p-.68)/.20)),reveal:smooth((p-.42)/.21),...finaleAt(p)};
 }
 export type EarthFrame=ReturnType<typeof goldenEarthAt>;
