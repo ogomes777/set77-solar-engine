@@ -33,9 +33,14 @@ export const PLANT = Object.freeze({ x0: -1082, x1: -880, z0: -205, z1: -46, row
 export const BARN = Object.freeze({ x: -955, z: 112, len: 60, w: 18, eave: 4.2, ridge: 6.6 });
 export const PADDOCK: Rect = Object.freeze({ x0: -1015, x1: -895, z0: 78, z1: 168 });
 export const FARMHOUSE = Object.freeze({ x: -1050, z: 96 });
-export const AIRPORT=Object.freeze({x:-1350,z:-75,scale:32});
-export const PORT=Object.freeze({x:-1710,z:85,scale:30});
-export const COAST:Rect=Object.freeze({x0:-1950,x1:-1160,z0:-230,z1:1050});
+export const AIRPORT=Object.freeze({x:-1530,z:-180,scale:1});
+export const PORT=Object.freeze({x:-2850,z:0,scale:1});
+export const COAST:Rect=Object.freeze({x0:-3350,x1:-1160,z0:-1750,z1:146});
+/** Shore drops below sea level west of the inland airport. No overlapping land/water plane. */
+export function coastalSeaFloor(x:number,z:number):number|null{
+  if(x>-1800||z<146)return null;
+  return -Math.min(18,(z-146)*.32);
+}
 
 /** Linha principal: do galpão até a subestação (postes a cada 46 m, sobre a faixa norte da via). */
 export function mainLineXs(): number[] { const xs: number[] = []; for (let x = -56; x >= SUBSTATION.x + 10; x -= 46) xs.push(x); return xs; }
@@ -79,8 +84,8 @@ export const ZONES: Readonly<Record<ZoneId, ZoneDef>> = Object.freeze({
   carport: { id: 'carport', label: 'Carport e recarga', center: [CARPORT.x, 2, CARPORT.z], view: { pos: [CARPORT.x + 34, 22, CARPORT.z + 38], target: [CARPORT.x, 2.2, CARPORT.z] }, minDist: 10, maxDist: 120, radius: 30 },
   posto: { id: 'posto', label: 'Posto com recarga', center: [POSTO.x, 3, POSTO.z - 4], view: { pos: [POSTO.x + 26, 16, POSTO.z + 30], target: [POSTO.x, 3, POSTO.z - 4] }, minDist: 8, maxDist: 110, radius: 30 },
   usina: { id: 'usina', label: 'Usina em solo', center: [(PLANT.x0 + PLANT.x1) / 2, 1, (PLANT.z0 + PLANT.z1) / 2], view: { pos: [-1010, 70, -290], target: [-980, 1, -125] }, minDist: 25, maxDist: 360, radius: 110 },
-  aeroporto:{id:'aeroporto',label:'Aeroporto solar',center:[AIRPORT.x,9,AIRPORT.z],view:{pos:[AIRPORT.x+120,95,AIRPORT.z+155],target:[AIRPORT.x,8,AIRPORT.z]},minDist:35,maxDist:450,radius:180},
-  porto:{id:'porto',label:'Porto solar',center:[PORT.x,8,PORT.z],view:{pos:[PORT.x+145,100,PORT.z+155],target:[PORT.x,7,PORT.z]},minDist:35,maxDist:450,radius:155},
+  aeroporto:{id:'aeroporto',label:'Aeroporto solar',center:[AIRPORT.x,9,AIRPORT.z],view:{pos:[AIRPORT.x+240,155,AIRPORT.z+205],target:[AIRPORT.x+48,6,AIRPORT.z-35]},minDist:35,maxDist:650,radius:420},
+  porto:{id:'porto',label:'Porto solar',center:[PORT.x,8,PORT.z],view:{pos:[PORT.x+360,190,PORT.z+345],target:[PORT.x,12,PORT.z+90]},minDist:45,maxDist:800,radius:450},
   curral: { id: 'curral', label: 'Curral solar', center: [BARN.x, 3, BARN.z], view: { pos: [BARN.x + 52, 30, BARN.z - 58], target: [BARN.x, 2.5, BARN.z] }, minDist: 12, maxDist: 180, radius: 55 },
 });
 /** Zona “natural” de exploração para um ponto do filme (o botão Explorar entra no mundo que está em cena). */
@@ -89,9 +94,9 @@ export function zoneForT(T: number): ZoneId {
   if (T < 5.45) return 'casa';
   if (T < 5.7) return 'estadio';
   if (T < 6.0) return 'carport';
-  if (T < 6.19) return 'usina';
-  if (T < 6.34) return 'curral';
-  if (T < 6.56) return 'aeroporto';
+  if (T < 6.37) return 'usina';
+  if (T < 6.72) return 'curral';
+  if (T < 6.88) return 'aeroporto';
   if (T < 7.0) return 'porto';
   return 'industrial';
 }

@@ -8,7 +8,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { computeRooftopLayout, type RooftopLayout } from '../core/industrial-layout.ts';
 import { MODULE_GEOMETRY, type FlowStepId } from '../core/solar-engine.ts';
 import * as T from './textures.ts';
-import { flatMask, treeBlocked, mainLineXs } from '../experience/territory-plan.ts';
+import { flatMask, treeBlocked, mainLineXs, coastalSeaFloor } from '../experience/territory-plan.ts';
 import { buildTerritory, type LifeUniforms } from './territory.ts';
 
 export const SITE = { w: 150, d: 110, depth: 7 } as const;
@@ -54,6 +54,7 @@ const repeatTex = <Tx extends THREE.Texture>(t: Tx, x: number, y: number): Tx =>
 
 /** Relevo suave e periódico usado no horizonte (plano perto do sítio, colinas ao longe). */
 function terrainHeight(x: number, z: number): number {
+  const seabed=coastalSeaFloor(x,z);if(seabed!==null)return seabed;
   const r = Math.hypot(x, z - BZ);
   const k = THREE.MathUtils.smoothstep(r, 320, 900);
   const h = Math.sin(x * 0.0061 + 1.3) * Math.cos(z * 0.0047 - 0.4) * 26 + Math.sin(x * 0.017 + z * 0.011) * 7 + Math.cos(z * 0.0023 + x * 0.0031) * 18;
@@ -98,6 +99,9 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const ground = new THREE.Mesh(groundGeo, std({ map: repeatTex(grass.map, GS / 7, GS / 7), normalMap: repeatTex(grass.normal, GS / 7, GS / 7), normalScale: new THREE.Vector2(0.6, 0.6), vertexColors: true, roughness: 1, color: '#ffffff' }));
   ground.name = 'ground';
   root.add(shadow(ground, false, true));
+  const coastGeo=new THREE.PlaneGeometry(1800,3400,hi?110:66,hi?200:120).rotateX(-Math.PI/2).translate(-2900,0,0);
+  const coastPos=coastGeo.attributes.position;for(let i=0;i<coastPos.count;i++)coastPos.setY(i,terrainHeight(coastPos.getX(i),coastPos.getZ(i))-.04);coastGeo.computeVertexNormals();
+  const coastGround=new THREE.Mesh(coastGeo,std({map:repeatTex(grass.map,1800/7,3400/7),normalMap:repeatTex(grass.normal,1800/7,3400/7),roughness:1,color:'#b0aa83'}));root.add(shadow(coastGround,false,true));
 
   // pavimentos (malhas próprias = bordas nítidas e microtextura de perto)
   const asphalt = T.asphaltSurface(), concrete = T.concreteSurface();
@@ -112,7 +116,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
     p.name = `pave_${kind}`; root.add(shadow(p, false, true)); return p;
   };
   const ROAD_Z0 = BZ + 48, ROAD_Z1 = BZ + 60; // via pública E-O que some no horizonte
-  pave(-1920, ROAD_Z0, 1400, ROAD_Z1, 'asphalt', 0.025);
+  pave(-3260, ROAD_Z0, 1400, ROAD_Z1, 'asphalt', 0.025);
   pave(-44, BZ + 14.5, 70, BZ + 38, 'asphalt', 0.03);   // pátio de manobras
   pave(30, BZ - 26, 66, BZ + 14.5, 'asphalt', 0.031);   // estacionamento
   pave(4, BZ + 38, 22, ROAD_Z0, 'asphalt', 0.03);       // acesso
@@ -126,7 +130,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const stripes: Array<[number, number, number, number]> = [];
   for (let x = 31.3; x < 65; x += 2.6) { stripes.push([x, BZ - 21.5, 0.12, 5]); stripes.push([x, BZ - 3.5, 0.12, 5]); }
-  for (let x = -1380; x < 1380; x += 9) stripes.push([x, (ROAD_Z0 + ROAD_Z1) / 2, 4.2, 0.16]);
+  for (let x = -3240; x < 1380; x += 9) stripes.push([x, (ROAD_Z0 + ROAD_Z1) / 2, 4.2, 0.16]);
   const lines = new THREE.InstancedMesh(quad, lineMat, stripes.length); const m4 = new THREE.Matrix4();
   stripes.forEach(([x, z, w, d], i) => lines.setMatrixAt(i, m4.makeScale(w, 1, d).setPosition(x, 0.045, z)));
   root.add(lines);

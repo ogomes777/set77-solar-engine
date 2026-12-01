@@ -243,7 +243,7 @@ export function createStage(opts: StageOptions) {
   /** near plane dinâmico: macro a centímetros sem z-fighting no plano geral */
   function fitNear() {
     const d = camera.position.distanceTo(controls.target);
-    const n = THREE.MathUtils.clamp(d * 0.02, 0.015, 0.3);
+    const n = camera.position.x<-1150 ? THREE.MathUtils.clamp(d*.012,.55,3.2) : THREE.MathUtils.clamp(d * 0.02, 0.015, 0.3);
     if (Math.abs(n - camera.near) > 0.002) { camera.near = n; camera.updateProjectionMatrix(); }
   }
   function frame() {
@@ -288,7 +288,7 @@ export function createStage(opts: StageOptions) {
       if (mode === 'film') camera.lookAt(controls.target);
       skyDome.position.copy(camera.position); stars.position.copy(camera.position);
       placeSun(controls.target, camera.position.distanceTo(controls.target));
-      { const d = camera.position.distanceTo(controls.target); const fg = scene.fog as THREE.Fog; fg.near = Math.max(140, d * 0.7); fg.far = Math.max(950, d * 3.2); }
+      { const d = camera.position.distanceTo(controls.target); const fg = scene.fog as THREE.Fog; fg.near = camera.position.x<-2200?Math.max(420,d*.8):Math.max(140,d*.7); fg.far = camera.position.x<-2200?Math.max(3400,d*4):Math.max(950,d*3.2); }
       fitNear();
       if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera);
       if(worldNeeded) project(); needsRender = false;
