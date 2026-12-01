@@ -36,10 +36,30 @@ export const FARMHOUSE = Object.freeze({ x: -1050, z: 96 });
 export const AIRPORT=Object.freeze({x:-1530,z:-180,scale:1});
 export const PORT=Object.freeze({x:-2850,z:0,scale:1});
 export const COAST:Rect=Object.freeze({x0:-3350,x1:-1160,z0:-1750,z1:146});
-/** Shore drops below sea level west of the inland airport. No overlapping land/water plane. */
+/** Continuous shoreline. Quay stays straight only within the actual port footprint.
+ * Outside it, irregular headlands curve into the inland territory. */
+export const SEA_LEVEL=-.45;
+export function coastalShoreZ(x:number):number{
+  const smooth01=(a:number)=>{const t=Math.max(0,Math.min(1,a));return t*t*(3-2*t);};
+  const outside=smooth01((Math.abs(x-PORT.x)-365)/180);
+  const irregular=outside*(52*Math.sin((x+2850)*.0038)+23*Math.sin((x+2850)*.0093)+8*Math.sin((x+2850)*.021));
+  const east=smooth01((x+2450)/450);
+  return x>=-2000?1700:146+(1700-146)*east+irregular*(1-east);
+}
+/** Same shore equation used by the infinite ocean fragment shader. */
+export const COAST_GLSL=`
+ float shoreZ(float x){
+   float outside=smoothstep(0.,1.,(abs(x+2850.)-365.)/180.);
+   float irregular=outside*(52.*sin((x+2850.)*.0038)+23.*sin((x+2850.)*.0093)+8.*sin((x+2850.)*.021));
+   float east=smoothstep(0.,1.,(x+2450.)/450.);
+   return x>=-2000.?1700.:146.+1554.*east+irregular*(1.-east);
+ }
+`;
 export function coastalSeaFloor(x:number,z:number):number|null{
-  if(x>-1800||z<146)return null;
-  return -Math.min(18,(z-146)*.32);
+  if(x>-1800)return null;
+  const shore=coastalShoreZ(x);
+  if(z<shore)return null;
+  return SEA_LEVEL-Math.min(18,(z-shore)*.32);
 }
 
 /** Linha principal: do galpão até a subestação (postes a cada 46 m, sobre a faixa norte da via). */

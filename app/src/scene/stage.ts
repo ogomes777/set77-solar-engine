@@ -157,7 +157,7 @@ export function createStage(opts: StageOptions) {
     hour = h;
     const L = lightAt(h);
     sunDirection(h, dir);
-    world.coastalLight(dir,L.horizon,L.sun);
+    world.coastalLight(dir,L.horizon,L.sun,L.top);
     flow.setProduction(dir.y > 0.01);
     sunCapture.setSun(dir,L.sunI);
     su.sunPosition.value.copy(dir);

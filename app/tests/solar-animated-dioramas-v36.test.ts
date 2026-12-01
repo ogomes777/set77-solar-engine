@@ -43,7 +43,7 @@ test('shared 3D canvas shows assembly, energy circulation and reacts to touch',(
  assert.match(source,/host\.addEventListener\('keydown'/);
  assert.match(film,/import\('\.\.\/scene\/service-miniatures\.ts'\)/);
  assert.match(film,/miniatureHost\.className='service-mini-host'/);
- assert.match(film,/serviceCards\[s\.index\]\.append\(miniatureHost\)/);
+ assert.match(film,/serviceCards\[s\.index\]\.querySelector\('\.service-mini-slot'\)!\.append\(miniatureHost\)/);
  assert.match(film,/miniature\.setVisible\(!document\.hidden\)/);
  assert.match(css,/\.service-mini-host \{/);
  assert.match(css,/touch-action: none/);

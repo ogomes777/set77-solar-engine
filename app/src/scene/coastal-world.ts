@@ -2,6 +2,7 @@
  * Original procedural architecture; illustrative, not an engineering/site plan. */
 import * as THREE from 'three';
 import * as T from './textures.ts';
+import {COAST_GLSL,SEA_LEVEL} from '../experience/territory-plan.ts';
 export function buildCoastalWorld(quality:'high'|'low'){
  const airport=new THREE.Group(),port=new THREE.Group();airport.name='full_scale_airport';port.name='full_scale_port';
  const hi=quality==='high',unit=new THREE.BoxGeometry(1,1,1),moving:((t:number)=>void)[]=[];
@@ -148,28 +149,68 @@ export function buildCoastalWorld(quality:'high'|'low'){
  return {airport,port,airportParts:[ar,hangars,terminal,apron,bess],portParts:[yard,warehouse,cargo,vessels],tick(t:number){for(const fn of moving)fn(t);}};
 }
 export function createOpenOcean(){
- const time={value:0},sunDir={value:new THREE.Vector3(-.66,.28,.70)},horizon={value:new THREE.Color('#aec9d6')},sunColor={value:new THREE.Color('#fff4d7')};
- const material=new THREE.ShaderMaterial({uniforms:{uTime:time,uSun:sunDir,uHorizon:horizon,uSunColor:sunColor},vertexShader:`
- varying vec3 vWorld;
- void main(){vWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);}
- `,fragmentShader:`
- varying vec3 vWorld;uniform float uTime;uniform vec3 uSun,uHorizon,uSunColor;
- vec2 wave(vec2 p,vec2 direction,float frequency,float amplitude,float speed){return direction*frequency*amplitude*cos(dot(p,direction)*frequency-uTime*speed);}
- void main(){
- vec2 p=vWorld.xz;vec3 v=normalize(cameraPosition-vWorld);float d=length(cameraPosition-vWorld);
- float detail=1.-smoothstep(250.,1500.,d);
- vec2 grad=wave(p,vec2(.86,.51),.075,.70,.71)+wave(p,vec2(-.37,.929),.14,.42,1.04)+wave(p,vec2(.42,-.907),.27,.16,1.36);
- grad+=wave(p,vec2(.98,-.20),.49,.075,1.75)+detail*(wave(p,vec2(.62,.784),1.31,.04,2.6)+wave(p,vec2(-.82,.572),2.21,.023,3.21)+wave(p,vec2(.26,.965),4.15,.011,4.1));
- vec3 n=normalize(vec3(-grad.x,1.,-grad.y));float fres=.025+.975*pow(1.-max(dot(n,v),0.),5.);
- vec3 sky=mix(uHorizon*.77,uHorizon,1.-max(v.y,0.));float variation=.5+.5*sin(dot(p,vec2(.021,.016))+sin(dot(p,vec2(-.037,.041)))*1.7-uTime*.16);
- vec3 water=mix(vec3(.009,.045,.078),vec3(.018,.105,.146),variation);
- float glint=pow(max(dot(reflect(-normalize(uSun),n),v),0.),170.);float broad=pow(max(dot(reflect(-normalize(uSun),n),v),0.),24.);
- float crest=pow(max(0.,dot(grad,vec2(.8,.6))-.095)*3.8,2.)*detail;
- vec3 col=mix(water,sky,fres)+uSunColor*(glint*1.1+broad*.10)+vec3(.28,.40,.43)*min(.18,crest);
- col=mix(col,uHorizon,smoothstep(950.,3300.,d));
- gl_FragColor=vec4(col,1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- }`,side:THREE.DoubleSide});
- const sea=new THREE.Mesh(new THREE.PlaneGeometry(22000,16000).rotateX(-Math.PI/2),material);sea.position.set(-12800,-.45,8146);sea.name='open_ocean_horizon';return {sea,tick(t:number){time.value=t;},light(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color){sunDir.value.copy(dir);horizon.value.copy(sky);sunColor.value.copy(sun);}};
+ const time={value:0},sunDir={value:new THREE.Vector3(-.66,.28,.70)},horizon={value:new THREE.Color('#aec9d6')},sunColor={value:new THREE.Color('#fff4d7')},skyTop={value:new THREE.Color('#7098c2')};
+ const material=new THREE.ShaderMaterial({
+  uniforms:{uTime:time,uSun:sunDir,uHorizon:horizon,uSunColor:sunColor,uTop:skyTop,uSeaLevel:{value:SEA_LEVEL},uInverseProjection:{value:new THREE.Matrix4()},uCameraWorld:{value:new THREE.Matrix4()},uViewProjection:{value:new THREE.Matrix4()}},
+  toneMapped:false,depthWrite:true,depthTest:true,side:THREE.DoubleSide,
+  vertexShader:`
+   varying vec2 vNdc;
+   void main(){vNdc=position.xy;gl_Position=vec4(position.xy,0.9999,1.);}
+  `,fragmentShader:`
+   varying vec2 vNdc;
+   uniform float uTime,uSeaLevel;
+   uniform vec3 uSun,uHorizon,uSunColor,uTop;
+   uniform mat4 uInverseProjection,uCameraWorld,uViewProjection;
+   ${COAST_GLSL}
+   vec2 wave(vec2 p,vec2 direction,float frequency,float amplitude,float speed){return direction*frequency*amplitude*cos(dot(p,direction)*frequency-uTime*speed);}
+   vec3 skyAt(vec3 ray){
+    float h=clamp((ray.y+.015)*3.25,0.,1.);
+    vec3 c=mix(uHorizon,uTop,smoothstep(0.,1.,pow(h,.65)));
+    float s=max(dot(ray,normalize(uSun)),0.);
+    float glow=clamp(1.-uSun.y*2.2,.15,1.)*(uSun.y>-.12?1.:0.);
+    c+=uSunColor*(pow(s,9.)*.19+pow(s,72.)*.67+pow(s,1500.)*2.1)*glow;
+    if(ray.y<0.)c=mix(c,uHorizon*.7,clamp(-ray.y*3.,0.,1.));return c;
+   }
+   void main(){
+    vec4 view=uInverseProjection*vec4(vNdc,1.,1.);
+    vec3 ray=normalize((uCameraWorld*vec4(view.xyz/view.w,0.)).xyz);
+    if(ray.y>=-.000001||cameraPosition.y<=uSeaLevel)discard;
+    float d=(uSeaLevel-cameraPosition.y)/ray.y;
+    if(d<=0.)discard;
+    vec3 world=cameraPosition+ray*d;vec2 p=world.xz;
+    float shore=shoreZ(p.x);
+    // Water extends a little under the shore to avoid a raster seam; the land wins depth.
+    if(p.y<shore-3.)discard;
+    vec4 clip=uViewProjection*vec4(world,1.);
+    if(clip.w<=0.||clip.z<-clip.w)discard;
+    // Beyond the camera far clip, only atmospheric ocean remains, at the farthest depth.
+    gl_FragDepth=clamp(.5+.5*clip.z/clip.w,0.,.9999999);
+    float detail=1.-smoothstep(250.,1600.,d);
+    vec2 grad=wave(p,vec2(.86,.51),.075,.70,.71)+wave(p,vec2(-.37,.929),.14,.42,1.04)+wave(p,vec2(.42,-.907),.27,.16,1.36);
+    grad+=wave(p,vec2(.98,-.20),.49,.075,1.75)+detail*(wave(p,vec2(.62,.784),1.31,.04,2.6)+wave(p,vec2(-.82,.572),2.21,.023,3.21)+wave(p,vec2(.26,.965),4.15,.011,4.1));
+    vec3 n=normalize(vec3(-grad.x,1.,-grad.y)),v=-ray;
+    float fres=.025+.975*pow(1.-max(dot(n,v),0.),5.);
+    vec3 reflected=reflect(ray,n);vec3 sky=skyAt(vec3(reflected.x,max(.015,reflected.y),reflected.z));
+    float variation=.5+.5*sin(dot(p,vec2(.021,.016))+sin(dot(p,vec2(-.037,.041)))*1.7-uTime*.16);
+    vec3 water=mix(vec3(.009,.045,.078),vec3(.018,.105,.146),variation);
+    float glint=pow(max(dot(reflect(-normalize(uSun),n),v),0.),170.);
+    float broad=pow(max(dot(reflect(-normalize(uSun),n),v),0.),24.);
+    float crest=pow(max(0.,dot(grad,vec2(.8,.6))-.095)*3.8,2.)*detail;
+    float beach=(1.-smoothstep(1.,11.,p.y-shore))*smoothstep(365.,410.,abs(p.x+2850.));
+    float foam=beach*(.15+.18*sin(p.x*.27+p.y*.65-uTime*1.4));
+    vec3 col=mix(water,sky,fres)+uSunColor*(glint*.85+broad*.08)+vec3(.28,.40,.43)*min(.18,crest)+vec3(.52,.64,.64)*max(0.,foam);
+    // Exact same sky gradient at the horizon; no distant edge, even beyond camera far.
+    col=mix(col,skyAt(ray),smoothstep(1200.,8500.,d));
+    gl_FragColor=vec4(col,1.);
+    #include <colorspace_fragment>
+   }`
+ });
+ const sea=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);
+ sea.frustumCulled=false;sea.renderOrder=-1;sea.name='infinite_ray_ocean';
+ sea.onBeforeRender=(_renderer,_scene,camera)=>{
+   material.uniforms.uInverseProjection.value.copy(camera.projectionMatrixInverse);
+   material.uniforms.uCameraWorld.value.copy(camera.matrixWorld);
+   material.uniforms.uViewProjection.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+ };
+ return {sea,tick(t:number){time.value=t;},light(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color,top:THREE.Color){sunDir.value.copy(dir);horizon.value.copy(sky);sunColor.value.copy(sun);skyTop.value.copy(top);}};
 }

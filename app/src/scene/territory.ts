@@ -35,7 +35,7 @@ export interface Territory {
   /** objetos clicáveis no filme para entrar na exploração de cada lugar */
   zoneRoots: Partial<Record<ZoneId, THREE.Object3D>>;
   coastalTick(t:number,visible:boolean):void;
-  coastalLight(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color):void;
+  coastalLight(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color,top:THREE.Color):void;
 }
 
 const LIME = new THREE.Color('#d7ec96');
