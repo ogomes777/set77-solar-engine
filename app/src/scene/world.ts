@@ -24,7 +24,7 @@ export interface World {
   life: LifeUniforms;
   zoneRoots: Partial<Record<import('../experience/territory-plan.ts').ZoneId, THREE.Object3D>>;
   nightMaterials: Array<{ mat: THREE.MeshStandardMaterial; max: number }>;
-  coastalTick(t:number):void;
+  coastalTick(t:number,visible:boolean):void;
   nightGlows: Array<{ mat: THREE.MeshBasicMaterial; max: number }>;
   anchors: Record<string, THREE.Vector3>;
   bounds: THREE.Box3;

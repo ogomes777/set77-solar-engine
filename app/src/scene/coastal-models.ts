@@ -76,6 +76,8 @@ export function createCoastalModel(kind:CoastalKind,detail=true):CoastalModel{
  const x=kind==='aeroporto'?1.4:-3.1,z=kind==='aeroporto'?2.0:.05;
  for(const dx of [-.62,.62])for(const dz of [-.38,.38])B(roof,.065,.55,.065,x+dx,.275,z+dz,steel);
  solar(roof,x,.61,z,1.43,.94,6,4);
+ // Collapse static repeated boxes per local group and material, preserving the transform of animated aircraft, cranes and ships.
+ if(!detail){const batches=(p:THREE.Object3D)=>{const sets=new Map<THREE.Material,THREE.Mesh[]>();for(const child of [...p.children])if(child instanceof THREE.Mesh&&!(child instanceof THREE.InstancedMesh)&&child.geometry===unit&&!Array.isArray(child.material)){const a=sets.get(child.material)||[];a.push(child);sets.set(child.material,a);}for(const [material,list] of sets)if(list.length>3){const im=new THREE.InstancedMesh(unit,material,list.length);list.forEach((mesh,i)=>{mesh.updateMatrix();im.setMatrixAt(i,mesh.matrix);p.remove(mesh);});p.add(im);}for(const child of [...p.children])if(child instanceof THREE.Group)batches(child);};batches(root);}
  if(detail)for(const p of parts){p.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});}
  return {root,parts,tick(t:number){for(const fn of moving)fn(t);}};
 }
