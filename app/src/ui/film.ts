@@ -273,14 +273,13 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const cinemaFlash=$<HTMLElement>('[data-cinema-flash]');
   const cinemaRoom=$<HTMLElement>('[data-cinema-room]');
   const analytics=$<HTMLElement>('[data-cinema-analytics]');
-  const reactiveTitle=$<HTMLElement>('[data-cinema-reactive-title]',analytics);
+  const reactiveTitle=$<HTMLElement>('[data-cinema-reactive-title],.cinema-data-grid article',analytics);
+  const reactiveCards=$$<HTMLElement>('.cinema-data-grid article',analytics);
   let titleActive=false,titleRaf=0,titleX=0,titleY=0;
   let titleRect:DOMRect|null=null;
   const clearTitleLight=()=>{
     if(titleRaf){cancelAnimationFrame(titleRaf);titleRaf=0;}
     reactiveTitle.dataset.lit='false';
-    reactiveTitle.style.setProperty('--title-dx','0px');
-    reactiveTitle.style.setProperty('--title-dy','0px');
   };
   const moveTitleLight=(x:number,y:number)=>{
     if(!titleActive||opts.reducedMotion)return;
@@ -292,8 +291,6 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       const p=cinemaPointerAt(titleX-rect.left,titleY-rect.top,rect.width,rect.height);
       reactiveTitle.style.setProperty('--title-x',p.x.toFixed(2)+'%');
       reactiveTitle.style.setProperty('--title-y',p.y.toFixed(2)+'%');
-      reactiveTitle.style.setProperty('--title-dx',p.dx.toFixed(2)+'px');
-      reactiveTitle.style.setProperty('--title-dy',p.dy.toFixed(2)+'px');
       reactiveTitle.dataset.lit='true';
     });
   };
@@ -305,6 +302,35 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   reactiveTitle.addEventListener('touchend',clearTitleLight,{passive:true});
   reactiveTitle.addEventListener('touchcancel',clearTitleLight,{passive:true});
   addEventListener('resize',()=>{titleRect=null;},{passive:true});
+  const clearCard=(card:HTMLElement)=>{
+    card.dataset.lit='false';
+    card.style.setProperty('--card-rx','0deg');card.style.setProperty('--card-ry','0deg');
+    card.style.setProperty('--card-dx','0px');card.style.setProperty('--card-dy','0px');
+  };
+  for(const card of reactiveCards){
+    let raf=0,x=0,y=0,rect:DOMRect|null=null;
+    const reset=()=>{if(raf){cancelAnimationFrame(raf);raf=0;}rect=null;clearCard(card);};
+    const move=(clientX:number,clientY:number)=>{
+      if(!titleActive||opts.reducedMotion)return;
+      x=clientX;y=clientY;if(raf)return;
+      raf=requestAnimationFrame(()=>{
+        raf=0;if(!titleActive)return;
+        rect??=card.getBoundingClientRect();
+        const p=cinemaPointerAt(x-rect.left,y-rect.top,rect.width,rect.height);
+        card.style.setProperty('--card-x',p.x.toFixed(2)+'%');card.style.setProperty('--card-y',p.y.toFixed(2)+'%');
+        card.style.setProperty('--card-rx',(-p.dy*1.8).toFixed(2)+'deg');card.style.setProperty('--card-ry',(p.dx*1.8).toFixed(2)+'deg');
+        card.style.setProperty('--card-dx',(p.dx*.8).toFixed(2)+'px');card.style.setProperty('--card-dy',(p.dy*.8).toFixed(2)+'px');
+        card.dataset.lit='true';
+      });
+    };
+    const touch=(e:TouchEvent)=>{const q=e.touches[0];if(q)move(q.clientX,q.clientY);};
+    card.addEventListener('pointerenter',e=>{rect=null;if(e.pointerType!=='touch')move(e.clientX,e.clientY);},{passive:true});
+    card.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')move(e.clientX,e.clientY);},{passive:true});
+    card.addEventListener('pointerleave',reset,{passive:true});
+    card.addEventListener('touchstart',touch,{passive:true});card.addEventListener('touchmove',touch,{passive:true});
+    card.addEventListener('touchend',reset,{passive:true});card.addEventListener('touchcancel',reset,{passive:true});
+    addEventListener('resize',()=>{rect=null;},{passive:true});
+  }
   function paintDom(f: FilmFrame) {
     paintServices(f);
     const ci=industrialCinemaAt(f.ts,opts.reducedMotion);
@@ -329,7 +355,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if(nextTitleActive!==titleActive){
       titleActive=nextTitleActive;titleRect=null;
       reactiveTitle.dataset.active=String(titleActive);
-      if(!titleActive)clearTitleLight();
+      if(!titleActive){clearTitleLight();reactiveCards.forEach(clearCard);}
     }
     paintStoryGlows(f);
     const h = heroFrameAt(f.T, opts.reducedMotion);

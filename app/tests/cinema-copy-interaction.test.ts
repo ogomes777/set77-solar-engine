@@ -20,3 +20,15 @@ test('pointer highlight is bounded, passive and does not hijack native scrolling
  const css=readFileSync(new URL('../src/styles/cinematic-v2.css',import.meta.url),'utf8');
  assert.match(css,/touch-action:pan-y/);assert.match(css,/--integrated-glint/);assert.match(css,/--title-x/);
 });
+
+test('glass lens enlarges the real headline glyphs and leaves white base text',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../src/styles/cinematic-v2.css',import.meta.url),'utf8');
+ assert.match(html,/cinema-title-base/);assert.match(html,/cinema-title-refracted/);assert.match(html,/cinema-integrated-reflection/);
+ assert.match(css,/transform:scale\(1.22,1.18\)/);assert.match(css,/clip-path:circle\(var\(--lens-radius\)/);
+ assert.match(css,/cinema-title-base\{display:block;color:#fff/);
+ assert.ok(!css.includes('#ffac52'));
+ assert.match(css,/cinema-card-float/);assert.match(css,/cinema-card-glint/);assert.match(css,/rotateX\(var\(--card-rx/);
+ const ui=readFileSync(new URL('../src/ui/film.ts',import.meta.url),'utf8');
+ assert.match(ui,/card.addEventListener\('touchmove',touch,\{passive:true\}\)/);
+});

@@ -109,7 +109,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
             float opacity=clamp(alpha*profile*pulse*(1.+energy*(.18+.28*core)+surge*.13*core),0.,1.)
               *mix(nearFade,smoothstep(.075,.25,vDepth),core);
             vec3 col=mix(tint,vec3(1.,.91,.78),core*.11);
-            col*=1.+energy*.34+surge*.12;
+            col*=1.+energy*.46+surge*.15;
             gl_FragColor=vec4(col,opacity);
             #include <colorspace_fragment>
           }`});
@@ -142,7 +142,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
         float core=exp(-x*x*3.6);
         float body=exp(-x*x*.62);
         float halo=exp(-x*x*.065);
-        return color*(core*1.28+body*.39+halo*.085)*pulse;
+        return color*(core*1.49+body*.43+halo*.085)*pulse;
       }
       void main(){
         vec2 uv=vec2(vUv.x,1.-vUv.y);
@@ -165,7 +165,7 @@ export function createLiveCinema(reduced:boolean,quality:'high'|'low'){
           energy+=filament(curve,width*(lane==2.?1.5:1.),tint,pulse);
         }
         // Controlled highlight compression retains chroma instead of clipping to white.
-        energy=energy/(1.+energy*.27);
+        energy=energy/(1.+energy*.25);
         color+=energy*revealMask;
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
