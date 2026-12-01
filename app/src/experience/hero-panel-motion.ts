@@ -29,7 +29,7 @@ export function heroPanelMotionAt(amount: number, seconds: number, cursorX = 0, 
 
   return {
     x: -11.2 * v + air * (.32 * swayA + .08 * swayB + .36 * dx),
-    y: 6.4 * v + air * (bob - .20 * dy),
+    y: 7.6 * v + air * (bob - .20 * dy),
     z: 1.9 * v + air * (.22 * Math.sin(t * .73 + .6) + .17 * dx),
     pitch: .39 * v + air * (.097 * swayA + .022 * swayB + .21 * dy) + riseInertia,
     yaw: air * (.073 * Math.sin(t * .69 + 1.3) + .019 * Math.sin(t * 1.63) + .24 * dx),

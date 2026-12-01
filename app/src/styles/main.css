@@ -1515,3 +1515,6 @@ html[data-service-gallery='true'] .act-6 .cue { opacity: 0 !important; pointer-e
 .light-beacon[data-beacon='empresa'] .beacon-label{animation:industry-caption-intro 3s ease both;}
 @keyframes industry-caption-intro{0%{opacity:0;}12%,65%{opacity:1;}100%{opacity:0;}}
 .light-beacon[data-beacon='empresa']:hover .beacon-label,.light-beacon[data-beacon='empresa']:focus-visible .beacon-label{animation:none;opacity:1;}
+
+/* The opening hero owns the frame in both scroll directions; discovery is retained. */
+html[data-hero-beacon-blocked='true'] .light-beacon[data-beacon='empresa']{display:none!important;pointer-events:none;}

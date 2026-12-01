@@ -19,7 +19,7 @@ import { LIGHT_BEACONS, discoveredThrough, layoutBeacons } from '../scene/light-
 import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experience/territory-plan.ts';
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
-import { heroFrameAt, heroPanelFloatAt, letteringPose } from '../experience/hero-editorial.ts';
+import { heroFrameAt, heroPanelFloatAt, letteringPose, heroBlocksIndustrialBeacon } from '../experience/hero-editorial.ts';
 import { SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt, serviceFrameOpacity } from '../experience/service-gallery.ts';
 import type { MiniatureController, MiniatureKind } from '../scene/service-miniatures.ts';
 import type { Stage, ProjectedHotspot, ProjectedBeacon } from '../scene/stage.ts';
@@ -374,6 +374,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     }
     paintStoryGlows(f);
     const h = heroFrameAt(f.T, opts.reducedMotion);
+    html.dataset.heroBeaconBlocked=String(heroBlocksIndustrialBeacon(f.T,opts.reducedMotion?f.T:f.ts));
     const props = {
       '--hero-first': h.first, '--hero-second': h.second,
       '--hero-note': h.note, '--hero-outline': h.outline,
@@ -542,7 +543,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   let revealedThrough = 0;
   function onBeaconProject(list: ProjectedBeacon[]) {
     revealedThrough = discoveredThrough(revealedThrough,director.frame.T);
-    const candidates = !inspecting && !liteMode && html.dataset.industrialCinema!=='true' && html.dataset.cinemaAnalytics!=='true' ? list.filter(p => (html.dataset.serviceGallery!=='true'||['curral','aeroporto','porto'].includes(p.id))&&LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
+    const candidates = !inspecting && !liteMode && html.dataset.industrialCinema!=='true' && html.dataset.cinemaAnalytics!=='true' ? list.filter(p => (p.id!=='empresa'||!heroBlocksIndustrialBeacon(director.frame.T,opts.reducedMotion?director.frame.T:director.frame.ts))&&(html.dataset.serviceGallery!=='true'||['curral','aeroporto','porto'].includes(p.id))&&LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
     const layout = layoutBeacons(candidates,canvas.clientWidth,canvas.clientHeight);
     for (const beacon of LIGHT_BEACONS) {
       const button = beaconButtons.get(beacon.id)!;

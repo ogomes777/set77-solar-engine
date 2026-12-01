@@ -77,3 +77,11 @@ export function letteringPose(h: HeroFrame): { visible: boolean; base: number; s
     heat: h.heat,
   };
 }
+
+/** Discovery history does not override the opening composition. Even on reverse
+ * scroll, do not show industrial location UI until both hero elements are gone.
+ * Check the live scroll position and damped camera to cover long jumps as well. */
+export function heroBlocksIndustrialBeacon(T:number, cameraT=T):boolean {
+  if(!Number.isFinite(T)||!Number.isFinite(cameraT))return true;
+  return Math.min(T,cameraT)<.995;
+}
