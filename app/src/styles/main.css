@@ -1617,3 +1617,6 @@ html[data-mode='inspect'] .golden-earth-stage { visibility:hidden; }
 @keyframes earth-final-glint{0%,58%{mask-position:150% 50%;-webkit-mask-position:150% 50%;opacity:0;}64%{opacity:.85;}86%{mask-position:-50% 50%;-webkit-mask-position:-50% 50%;opacity:.85;}94%,100%{mask-position:-50% 50%;-webkit-mask-position:-50% 50%;opacity:0;}}
 @media(max-width:860px){.golden-earth{height:365svh;}}
 @media(prefers-reduced-motion:reduce){.golden-earth{height:100svh;}.golden-earth .ge-glint{animation:none!important;}}
+
+/* V9: fallback respects natural oceans; gold lives in light, not a sepia wash. */
+.golden-earth .ge-fallback{filter:saturate(.8) contrast(1.08);background-blend-mode:normal,normal;background-color:transparent;box-shadow:0 0 24px color-mix(in srgb,var(--earth-gold) 15%,transparent);}

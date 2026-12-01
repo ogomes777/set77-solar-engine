@@ -35,9 +35,43 @@ export function createEarthCityHandoff(world:Pick<World,'conductors'>,quality:'h
   root.add(new THREE.Mesh(geom,mat));return mat;
  }
  const materials=[batch(core,false),batch(aura,true)];
+ // Converging 3D optical filaments, anchored in the actual feeder pole.
+ // Static batched geometry, time-driven GPU pulses, no per-frame particle buffers.
+ const chargeCores:THREE.BufferGeometry[]=[],chargeHalos:THREE.BufferGeometry[]=[];
+ const lanes=quality==='high'?18:10;
+ for(let i=0;i<lanes;i++){
+  const ang=i*2.39996323,side=i%2===0?1:-1,range=10+(i%5)*3.1;
+  const points:THREE.Vector3[]=[];
+  for(let j=0;j<=14;j++){
+   const t=j/14,r=range*Math.pow(1-t,1.45),theta=ang+side*t*2.45;
+   points.push(pole.clone().add(new THREE.Vector3(Math.cos(theta)*r,Math.sin(theta)*r*.38+Math.sin(Math.PI*t)*2.6,Math.sin(theta)*r*.83)));
+  }
+  const curve=new THREE.CatmullRomCurve3(points);
+  const make=(radius:number)=>{const g=new THREE.TubeGeometry(curve,quality==='high'?48:28,radius,5,false);g.setAttribute('aLane',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(i),1));return g;};
+  chargeCores.push(make(.032+(i%3)*.014));if(i%2===0)chargeHalos.push(make(.13));
+ }
+ function chargeBatch(parts:THREE.BufferGeometry[],halo:boolean){
+  const geom=mergeGeometries(parts,false)!;parts.forEach(g=>g.dispose());
+  const mat=new THREE.ShaderMaterial({uniforms:{uClock:{value:0},uCharge:{value:0},uK:{value:0},uGold:{value:color},uHalo:{value:halo?1:0}},
+   vertexShader:`attribute float aLane;varying vec2 vUv;varying float vLane,vFacing;void main(){vUv=uv;vLane=aLane;vec4 p=modelViewMatrix*vec4(position,1.);vFacing=abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}`,
+   fragmentShader:`varying vec2 vUv;varying float vLane,vFacing;uniform float uClock,uCharge,uK,uHalo;uniform vec3 uGold;
+    void main(){float t=vUv.x;float travel=fract(t*2.8-uClock*(.55+uCharge*1.5)-vLane*.139);
+     float head=pow(max(0.,sin(travel*3.14159)),14.);
+     float tail=pow(max(0.,sin(fract(travel+.18)*3.14159)),5.);
+     float start=smoothstep(0.,.12,t);float focus=.32+.68*pow(t,1.7);
+     float visibility=smoothstep(.05,.3,uCharge)*uK;
+     vec3 col=mix(vec3(.07,.45,.98),uGold,smoothstep(.12,.76,uCharge+t*.30));
+     col=mix(col,vec3(1.,.96,.68),head*.58);
+     float alpha=visibility*start*focus*(.09+.85*head+.27*tail)*mix(.9,.18*pow(vFacing,2.),uHalo);
+     gl_FragColor=vec4(col,alpha);
+     #include <colorspace_fragment>
+    }`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const mesh=new THREE.Mesh(geom,mat);root.add(mesh);return {mesh,mat};
+ }
+ const chargeLayers=[chargeBatch(chargeCores,false),chargeBatch(chargeHalos,true)];
  const glowMat=new THREE.ShaderMaterial({uniforms:{uK:{value:0},uCharge:{value:0},uClock:{value:0},uGold:{value:color}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 vUv;uniform float uK,uCharge,uClock;uniform vec3 uGold;void main(){vec2 p=(vUv-.5)*2.;float r=length(p),ang=atan(p.y,p.x);float beat=.7+.3*sin(uClock*(6.+uCharge*12.));float rings=pow(.5+.5*cos(r*32.+uClock*9.),12.)*exp(-r*r*3.);float rays=pow(.5+.5*sin(ang*13.+r*10.+uClock*2.),10.)*exp(-r*4.);float a=exp(-r*r*7.)*.45+exp(-r*r*80.)*.95+uCharge*(rings*.42+rays*.55)*beat;gl_FragColor=vec4(mix(uGold,vec3(1.,.96,.72),exp(-r*r*25.)),clamp(a*uK*(1.-smoothstep(.7,1.,r)),0.,1.));}`,
+  fragmentShader:`varying vec2 vUv;uniform float uK,uCharge,uClock;uniform vec3 uGold;void main(){vec2 p=(vUv-.5)*2.;float r=length(p),ang=atan(p.y,p.x);float beat=.90+.10*sin(uClock*(3.+uCharge*5.));float a=exp(-r*r*12.)*.22+exp(-r*r*110.)*.97+uCharge*exp(-r*r*36.)*.48*beat;gl_FragColor=vec4(mix(uGold,vec3(1.,.96,.72),exp(-r*r*25.)),clamp(a*uK*(1.-smoothstep(.7,1.,r)),0.,1.));}`,
   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
  const glow=new THREE.Mesh(new THREE.PlaneGeometry(12,12),glowMat);glow.position.copy(pole);glow.rotation.y=Math.PI*.5;root.add(glow);
  const light=new THREE.PointLight(EARTH_GOLD.gold,0,34,2);light.position.copy(pole);root.add(light);
@@ -55,8 +89,9 @@ export function createEarthCityHandoff(world:Pick<World,'conductors'>,quality:'h
   p=reduced?0:p;if(Math.abs(progress-p)<.00001)return false;progress=p;
   const f=finaleAt(p);root.visible=f.network>.001||f.ignition>.001;
   for(const mat of materials){mat.uniforms.uProgress.value=p;mat.uniforms.uStrength.value=f.network;}
-  glowMat.uniforms.uK.value=f.ignition;glowMat.uniforms.uCharge.value=f.charge;glow.scale.setScalar(.25+f.charge*1.15);light.intensity=f.ignition*(40+f.charge*380);return true;
+  glowMat.uniforms.uK.value=f.ignition;glowMat.uniforms.uCharge.value=f.charge;glow.scale.setScalar(.20+f.charge*.74);light.intensity=f.ignition*(40+f.charge*290);
+  const hold=1-THREE.MathUtils.smoothstep(p,.372,.43);for(const layer of chargeLayers){layer.mat.uniforms.uCharge.value=f.charge;layer.mat.uniforms.uK.value=f.ignition*hold;layer.mesh.visible=f.charge>.04&&hold>.001;}return true;
  }
  function projectOrigin(camera:THREE.Camera){const p=pole.clone().project(camera);return {x:THREE.MathUtils.clamp(p.x,-1.2,1.2),y:THREE.MathUtils.clamp(p.y,-1.2,1.2)};}
- return {root,samplePose,setProgress,projectOrigin,get active(){return root.visible;},tick(dt:number){clock+=dt;glowMat.uniforms.uClock.value=clock;for(const m of materials)m.uniforms.uClock.value=clock;}};
+ return {root,samplePose,setProgress,projectOrigin,get active(){return root.visible;},tick(dt:number){clock+=dt;glowMat.uniforms.uClock.value=clock;for(const l of chargeLayers)l.mat.uniforms.uClock.value=clock;for(const m of materials)m.uniforms.uClock.value=clock;}};
 }
