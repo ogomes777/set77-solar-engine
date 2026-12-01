@@ -51,6 +51,14 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     base.setAttribute('d',dark.join(''));lit.setAttribute('d',gold.join(''));hot.setAttribute('d',bright.join(''));gr.setAttribute('d',lines.join(''));links.setAttribute('d',arcs.join(''));
     root.style.setProperty('--earth-progress',String(f.progress));root.style.setProperty('--earth-scale',String(f.scale));
   }
-  function paint(enabled:boolean){if(!enabled)return false;const r=root.getBoundingClientRect(),h=window.innerHeight;if(r.bottom<=0||r.top>=h)return false;const p=clamp(-r.top/Math.max(1,r.height-h));draw(p);return r.top<=1&&r.bottom>=h-1;}
+  function paint(enabled:boolean){
+    if(!enabled){root.dataset.earthPin='start';return false;}
+    const r=root.getBoundingClientRect(),h=root.querySelector<HTMLElement>('.golden-earth-stage')!.offsetHeight||window.innerHeight;
+    const pinned=r.top<=0&&r.bottom>=h;
+    const pin=pinned?'fixed':r.top>0?'start':'end';
+    if(root.dataset.earthPin!==pin)root.dataset.earthPin=pin;
+    if(r.bottom<=0||r.top>=window.innerHeight)return false;
+    const p=clamp(-r.top/Math.max(1,r.height-h));draw(p);return pinned;
+  }
   return {paint};
 }

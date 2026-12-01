@@ -1540,3 +1540,8 @@ html[data-mode='inspect'] .golden-earth-stage { visibility:hidden; }
 .act-7 .content-station { padding-top:clamp(60px,12vh,140px); }
 @media(max-width:700px){.golden-earth{height:220svh}.golden-earth-stage{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:calc(var(--nav-h) + 10px) 24px 44px}.golden-earth-art{grid-column:1;grid-row:1;width:min(100%,52svh);align-self:center}.golden-earth-copy{grid-column:1;grid-row:2;text-align:center;justify-self:center}.golden-earth-copy h2{font-size:clamp(2.3rem,9vw,3.7rem);max-width:16ch}.golden-earth-kicker{font-size:9px;letter-spacing:.14em;margin-bottom:12px}.golden-earth-note{font-size:12px;margin-top:14px}}
 @media(prefers-reduced-motion:reduce){.golden-earth{height:100svh}.golden-earth-art{transform:none}}
+
+/* Explicit pin avoids ancestor overflow/sticky differences on mobile Safari. */
+.golden-earth-stage{position:absolute;inset:0 0 auto;}
+.golden-earth[data-earth-pin='fixed'] .golden-earth-stage{position:fixed;inset:0 0 auto;z-index:20;}
+.golden-earth[data-earth-pin='end'] .golden-earth-stage{position:absolute;inset:auto 0 0;}
