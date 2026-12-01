@@ -23,8 +23,8 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
   const root=new THREE.Group(),planet=new THREE.Group();root.add(planet);scene.add(root);
   const sphere=new THREE.SphereGeometry(1,low?64:112,low?40:72);
   const solarColors={uGold:{value:new THREE.Color(EARTH_GOLD.gold)},uDeep:{value:new THREE.Color(EARTH_GOLD.deep)},uHot:{value:new THREE.Color(EARTH_GOLD.hot)},uWhite:{value:new THREE.Color(EARTH_GOLD.white)}};
-  const earthMat=new THREE.ShaderMaterial({uniforms:{...solarColors,uDay:{value:day},uNight:{value:night},uBorders:{value:borders},uLight:{value:0},uReveal:{value:0},uPhase:{value:0}},vertexShader:vertex,fragmentShader:`
-    uniform sampler2D uDay,uNight,uBorders;uniform float uLight,uReveal,uPhase;uniform vec3 uGold,uDeep,uHot,uWhite;
+  const earthMat=new THREE.ShaderMaterial({uniforms:{...solarColors,uDay:{value:day},uNight:{value:night},uBorders:{value:borders},uLight:{value:0},uReveal:{value:0},uPhase:{value:0},uClock:{value:0}},vertexShader:vertex,fragmentShader:`
+    uniform sampler2D uDay,uNight,uBorders;uniform float uLight,uReveal,uPhase,uClock;uniform vec3 uGold,uDeep,uHot,uWhite;
     varying vec2 vUv;varying vec3 vNormal,vPosition,vView;
     void main(){
       vec3 N=normalize(vNormal),V=normalize(vView),L=normalize(vec3(-.62,.42,.67));
@@ -32,26 +32,16 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
       float rim=pow(1.-max(0.,dot(N,V)),2.7);
       vec3 photo=texture2D(uDay,vUv).rgb;
       vec3 night=texture2D(uNight,vUv).rgb;
+      // True Blue Marble colors are the material itself; gold is a separate
+      // emission layer, never the albedo. Blue seas and green/brown land survive.
       float lum=dot(photo,vec3(.2126,.7152,.0722));
-      // Preserve the real coastline, mountain relief and vegetation texture.
-      float land=clamp((photo.r+photo.g)*.9-photo.b*.95,0.,1.);
-      float detail=pow(max(.001,lum),.76);
+      float landMask=smoothstep(-.03,.13,(photo.r+photo.g)*.90-photo.b*.95);
       float borders=texture2D(uBorders,vUv).r;
-      // Keep oceans comparatively dark, with a champagne-gold land surface and
-      // a bright solar highlight instead of the previous brown/copper grading.
-      float landMask=smoothstep(.015,.20,land);
-      float terrain=clamp(detail*1.32+landMask*.19,0.,1.);
-      vec3 ocean=mix(vec3(.006,.008,.011),uDeep*.19,daySide);
-      ocean+=uGold*(.025+.070*uLight)*daySide;
-      vec3 landGold=mix(uDeep*.90,uGold,terrain);
-      landGold=mix(landGold,uHot,detail*.20*daySide);
-      vec3 base=mix(ocean,landGold,.10+landMask*.90);
-      vec3 gold=base*(.46+.94*daySide);
-      gold+=uGold*(detail*.24+landMask*.13)*uLight;
-      // A restrained warm specular lobe follows the spherical light, preserving
-      // satellite relief, coastlines and visible urban texture beneath it.
-      float spec=pow(max(dot(N,normalize(L+V)),0.),25.);
-      gold+=uHot*spec*(.085+.14*uLight)*(.35+.65*(1.-landMask));
+      vec3 natural=mix(vec3(lum),photo,1.12);
+      vec3 gold=max(vec3(0.),natural)*(.44+.85*daySide);
+      gold+=vec3(.004,.014,.035)*(1.-landMask);
+      float spec=pow(max(dot(N,normalize(L+V)),0.),34.);
+      gold+=vec3(.12,.31,.55)*spec*.22*(1.-landMask);
       // Actual photographed city clusters, with a localized optical bloom.
       float citySignal=max(night.r,max(night.g,night.b));
       vec2 px=vec2(1./4096.,1./2048.);
@@ -61,18 +51,18 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
       surround+=texture2D(uNight,vUv+px*vec2(0.,2.)).r;
       surround+=texture2D(uNight,vUv-px*vec2(0.,2.)).r;
       surround*=.25;
-      float city=pow(max(0.,citySignal),.40);
+      float city=pow(max(0.,citySignal-.0015),.34);
       float core=smoothstep(.008,.48,citySignal);
       float sweep=smoothstep(-.15,.18,uLight*1.45-(vPosition.x*.32+vPosition.y*.18+.48));
-      gold*=1.-.14*uLight;
-      gold+=uDeep*(.045+.14*landMask)*uLight;
-      gold+=city*uGold*4.65*sweep*uLight;
-      gold+=pow(max(0.,surround),.48)*uGold*1.68*sweep*uLight;
-      gold+=core*uHot*1.75*sweep*uLight;
-      gold+=borders*uGold*.31*uReveal*(.55+.45*daySide);
+      float flicker=.94+.06*sin(uClock*2.2+vUv.x*91.+vUv.y*73.);
+      vec3 emission=city*uGold*5.6+pow(max(0.,surround-.0015),.43)*uGold*2.4+core*uHot*1.9;
+      // Compress emission separately: preserve the original terrain underneath.
+      emission/=1.+max(0.,max(emission.r,emission.g)-.8)*.85;
+      gold+=emission*sweep*uLight*flicker;
+      gold+=borders*uGold*.62*uReveal*(.72+.28*daySide);
       float pulse=exp(-pow((vPosition.x*.55+vPosition.y*.26+.45-uPhase*1.4)*14.,2.));
       gold+=uGold*.88*pulse*landMask*uLight*(1.-uLight)*2.;
-      gold+=rim*uGold*(.035+.065*daySide);
+      gold+=rim*vec3(.018,.075,.19)*(.40+.60*daySide);
       // Compress only overbright values, protecting the yellow hue and texture
       // rather than allowing additive city highlights to clip to flat white.
       float peak=max(gold.r,max(gold.g,gold.b));
@@ -99,9 +89,9 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
       void main(){
        vec2 p=(vUv*2.-1.-uOrigin)*vec2(uAspect,1.);
        float r=length(p),theta=atan(p.y,p.x);
-       float t=clamp((uProgress-.235)/.29,0.,1.);
-       float env=smoothstep(.185,.255,uProgress)*(1.-smoothstep(.47,.63,uProgress));
-       float front=t*2.0;
+       float t=clamp((uProgress-.375)/.24,0.,1.);
+       float env=smoothstep(.372,.398,uProgress)*(1.-smoothstep(.53,.66,uProgress));
+       float front=t*2.8;
        float shock=exp(-pow((r-front)*19.,2.));
        float decay=exp(-r*2.2);
        float rays=pow(.5+.5*sin(theta*31.+sin(theta*9.)*2.1),10.);
@@ -110,12 +100,29 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
        float reach=1.-smoothstep(front-.10,front+.13,r);
        float halo=exp(-r*r/(.008+.14*t));
        float core=exp(-r*r/(.0008+.011*t));
-       float a=env*(core*.92+halo*.30+shock*.25*decay+(rays*.46+fine*.21)*stream*reach*decay);
+       float kick=exp(-pow((t-.095)*9.,2.));
+       float a=env*(core*1.6+halo*(.44+.55*kick)+shock*.65*exp(-r*.8)+(rays*.75+fine*.32)*stream*reach*exp(-r*1.35));
        vec3 col=mix(uGold,uHot,core*.75+shock*.20);
        gl_FragColor=vec4(col,clamp(a,0.,.95));
        #include <colorspace_fragment>
       }`,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   burstScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),burstMat));
+  // Small occasional outward optical pulses; one batched set of curves in local
+  // planet space. Gold arcs stay attached to the rotating surface.
+  const arcPositions:number[]=[],arcPhases:number[]=[];
+  for(let i=0;i<(low?8:16);i++){
+    const theta=i*2.39996323,lat=Math.sin(i*1.7)*.85;
+    const normal=new THREE.Vector3(Math.cos(lat)*Math.cos(theta),Math.sin(lat),Math.cos(lat)*Math.sin(theta));
+    const tangent=new THREE.Vector3(-Math.sin(theta),.18,Math.cos(theta)).normalize();
+    const sample=(t:number)=>normal.clone().multiplyScalar(1.008+.24*Math.sin(Math.PI*t)+.12*t).addScaledVector(tangent,.22*t);
+    for(let j=0;j<18;j++){for(const t of [j/18,(j+1)/18]){const p=sample(t);arcPositions.push(p.x,p.y,p.z);arcPhases.push(i+t*.48);}}
+  }
+  const arcGeo=new THREE.BufferGeometry();arcGeo.setAttribute('position',new THREE.Float32BufferAttribute(arcPositions,3));arcGeo.setAttribute('aPhase',new THREE.Float32BufferAttribute(arcPhases,1));
+  const arcMat=new THREE.ShaderMaterial({uniforms:{uClock:{value:0},uK:{value:0},uGold:solarColors.uGold},
+    vertexShader:`attribute float aPhase;varying float vPhase;void main(){vPhase=aPhase;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying float vPhase;uniform float uClock,uK;uniform vec3 uGold;void main(){float cycle=fract(uClock*.19+floor(vPhase)*.173);float t=fract(vPhase)*2.0833;float gate=smoothstep(.05,.18,cycle)*(1.-smoothstep(.34,.56,cycle));float head=exp(-pow((t-cycle*2.6)*7.,2.));gl_FragColor=vec4(uGold,uK*gate*head*.85);#include <colorspace_fragment>
+    }`.replace(';#include',';\n#include'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const arcs=new THREE.LineSegments(arcGeo,arcMat);planet.add(arcs);
   const originWorld=new THREE.Vector3(),targetWorld=new THREE.Vector3();
   let width=0,height=0,last='';
   function paint(f:EarthFrame,offset=0,tilt=0,clock=0,origin={x:0,y:0}){
@@ -132,12 +139,13 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
     root.scale.setScalar(scale);
     planet.rotation.set(.09+tilt*Math.PI/180,-(f.longitude+offset)*Math.PI/180,-.13);
     planet.scale.setScalar(f.scale);atmosphere.scale.setScalar(f.scale*1.035);
-    earthMat.uniforms.uLight.value=f.light;earthMat.uniforms.uReveal.value=f.reveal;earthMat.uniforms.uPhase.value=f.progress;
+    earthMat.uniforms.uLight.value=f.light;earthMat.uniforms.uReveal.value=f.reveal;earthMat.uniforms.uPhase.value=f.progress;earthMat.uniforms.uClock.value=clock;
     atmo.uniforms.uAlpha.value=f.art*(.10+.18*f.light);
     burstMat.uniforms.uOrigin.value.set(origin.x,origin.y);burstMat.uniforms.uAspect.value=a;burstMat.uniforms.uProgress.value=f.progress;burstMat.uniforms.uClock.value=clock;
     planet.visible=f.reveal>.001;atmosphere.visible=f.art>.001;
+    arcMat.uniforms.uClock.value=clock;arcMat.uniforms.uK.value=f.light*f.reveal;arcs.visible=f.light>.55;
     renderer.render(scene,camera);
-    if(f.progress>.185&&f.progress<.63){renderer.autoClear=false;renderer.render(burstScene,burstCamera);renderer.autoClear=true;}
+    if(f.progress>.372&&f.progress<.66){renderer.autoClear=false;renderer.render(burstScene,burstCamera);renderer.autoClear=true;}
   }
   return {paint};
 }

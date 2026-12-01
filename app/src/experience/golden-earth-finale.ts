@@ -2,5 +2,5 @@
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
 export function finaleAt(p:number){
- p=clamp(p);return {approach:smooth(p/.17),dive:smooth((p-.10)/.18),network:smooth((p-.025)/.14)*(1-smooth((p-.38)/.18)),ignition:smooth((p-.17)/.10)*(1-smooth((p-.36)/.19)),handoff:smooth((p-.24)/.31),night:smooth(p/.19)};
+ p=clamp(p);return {approach:smooth(p/.12),dive:smooth((p-.06)/.14),network:smooth((p-.025)/.13)*(1-smooth((p-.42)/.16)),charge:smooth((p-.20)/.17),ignition:smooth((p-.18)/.19)*(1-smooth((p-.40)/.15)),handoff:smooth((p-.42)/.22),night:smooth(p/.19)};
 }

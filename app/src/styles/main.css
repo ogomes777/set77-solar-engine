@@ -1610,3 +1610,10 @@ html[data-mode='inspect'] .golden-earth-stage { visibility:hidden; }
 .golden-earth{height:350svh;}
 @media(max-width:860px){.golden-earth{height:310svh;}}
 @media(prefers-reduced-motion:reduce){.golden-earth{height:100svh;}}
+
+/* V8: longer reversible charge hold; periodic refined light sweep, only after reveal. */
+.golden-earth{height:420svh;}
+.golden-earth[data-earth-glow='true'] .ge-glint{animation:earth-final-glint 6.8s ease-in-out infinite;}
+@keyframes earth-final-glint{0%,58%{mask-position:150% 50%;-webkit-mask-position:150% 50%;opacity:0;}64%{opacity:.85;}86%{mask-position:-50% 50%;-webkit-mask-position:-50% 50%;opacity:.85;}94%,100%{mask-position:-50% 50%;-webkit-mask-position:-50% 50%;opacity:0;}}
+@media(max-width:860px){.golden-earth{height:365svh;}}
+@media(prefers-reduced-motion:reduce){.golden-earth{height:100svh;}.golden-earth .ge-glint{animation:none!important;}}

@@ -9,10 +9,10 @@ const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
 export function goldenEarthAt(progress:number,reduced=false){
   const p=reduced?1:clamp(Number.isFinite(progress)?progress:0);
-  return {progress:p,longitude:-48+360*smooth((p-.28)/.72),light:smooth((p-.33)/.55),scale:.38+.62*smooth((p-.29)/.38),
-    background:smooth((p-.20)/.37),first:smooth((p-.55)/.19),second:smooth((p-.67)/.20),
-    sweep:150-200*smooth((p-.78)/.21),art:smooth((p-.29)/.29),
-    transfer:smooth((p-.18)/.16)*(1-smooth((p-.67)/.25)),reveal:smooth((p-.30)/.34),...finaleAt(p)};
+  return {progress:p,longitude:-48+360*smooth((p-.43)/.57),light:smooth((p-.44)/.35),scale:.13+.87*smooth((p-.40)/.25),
+    background:smooth((p-.38)/.21),first:smooth((p-.65)/.15),second:smooth((p-.75)/.15),
+    sweep:150-200*smooth((p-.85)/.14),art:smooth((p-.40)/.23),
+    transfer:smooth((p-.37)/.06)*(1-smooth((p-.68)/.20)),reveal:smooth((p-.42)/.21),...finaleAt(p)};
 }
 export type EarthFrame=ReturnType<typeof goldenEarthAt>;
 export function createGoldenEarth(root:HTMLElement,reduced:boolean){
@@ -37,7 +37,7 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
       lastTick=now;clock+=dt;
       if(activePointer===null){
         if(Math.abs(velocity)>.2){offset+=velocity*dt;velocity*=Math.exp(-dt*3.4);}
-        if(now-lastScroll>180&&lastProgress>.18)offset+=dt*7;
+        if(now-lastScroll>180&&lastProgress>.50)offset+=dt*7;
       }
       offset=((offset%360)+360)%360;render();
     }
@@ -45,7 +45,7 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
   }
   function wake(){if(!raf&&visible&&!reduced&&cinema&&!document.hidden)raf=requestAnimationFrame(tick);}
   drag.addEventListener('pointerdown',e=>{
-    if(reduced||!visible||lastProgress<.15||activePointer!==null||e.button!==0)return;
+    if(reduced||!visible||lastProgress<.52||activePointer!==null||e.button!==0)return;
     activePointer=e.pointerId;px=e.clientX;py=e.clientY;pt=performance.now();velocity=0;drag.setPointerCapture(e.pointerId);wake();
   });
   drag.addEventListener('pointermove',e=>{
@@ -80,6 +80,7 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     root.style.setProperty('--earth-first',String(f.first));
     root.style.setProperty('--earth-second',String(f.second));
     root.style.setProperty('--earth-sweep',f.sweep.toFixed(1)+'%');
+    root.dataset.earthGlow=String(f.second>.99&&visible&&!reduced);
     root.style.setProperty('--earth-scale',String(f.scale));
     root.style.setProperty('--earth-art',String(f.art));
     title.dataset.active=String(!reduced&&f.second>.25&&visible);
