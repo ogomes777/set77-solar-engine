@@ -54,3 +54,5 @@ test('dois equipamentos próximos mantêm alvos distintos sem marcadores na bord
   assert.ok(Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)>=42);
   assert.ok(Math.hypot(p[1].x-182,p[1].y-301)<65);
 });
+
+test('all existing location markers use short named captions, including the stadium',()=>{assert.equal(LIGHT_BEACONS.find(b=>b.id==='futebol')?.label,'Estádio Solar');assert.ok(LIGHT_BEACONS.every(b=>b.label.length<=22));for(const id of ['curral','aeroporto','porto'])assert.ok(LIGHT_BEACONS.find(b=>b.id===id)?.label.endsWith(' Solar'));});
