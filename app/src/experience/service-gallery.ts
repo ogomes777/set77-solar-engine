@@ -44,8 +44,8 @@ export function serviceGalleryAt(T:number, reducedMotion=false):GalleryState {
   const index=GALLERY_STAGES.findIndex(s=>T>=s.start&&T<s.end);
   if(!Number.isFinite(T)||index<0)return {active:false,index:-1,count,sceneDim:0,panelPosition:0,progress:0,enter:0,leave:0};
   const window=GALLERY_STAGES[index];const within=clamp((T-window.start)/(window.end-window.start));const t=(index+within)/count;
-  const enter=reducedMotion?1:smooth(within/.10);
-  const leave=reducedMotion?1:1-smooth((within-.90)/.10);
+  const enter=reducedMotion?1:smooth(within/.25);
+  const leave=reducedMotion?1:1-smooth((within-.78)/.22);
   const envelope=enter*leave;
   return {active:true,index,count,sceneDim:envelope*.86,
     panelPosition:within,progress:t,enter,leave};

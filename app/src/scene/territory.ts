@@ -34,7 +34,7 @@ export interface Territory {
   life: LifeUniforms;
   /** objetos clicáveis no filme para entrar na exploração de cada lugar */
   zoneRoots: Partial<Record<ZoneId, THREE.Object3D>>;
-  coastalTick(t:number,visible:boolean):void;
+  coastalTick(t:number,visible:boolean,oceanVisible:boolean):void;
   coastalLight(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color,top:THREE.Color):void;
 }
 
@@ -554,6 +554,18 @@ export function buildTerritory(k: TerritoryKit): Territory {
 
   // ───────────────────────── LINHA RURAL (subestação → avenida → campo) ─────────────────────────
   const ruralPts = ruralLineXs().map((x) => V(x, k.terrainHeight(x, ROAD.poleZ), ROAD.poleZ));
+  // Reuse the city's actual solar charging station beside the highway after the barn.
+  const roadsideX=-1110,roadsideZ=22;
+  const originalStation=zoneRoots.posto;
+  if(originalStation){
+    const station=originalStation.clone(true);station.name='recarga_rodoviaria';
+    const offset=V(roadsideX-POSTO.x,0,roadsideZ-POSTO.z);
+    station.position.add(offset);root.add(station);
+    for(const c of conductors.filter(c=>c.id==='dc_posto'||c.id==='ac_inv_posto'))conductors.push({...c,id:c.id+'_br',pts:c.pts.map(p=>p.clone().add(offset))});
+    const feed=[V(roadsideX,10.45,ROAD.poleZ),V(roadsideX,6.2,roadsideZ),V(roadsideX+8,1.4,roadsideZ-18)];
+    conductors.push({id:'ac_recarga_br',kind:'ac',steps:['consumo'],pts:feed});
+    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(feed),wireMat));
+  }
   const ruralCenter = overhead(ruralPts, 10.45, 1.2, k.poleGeo, k.poleMat, [-1.1, 0, 1.1], true);
   // sentido da injeção diurna: do campo para a subestação (invertido à noite pelo fluxo)
   conductors.push({ id: 'ac_rural', kind: 'ac', steps: ['consumo'], pts: [...ruralCenter].reverse().concat([V(SUBSTATION.x - 2, 8.6, SUBSTATION.z - SUBSTATION.d / 2 + 1.5), V(SUBSTATION.x - 5, 3.5, SUBSTATION.z - 2)]) });
@@ -715,5 +727,5 @@ export function buildTerritory(k: TerritoryKit): Territory {
     conductors.push({id:site===AIRPORT?'ac_airport_drop':'ac_port_drop',kind:'ac',steps:['consumo'],pts});
     root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat));
   }
-  return { conductors, anchors, parts, life, zoneRoots, coastalLight:ocean.light, coastalTick(t:number,visible:boolean){coastal.visible=visible;if(visible){facilities.tick(t);ocean.tick(t);}} };
+  return { conductors, anchors, parts, life, zoneRoots, coastalLight:ocean.light, coastalTick(t:number,visible:boolean,oceanVisible:boolean){coastal.visible=visible;ocean.sea.visible=oceanVisible;if(visible){facilities.tick(t);if(oceanVisible)ocean.tick(t);}} };
 }
