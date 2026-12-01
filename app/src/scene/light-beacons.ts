@@ -29,6 +29,8 @@ export const LIGHT_BEACONS: readonly LightBeacon[] = [
   { id: 'usina', zone: 'usina', anchor: 'usina_mesas', label: 'Usina solar em solo', lift: 11, from: 5.95, to: 8 },
   { id: 'baterias', zone: 'usina', anchor: 'usina_bateria', label: 'Sistema de baterias', focus: 'usina_bateria', lift: 5, from: 6.04, to: 8 },
   { id: 'curral', zone: 'curral', anchor: 'curral_pv', label: 'Curral solar', lift: 7, from: 6.0, to: 8 },
+  {id:'aeroporto',zone:'aeroporto',anchor:'aeroporto_pv',label:'Aeroporto solar',lift:10,from:6.40,to:8},
+  {id:'porto',zone:'porto',anchor:'porto_logistica',label:'Porto solar',lift:12,from:6.55,to:8},
 ];
 
 /** Reveal is monotonic within the visit, even when the scroll reverses. */

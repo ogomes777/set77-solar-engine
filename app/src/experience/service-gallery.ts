@@ -1,7 +1,7 @@
 /**
  * Galeria de serviços em primeiro plano no ato O CAMPO.
  * NÃO cria capítulo novo. Transfere a atenção do scroll do cenário 3D para
- * oito quadros fotográficos, e depois devolve ao mundo original.
+ * dez quadros fotográficos, e depois devolve ao mundo original.
  *
  * Imagens autorais geradas por IA para demonstração — não são cases reais.
  */
@@ -20,8 +20,10 @@ export const SERVICE_FRAMES: readonly ServiceFrame[] = Object.freeze([
   {id:'bess',eyebrow:'06 · ARMAZENAMENTO',title:'Sistemas de baterias',description:'Armazenamento BESS para apoiar a flexibilidade e continuidade operacional.'},
   {id:'operacao',eyebrow:'07 · OPERAÇÃO',title:'Monitoramento e manutenção',description:'Inspeção, limpeza e acompanhamento do desempenho das instalações.'},
   {id:'agro',eyebrow:'08 · AGRONEGÓCIO',title:'Soluções para o campo',description:'Coberturas rurais com geração solar integrada à atividade produtiva.'},
+  {id:'aeroporto',eyebrow:'09 · AVIAÇÃO',title:'Energia nos aeroportos',description:'Hangar solar, aviação executiva, operações em solo e recarga de veículos.'},
+  {id:'porto',eyebrow:'10 · LOGÍSTICA MARÍTIMA',title:'Energia para os portos',description:'Terminais de contêineres, armazenagem, guindastes e infraestrutura portuária integrada à geração solar.'},
 ]);
-export const GALLERY = Object.freeze({ start: 6.24, end: 6.97, stageCount: SERVICE_FRAMES.length });
+export const GALLERY = Object.freeze({ start: 6.64, end: 6.98, stageCount: SERVICE_FRAMES.length });
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(t:number)=>{const v=clamp(t);return v*v*(3-2*v)};
 export interface GalleryState {

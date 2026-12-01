@@ -35,5 +35,5 @@ test('cada zona explorável tem hotspots, câmera inicial e limites coerentes', 
   }
   assert.equal(new Set(HOTSPOTS.map((h) => h.id)).size, HOTSPOTS.length);
   for (const h of HOTSPOTS) assert.ok(!/\d+\s?(kWh|MWh|R\$|%)/.test(h.body), `sem número de resultado inventado: ${h.id}`);
-  assert.equal(zoneForT(3.5), 'industrial'); assert.equal(zoneForT(5.35), 'casa'); assert.equal(zoneForT(5.6), 'estadio'); assert.equal(zoneForT(6.66), 'curral');
+  assert.equal(zoneForT(3.5), 'industrial'); assert.equal(zoneForT(5.35), 'casa'); assert.equal(zoneForT(5.6), 'estadio'); assert.equal(zoneForT(6.24), 'curral'); assert.equal(zoneForT(6.48),'aeroporto'); assert.equal(zoneForT(6.63),'porto');
 });

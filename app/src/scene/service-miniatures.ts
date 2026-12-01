@@ -3,11 +3,12 @@
  * Illustrative infrastructure, not a construction specification or completed client work.
  */
 import * as THREE from 'three';
-export const MINIATURE_KINDS = ['industria','usina','residencia','carport','recarga','bess','operacao','agro'] as const;
+import {createCoastalModel} from './coastal-models.ts';
+export const MINIATURE_KINDS = ['industria','usina','residencia','carport','recarga','bess','operacao','agro','aeroporto','porto'] as const;
 export type MiniatureKind = typeof MINIATURE_KINDS[number];
 export type MiniatureState = { kind: MiniatureKind; progress: number; active: boolean };
 type Part = { group: THREE.Group; y: number; order: number };
-type MiniModel = { root: THREE.Group; parts: Part[]; energy: THREE.Mesh[]; path: THREE.CatmullRomCurve3; drone?: THREE.Group };
+type MiniModel = { root: THREE.Group; parts: Part[]; energy: THREE.Mesh[]; path: THREE.CatmullRomCurve3; drone?: THREE.Group; operation?: (t:number)=>void };
 const C = {
   plinth: 0x52615e, edge: 0x83918d, paper: 0xf3f1e9, concrete: 0xb4c0b9,
   glass: 0x162f52, blue: 0x214978, frame: 0xc6d4dd, steel: 0x667783,
@@ -159,7 +160,7 @@ function emptyModel():MiniModel{
 /** Every service is built as independent scene geometry, not a flattened screenshot. */
 export function createMiniatureModel(kind:MiniatureKind):MiniModel{
  const m=emptyModel(),root=m.root;const base=group(root);
- const wide=kind==='usina'?9.6:kind==='industria'?9.0:8;
+ const wide=kind==='usina'?9.6:kind==='industria'?9.0:kind==='aeroporto'||kind==='porto'?8.9:8;
  slab(base,wide,6.1);register(m,base,0);
  const tech=group(root);register(m,tech,1);
  if(kind==='industria'){
@@ -221,6 +222,8 @@ export function createMiniatureModel(kind:MiniatureKind):MiniModel{
      rotor.position.set(x,.05,z);drone.add(rotor);
    }
    drone.position.set(-.1,3.1,.6);m.drone=drone;root.add(drone);
+ }else if(kind==='aeroporto'||kind==='porto'){
+   const coastal=createCoastalModel(kind);root.add(coastal.root);coastal.parts.forEach((p,i)=>register(m,p,1+i*.65));m.operation=coastal.tick;
  }else if(kind==='agro'){
    const build=barn(tech);build.position.set(-.3,0,-.2);
    const roof=group(root,-.3,0,-.2);putPanels(roof,3,2,1.25,1.12,-1.4,-.85,1.38,1.18,2.04);register(m,roof,2);
@@ -236,6 +239,7 @@ export function createMiniatureModel(kind:MiniatureKind):MiniModel{
  if(kind==='bess'){start.set(-2.6,.75,-2.2);end.set(1.8,1.4,.3);}
  if(kind==='recarga'||kind==='carport'){start.set(-2,2.4,-1.6);end.set(2,.65,-1.1);}
  if(kind==='operacao'){start.set(-2,.8,-1.8);end.set(2.3,.7,2);}
+ if(kind==='aeroporto'||kind==='porto'){start.set(-2.4,1.1,-.9);end.set(2.4,.3,2.2);}
  if(kind==='agro'){start.set(-1.7,2.2,-1.1);end.set(3,.8,.6);}
  m.path=new THREE.CatmullRomCurve3([start,new THREE.Vector3(start.x*.60,1.8,2.35),new THREE.Vector3(end.x*.50,.8,2.1),end]);
  const wire=new THREE.Mesh(new THREE.TubeGeometry(m.path,30,.019,5,false),new THREE.MeshBasicMaterial({color:C.yellow,transparent:true,opacity:.4}));
@@ -310,6 +314,7 @@ export function createServiceMiniature(host:HTMLElement,reducedMotion=false):Min
      const energyOn=build>.55&&!reducedMotion;
      dot.visible=energyOn;dot.scale.setScalar(.70+.55*Math.sin(t*3+i*1.8)**2);
    }
+   if(!reducedMotion&&build>.55)model.operation?.(t);
    if(model.drone){
      model.drone.position.y=3.15+(reducedMotion?0:Math.sin(t*1.9)*.2);
      model.drone.rotation.y=(reducedMotion?0:t*.50);

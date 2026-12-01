@@ -113,6 +113,13 @@ export const HOTSPOTS: HotspotDef[] = [
   { id: 'curral_inversor', zone: 'curral', index: '04', name: 'Inversor e quadro', tag: 'CC → CA', part: ['curral_inversor'], flow: 'inversor',
     body: 'Na cabeceira, protegidos do tempo: o inversor alimenta o quadro da propriedade, e o excedente segue pelo ramal até a linha rural.',
     safety: DIDATICO, view: { offset: [8, 3, 6] } },
+  // ── expansão costeira
+  {id:'aeroporto_pv',zone:'aeroporto',index:'01',name:'Hangares solares',tag:'GERAÇÃO · CC',part:['aeroporto_pv'],flow:'cc',body:'Módulos nas coberturas dos hangares aproveitam grandes áreas para produzir energia destinada à infraestrutura aeroportuária.',safety:DIDATICO,view:{offset:[65,40,65]}},
+  {id:'aeroporto_operacao',zone:'aeroporto',index:'02',name:'Aviação executiva',tag:'OPERAÇÕES EM SOLO',part:['aeroporto_operacao'],body:'Pátio e terminal executivo com veículos de apoio. A geração solar contribui para as cargas do aeroporto, não representa propulsão solar das aeronaves.',safety:DIDATICO,view:{offset:[62,35,62]}},
+  {id:'aeroporto_bess',zone:'aeroporto',index:'03',name:'Armazenamento e recarga',tag:'BESS · CA',part:['aeroporto_bess'],flow:'consumo',body:'Armazenamento e recarga podem apoiar operações em solo e gerenciamento da demanda energética.',safety:DIDATICO,view:{offset:[48,30,52]}},
+  {id:'porto_pv',zone:'porto',index:'01',name:'Armazéns fotovoltaicos',tag:'GERAÇÃO · CC',part:['porto_pv'],flow:'cc',body:'Coberturas dos centros logísticos e abrigos de veículos são oportunidades de geração local.',safety:DIDATICO,view:{offset:[60,45,70]}},
+  {id:'porto_logistica',zone:'porto',index:'02',name:'Terminal de contêineres',tag:'LOGÍSTICA · CA',part:['porto_logistica'],flow:'consumo',body:'Guindastes, movimentação de cargas e equipamentos de terminal demandam infraestrutura elétrica e planejamento de operação.',safety:DIDATICO,view:{offset:[65,45,65]}},
+  {id:'porto_navio',zone:'porto',index:'03',name:'Navio atracado',tag:'INFRAESTRUTURA MARÍTIMA',part:['porto_navio'],body:'O terminal conecta transporte marítimo e terrestre. A alimentação elétrica em terra depende de infraestrutura e compatibilidade com as embarcações.',safety:DIDATICO,view:{offset:[72,48,78]}},
 ];
 export function hotspotById(id: string) { return HOTSPOTS.find((h) => h.id === id) ?? null; }
 export function hotspotsForZone(zone: ZoneId) { return HOTSPOTS.filter((h) => h.zone === zone); }
