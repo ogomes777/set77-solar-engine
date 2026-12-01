@@ -44,3 +44,26 @@ export const CINEMA_V5_ORANGE=['#ff741b','#ff9c26','#ffbb50','#ff6c23','#168fff'
 export const CINEMA_SCROLL_ANCHORS=[[0,0],[.38,.505],[.66,.70],[1,1]] as const;
 export function cinemaScrollProgress(local:number){const p=clamp(local);for(let i=1;i<CINEMA_SCROLL_ANCHORS.length;i++){const [x1,y1]=CINEMA_SCROLL_ANCHORS[i], [x0,y0]=CINEMA_SCROLL_ANCHORS[i-1];if(p<=x1)return y0+(y1-y0)*(p-x0)/(x1-x0);}return 1;}
 export function cinemaScrollPosition(logical:number){const p=clamp(logical);for(let i=1;i<CINEMA_SCROLL_ANCHORS.length;i++){const [x1,y1]=CINEMA_SCROLL_ANCHORS[i], [x0,y0]=CINEMA_SCROLL_ANCHORS[i-1];if(p<=y1)return x0+(x1-x0)*(p-y0)/(y1-y0);}return 1;}
+
+/** More revealing cutaway only at the apex; the structural skeleton stays visible. */
+export function industrialCutawayAt(T:number,reduced=false){
+  const p=T-1,opening=industrialCinemaAt(T,reduced).opening;
+  const reveal=easeRange(p,.27,.43);
+  return {x:opening*(.54+.40*reveal),z:opening*(.83+.155*reveal),opening};
+}
+/** Copy envelopes track the same shot clock as the WebGL compositor. */
+export function cinemaCopyAt(T:number,reduced=false){
+  const p=T-1;
+  if(reduced)return {flash:0,room:0,analytics:0,glint:0,flashY:0,roomY:0};
+  const flashIn=easeRange(p,.515,.563),flashOut=easeRange(p,.638,.678);
+  const roomIn=easeRange(p,.659,.712),roomOut=easeRange(p,.77,.83);
+  const glint=easeRange(p,.543,.651);
+  return {flash:flashIn*(1-flashOut),room:roomIn*(1-roomOut),
+    analytics:envelope(p,.831,.88,.95,.995),glint,
+    flashY:9*(1-flashIn)-9*flashOut,roomY:9*(1-roomIn)-9*roomOut};
+}
+export function cinemaPointerAt(x:number,y:number,width:number,height:number){
+  if(width<=0||height<=0||!Number.isFinite(x+y+width+height))return {x:50,y:50,dx:0,dy:0};
+  const u=clamp(x/width),v=clamp(y/height);
+  return {x:u*100,y:v*100,dx:(u-.5)*5,dy:(v-.5)*4};
+}

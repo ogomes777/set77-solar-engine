@@ -6,7 +6,7 @@
  * - Sem WebGL: posters renderizados da MESMA cena por ato + ilustração 2.5D no modo explorar.
  */
 import type { Store } from '../core/store.ts';
-import { industrialCinemaAt } from '../experience/industrial-cinema.ts';
+import { industrialCinemaAt, cinemaCopyAt, cinemaPointerAt } from '../experience/industrial-cinema.ts';
 import '../styles/cinematic-v2.css';
 import { ENERGY_FLOW, MODES, estimateSolar, formatNumber, powerFromRange, rangeFromPower } from '../core/solar-engine.ts';
 import { computeRooftopLayout, modulesShownFor } from '../core/industrial-layout.ts';
@@ -273,21 +273,64 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const cinemaFlash=$<HTMLElement>('[data-cinema-flash]');
   const cinemaRoom=$<HTMLElement>('[data-cinema-room]');
   const analytics=$<HTMLElement>('[data-cinema-analytics]');
+  const reactiveTitle=$<HTMLElement>('[data-cinema-reactive-title]',analytics);
+  let titleActive=false,titleRaf=0,titleX=0,titleY=0;
+  let titleRect:DOMRect|null=null;
+  const clearTitleLight=()=>{
+    if(titleRaf){cancelAnimationFrame(titleRaf);titleRaf=0;}
+    reactiveTitle.dataset.lit='false';
+    reactiveTitle.style.setProperty('--title-dx','0px');
+    reactiveTitle.style.setProperty('--title-dy','0px');
+  };
+  const moveTitleLight=(x:number,y:number)=>{
+    if(!titleActive||opts.reducedMotion)return;
+    titleX=x;titleY=y;
+    if(titleRaf)return;
+    titleRaf=requestAnimationFrame(()=>{
+      titleRaf=0;if(!titleActive)return;
+      const rect=titleRect??(titleRect=reactiveTitle.getBoundingClientRect());
+      const p=cinemaPointerAt(titleX-rect.left,titleY-rect.top,rect.width,rect.height);
+      reactiveTitle.style.setProperty('--title-x',p.x.toFixed(2)+'%');
+      reactiveTitle.style.setProperty('--title-y',p.y.toFixed(2)+'%');
+      reactiveTitle.style.setProperty('--title-dx',p.dx.toFixed(2)+'px');
+      reactiveTitle.style.setProperty('--title-dy',p.dy.toFixed(2)+'px');
+      reactiveTitle.dataset.lit='true';
+    });
+  };
+  reactiveTitle.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')moveTitleLight(e.clientX,e.clientY);},{passive:true});
+  const touchTitleLight=(e:TouchEvent)=>{const touch=e.touches[0];if(touch)moveTitleLight(touch.clientX,touch.clientY);};
+  reactiveTitle.addEventListener('touchstart',touchTitleLight,{passive:true});
+  reactiveTitle.addEventListener('touchmove',touchTitleLight,{passive:true});
+  reactiveTitle.addEventListener('pointerleave',clearTitleLight,{passive:true});
+  reactiveTitle.addEventListener('touchend',clearTitleLight,{passive:true});
+  reactiveTitle.addEventListener('touchcancel',clearTitleLight,{passive:true});
+  addEventListener('resize',()=>{titleRect=null;},{passive:true});
   function paintDom(f: FilmFrame) {
     paintServices(f);
     const ci=industrialCinemaAt(f.ts,opts.reducedMotion);
     const enabled=!inspecting&&f.mode==='film'&&!liteMode&&world.dataset.state==='live'&&!opts.reducedMotion;
     html.dataset.industrialCinema=String(enabled&&ci.active);
     html.dataset.cinemaAnalytics=String(enabled&&ci.analytics>.01);
-    const flash=enabled?ci.tunnel:0;
-    cinemaFlash.style.opacity=flash.toFixed(3);
+    const copy=cinemaCopyAt(f.ts,!enabled);
+    cinemaFlash.style.opacity=copy.flash.toFixed(3);
     cinemaFlash.style.setProperty('--flight',String(ci.progress));
+    cinemaFlash.style.setProperty('--copy-y',copy.flashY.toFixed(2)+'px');
+    cinemaFlash.style.setProperty('--integrated-glint',(130-160*copy.glint).toFixed(2)+'%');
     cinemaFlash.dataset.second=String(ci.progress>=.77);
-    cinemaRoom.style.opacity=enabled?ci.room.toFixed(3):'0';
+    cinemaFlash.setAttribute('aria-hidden',String(copy.flash<.1));
+    cinemaRoom.style.opacity=copy.room.toFixed(3);
     cinemaRoom.style.setProperty('--room-flight',String(ci.progress));
-    cinemaRoom.setAttribute('aria-hidden',String(!enabled||ci.room<.1));
-    analytics.style.opacity=enabled?ci.analytics.toFixed(3):'0';
-    analytics.setAttribute('aria-hidden',String(!enabled||ci.analytics<.1));
+    cinemaRoom.style.setProperty('--copy-y',copy.roomY.toFixed(2)+'px');
+    cinemaRoom.setAttribute('aria-hidden',String(copy.room<.1));
+    analytics.style.opacity=copy.analytics.toFixed(3);
+    analytics.setAttribute('aria-hidden',String(copy.analytics<.1));
+    html.dataset.cinemaAnalytics=String(copy.analytics>.001);
+    const nextTitleActive=copy.analytics>.3;
+    if(nextTitleActive!==titleActive){
+      titleActive=nextTitleActive;titleRect=null;
+      reactiveTitle.dataset.active=String(titleActive);
+      if(!titleActive)clearTitleLight();
+    }
     paintStoryGlows(f);
     const h = heroFrameAt(f.T, opts.reducedMotion);
     const props = {
@@ -642,7 +685,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   };
   addEventListener('pointermove', cityPtr, { passive: true }); addEventListener('pointerdown', cityPtr, { passive: true });
   // clique direto num lugar do filme (casa, estádio, carport, posto, usina, curral, galpão) → mesma exploração completa
-  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],.service-mini-host');
+  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],.service-mini-host,[data-cinema-reactive-title]');
   // Livre para orbitar no filme: mouse arrasta em qualquer direção, dedo desliza horizontalmente.
   // O eixo vertical do toque continua pertencendo ao scroll nativo; nenhum botão ou mudança de capítulo.
   let filmGesture: {id:number; x:number; y:number; startX:number; startY:number; dragging:boolean; touch:boolean} | null = null;
