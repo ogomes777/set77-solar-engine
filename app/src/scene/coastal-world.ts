@@ -66,7 +66,7 @@ export function buildCoastalWorld(quality:'high'|'low'){
  for(let i=0;i<19;i++)B(terminal,.19,6,.32,20+i*7.8,4.1,93.05,steel);
  B(terminal,7,26,7,206,13.4,-78,white);B(terminal,14,4.6,13,206,28,-78,glass);B(terminal,15,.65,14,206,30.6,-78,steel);
  for(let i=0;i<5;i++)battery(bess,158+i*7,103);
- const jet1=airframe(apron,36,-42,Math.PI/2),jet2=airframe(apron,84,-37,-Math.PI/2,.91);
+ airframe(apron,36,-42,Math.PI/2);airframe(apron,84,-37,-Math.PI/2,.91);
  airframe(apron,142,-41,Math.PI/2,1.08);airframe(apron,183,-3,Math.PI,.87);
  const taxi=airframe(apron,-65,-230,0);moving.push(t=>{taxi.position.z=-240+70*Math.sin(t*.018);taxi.rotation.y=Math.cos(t*.018)>=0?0:Math.PI;});
  const shuttle=truck(apron,179,57);shuttle.rotation.y=Math.PI/2;moving.push(t=>{shuttle.position.x=179+14*Math.sin(t*.095);});
@@ -93,7 +93,7 @@ export function buildCoastalWorld(quality:'high'|'low'){
    const trolley=group(crane,0,39.9,20);B(trolley,3.5,2.2,3.8,0,0,0,yellow);
    const cable=B(trolley,.12,1,.12,0,-8,0,steel),load=group(trolley,0,-16,0);container(load,0,-2.6,0,i+1);B(load,12.2,.22,2.5,0,.18,0,yellow);
    // A slow continuous cycle; cable length follows the load, no teleport or stack intersection.
-   moving.push(t=>{const phase=(1-Math.cos(t*.12+i*1.8))*.5;const down=9+phase*20;trolley.position.z=13+14*(1-Math.cos(t*.085+i))*.5;load.position.y=-down;cable.position.y=-down*.5;cable.scale.y=down;});
+   moving.push(t=>{const phase=(1-Math.cos(t*.12+i*1.8))*.5;const down=9+phase*20;trolley.position.z=7+41*(1-Math.cos(t*.085+i))*.5;load.position.y=-down;cable.position.y=-down*.5;cable.scale.y=down;});
  }
  const ship=(p:THREE.Object3D,x:number,z:number,L:number,W:number)=>{
    const g=group(p,x,0,z);
