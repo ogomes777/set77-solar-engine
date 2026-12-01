@@ -107,7 +107,7 @@ export function createFinaleSky(root:HTMLElement,reduced:boolean){
  for(const b of buttons)b.addEventListener('click',()=>{void setTheme(b.dataset.sfTheme==='night'?'night':'day');});
  const visibility=new Map<Element,boolean>();
  const observer=new IntersectionObserver(entries=>{for(const entry of entries){visibility.set(entry.target,entry.isIntersecting);(entry.target as HTMLElement).dataset.visible=String(entry.isIntersecting);}active=[...visibility.values()].some(Boolean);if(active){position();wake();}else if(raf){cancelAnimationFrame(raf);raf=0;}},{threshold:0.001});
- observer.observe(scene);observer.observe(faq);observer.observe(atmosphere);const resize=new ResizeObserver(position);resize.observe(scene);resize.observe(faq);resize.observe(root);
+ observer.observe(scene);observer.observe(faq);observer.observe(atmosphere);const footerBrand=root.querySelector<HTMLElement>('.sf-footer-brand');if(footerBrand)observer.observe(footerBrand);const resize=new ResizeObserver(position);resize.observe(scene);resize.observe(faq);resize.observe(root);
  const grain=atmosphere.querySelector<HTMLElement>('.sf-grain')!;const canvas=document.createElement('canvas');canvas.width=canvas.height=160;const ctx=canvas.getContext('2d');
  if(ctx){const pixels=ctx.createImageData(160,160);let seed=7;for(let i=0;i<pixels.data.length;i+=4){seed=(seed*1664525+1013904223)>>>0;const v=(seed>>>24);pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;pixels.data[i+3]=255;}ctx.putImageData(pixels,0,0);grain.style.backgroundImage='url('+canvas.toDataURL('image/png')+')';}
  position();

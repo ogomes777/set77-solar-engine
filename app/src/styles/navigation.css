@@ -149,3 +149,8 @@ html[data-film-act='7'] .solar-nav[data-scrolled='true'] .solar-nav-bar::before{
 .solar-nav-kicker,.solar-mobile-caption,.solar-nav-arrow{display:none!important}
 .solar-nav-explore a{font-size:13px;text-transform:none;letter-spacing:0}
 @media(max-width:860px){.solar-nav .brand-symbol{width:31px;height:40px}.solar-nav .brand-symbol img{width:48px;height:48px}}
+
+/* Offset the mark independently from the wordmark; keep the header centered. */
+.solar-nav .brand{gap:9px}
+.solar-nav .brand-symbol{transform:translate(-3px,-3px)}
+@media(max-width:860px){.solar-nav .brand{gap:7px}.solar-nav .brand-symbol{transform:translate(-2px,-2px)}}

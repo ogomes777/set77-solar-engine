@@ -189,3 +189,40 @@ html[data-finale-extra='true'] .light-beacons,html[data-finale-extra='true'] .ho
 .sf-cta{padding:14px 25px;min-height:48px;justify-content:center}
 .sf-footer-legal{letter-spacing:0}
 @media(max-width:860px){.sf-scene-copy h2#sf-footer-title{width:min(70vw,380px);aspect-ratio:1.5}.sf-footer-brand{width:78px;height:80px}.sf-footer-brand img{width:104px;height:104px;transform:translateX(-13px)}.sf-questions summary{grid-template-columns:minmax(0,1fr) 28px;gap:12px}.sf-answer{padding-left:0;padding-right:16px}.sf-scene-copy{gap:15px}}
+
+/* V11.4 — Living brand. Original image and alpha are never altered.
+   The glint uses that same silhouette, without lighting the transparent area. */
+.sf-scene-copy h2#sf-footer-title{
+  animation:sf-signature-float 5.8s ease-in-out infinite;
+  animation-play-state:paused;will-change:transform;
+}
+.sf-signature{animation:sf-signature-breathe 5.8s ease-in-out infinite;animation-play-state:paused;}
+#sf-footer-title::after{
+  content:'';position:absolute;left:0;top:50%;width:100%;aspect-ratio:1;
+  transform:translateY(-50%);pointer-events:none;
+  -webkit-mask:url('/media/brand/set77-labs-white-yellow.webp') center/contain no-repeat;
+  mask:url('/media/brand/set77-labs-white-yellow.webp') center/contain no-repeat;
+  background:linear-gradient(112deg,transparent 40%,#fff9 49%,#fff 50%,#fff9 51%,transparent 60%) 180% 0/260% 100%;
+  opacity:0;animation:sf-signature-glint 6.4s ease-in-out infinite;animation-play-state:paused;
+}
+@keyframes sf-signature-float{0%,100%{transform:translate3d(0,0,0) rotate(-.35deg)}50%{transform:translate3d(0,-9px,0) rotate(.35deg)}}
+@keyframes sf-signature-breathe{0%,100%{filter:drop-shadow(0 0 4px #ffe00033) drop-shadow(0 2px 8px #0003)}50%{filter:drop-shadow(0 0 9px #ffe00077) drop-shadow(0 0 19px #ffe0002b)}}
+@keyframes sf-signature-glint{0%,18%{background-position:180% 0;opacity:0}23%{opacity:.78}50%{background-position:-80% 0;opacity:.78}56%,100%{background-position:-80% 0;opacity:0}}
+.sf-sky-scene[data-visible='true'] #sf-footer-title,.sf-sky-scene[data-visible='true'] #sf-footer-title::after,.sf-sky-scene[data-visible='true'] .sf-signature{animation-play-state:running}
+/* Layered alpha-cut faces create visible depth at the side angle. 
+   Perspective + full Y-axis turn + fixed slight X tilt; no layout rotation. */
+.sf-footer-brand{perspective:420px;perspective-origin:center;justify-content:center}
+.sf-brand-rotor{position:relative;display:block!important;flex:none;width:125px;height:125px;margin:0!important;transform-style:preserve-3d;animation:sf-brand-spin 6s linear infinite;animation-play-state:paused}
+.sf-footer-brand .sf-brand-rotor img,.sf-brand-back,.sf-brand-depth,.sf-brand-depth i{position:absolute;inset:0;width:100%;height:100%;margin:0!important;display:block;backface-visibility:hidden}
+.sf-footer-brand .sf-brand-rotor img{max-width:none;object-fit:contain;transform:translateZ(5px)}
+.sf-brand-back,.sf-brand-depth i{background:url('/media/brand/777-yellow.webp') center/contain no-repeat}
+.sf-brand-back{transform:rotateY(180deg) translateZ(5px)}
+.sf-brand-depth{transform-style:preserve-3d;backface-visibility:visible}
+.sf-brand-depth i{transform:translateZ(var(--slice));backface-visibility:visible;filter:brightness(.64) saturate(1.2)}
+@keyframes sf-brand-spin{from{transform:rotateX(8deg) rotateY(0deg)}to{transform:rotateX(8deg) rotateY(360deg)}}
+.sf-footer-brand[data-visible='true'] .sf-brand-rotor{animation-play-state:running}
+.sf-cta{gap:22px;padding:6px 6px 6px 22px;min-height:50px}
+.sf-cta span{transition:transform .25s ease,background .25s ease;flex:none}
+.sf-cta:focus-visible span,.sf-cta:active span{transform:rotate(40deg)}
+@media(max-width:860px){.sf-brand-rotor{width:104px;height:104px}.sf-cta{gap:16px}}
+@media(prefers-reduced-motion:reduce){.sf-brand-rotor,#sf-footer-title,.sf-signature{animation:none!important}.sf-brand-rotor{transform:none!important}#sf-footer-title::after{display:none}.sf-cta span{transition:none}}
