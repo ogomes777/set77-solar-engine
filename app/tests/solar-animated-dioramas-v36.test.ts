@@ -8,8 +8,8 @@ import * as THREE from 'three';
 const read=(p:string)=>readFileSync(new URL(p,import.meta.url),'utf8');
 const css=read('../src/styles/main.css'),film=read('../src/ui/film.ts'),html=read('../index.html'),source=read('../src/scene/service-miniatures.ts');
 
-test('eight actual independent photo files, not eight cropped regions of one mosaic',()=>{
-  assert.equal(SERVICE_FRAMES.length,8);
+test('ten actual independent photo files, not cropped regions of one mosaic',()=>{
+  assert.equal(SERVICE_FRAMES.length,10);
   for(const f of SERVICE_FRAMES){
     const file=new URL('../public/media/services/'+f.id+'.jpg',import.meta.url);
     assert.ok(existsSync(file),'missing image '+f.id);
@@ -18,7 +18,7 @@ test('eight actual independent photo files, not eight cropped regions of one mos
   }
   for(const name of ['industria','carport','agro'])assert.ok(html.includes('/media/services/'+name+'.jpg'));
 });
-test('8 true transparent 3D illustration models include individual 3D geometry',()=>{
+test('10 true transparent 3D illustration models include individual 3D geometry',()=>{
  assert.deepEqual([...MINIATURE_KINDS],SERVICE_FRAMES.map(f=>f.id));
  for(const kind of MINIATURE_KINDS){
    const model=createMiniatureModel(kind);
