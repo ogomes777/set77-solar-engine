@@ -40,13 +40,14 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
   addEventListener('scroll',()=>{if(cut&&Math.abs(scrollY-cut.anchor)>2)window.scrollTo({top:cut.anchor,behavior:'auto'});},{passive:true});
   const prevent=(e:Event)=>{if(cut&&e.cancelable)e.preventDefault();};
   const scrollKeys=new Set(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageDown','PageUp','Home','End',' ']);
-  addEventListener('wheel',prevent,{capture:true,passive:false});
-  addEventListener('touchmove',prevent,{capture:true,passive:false});
+  // Non-passive handlers exist only during the intentional cutscene lock.
+  function lockInput(){addEventListener('wheel',prevent,{capture:true,passive:false});addEventListener('touchmove',prevent,{capture:true,passive:false});}
+  function unlockInput(){removeEventListener('wheel',prevent,true);removeEventListener('touchmove',prevent,true);}
   addEventListener('keydown',e=>{if(!cut)return;if(e.key==='Escape'){e.preventDefault();finishCut(true);return;}if(scrollKeys.has(e.key))e.preventDefault();},{capture:true});
   function finishCut(complete:boolean){
     if(!cut)return;
     const p=complete?(cut.direction===1?EARTH_CUT_END:EARTH_CUT_START):cut.progress;
-    cut=null;if(cutRaf)cancelAnimationFrame(cutRaf);cutRaf=0;
+    cut=null;unlockInput();if(cutRaf)cancelAnimationFrame(cutRaf);cutRaf=0;
     delete html.dataset.earthCutscene;delete root.dataset.earthCutscene;
     previousRaw=p;moveScroll(p);previousRaw=-root.getBoundingClientRect().top/Math.max(1,root.getBoundingClientRect().height-(stage.offsetHeight||innerHeight));onCutFrame();
   }
@@ -65,7 +66,7 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     if(cut||reduced||!cinema||document.hidden)return;
     const now=performance.now(),progress=direction===1?EARTH_CUT_START:EARTH_CUT_END;
     cut={direction,start:now,last:now,progress,anchor:scrollFor(progress)};
-    html.dataset.earthCutscene='true';root.dataset.earthCutscene='true';
+    lockInput();html.dataset.earthCutscene='true';root.dataset.earthCutscene='true';
     if(activePointer!==null){const id=activePointer;activePointer=null;if(drag.hasPointerCapture(id))drag.releasePointerCapture(id);}
     velocity=0;stop();moveScroll(cut.progress);cut.anchor=scrollY;cutRaf=requestAnimationFrame(runCut);
   }
