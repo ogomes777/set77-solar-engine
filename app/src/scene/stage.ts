@@ -154,13 +154,20 @@ export function createStage(opts: StageOptions) {
   su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-    uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, glow: { value: 1 }, heroMood: { value: 0 } },
+    uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, glow: { value: 1 }, heroMood: { value: 0 }, cloudTime: { value: 0 }, cloudNight: { value: 0 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir; uniform float glow; uniform float heroMood; varying vec3 vP;
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir; uniform float glow; uniform float heroMood; uniform float cloudTime; uniform float cloudNight; varying vec3 vP;
+      float cloudHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float cloudNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cloudHash(i),cloudHash(i+vec2(1,0)),f.x),mix(cloudHash(i+vec2(0,1)),cloudHash(i+vec2(1,1)),f.x),f.y);}
+      float cloudFbm(vec2 p){return .55*cloudNoise(p)+.28*cloudNoise(p*2.03)+.12*cloudNoise(p*4.1)+.05*cloudNoise(p*8.2);}
       void main(){ vec3 d = normalize(vP); float h = clamp((d.y + .015) * mix(3.25, 11.0, heroMood), 0.0, 1.0);
         vec3 c = mix(horizon, top, smoothstep(0.0, 1.0, pow(h, 0.65)));
         float s = max(dot(d, normalize(sunDir)), 0.0);
         c += sunCol * (pow(s, 9.0) * 0.19 + pow(s, 72.0) * 0.67 + pow(s, 1500.0) * 2.1) * glow;
+        vec2 cp=d.xz/max(.12,d.y+.18)*2.5+vec2(cloudTime*.008,cloudTime*.003);
+        float density=cloudFbm(cp);float cloud=smoothstep(.52,.72,density)*smoothstep(.045,.2,d.y)*(1.-heroMood*.5);
+        vec3 cloudCol=mix(mix(horizon*.78+vec3(.19),vec3(.78,.81,.83),smoothstep(.5,.8,density)),top*.85+vec3(.035),cloudNight);
+        c=mix(c,cloudCol,cloud*.68);
         if (d.y < 0.0) c = mix(c, horizon * 0.7, clamp(-d.y * 3.0, 0.0, 1.0));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
@@ -237,7 +244,7 @@ export function createStage(opts: StageOptions) {
     sunCapture.setSun(dir,L.sunI);
     su.sunPosition.value.copy(dir);
     su.turbidity.value = L.turbidity; su.rayleigh.value = L.rayleigh;
-    skyMat.uniforms.top.value.copy(L.top); skyMat.uniforms.horizon.value.copy(L.horizon); skyMat.uniforms.heroMood.value = 0;
+    skyMat.uniforms.top.value.copy(L.top); skyMat.uniforms.horizon.value.copy(L.horizon); skyMat.uniforms.heroMood.value = 0; skyMat.uniforms.cloudNight.value=L.night;
     skyMat.uniforms.sunDir.value.copy(dir); skyMat.uniforms.sunCol.value.copy(L.sun); skyMat.uniforms.glow.value = THREE.MathUtils.clamp(1 - dir.y * 2.2, 0.15, 1) * (dir.y > -0.12 ? 1 : 0);
     hemi.color.copy(L.sky); hemi.groundColor.copy(L.ground); hemi.intensity = L.hemi;
     const up = dir.y > -0.02;
@@ -381,6 +388,7 @@ export function createStage(opts: StageOptions) {
   function frame() {
     const now = performance.now(); const frameMs=now-last;const dt = Math.min(0.05, frameMs / 1000); last = now;
     adaptResolution(now,frameMs);
+    if(!reducedMotion)skyMat.uniforms.cloudTime.value+=dt;
     if (tweens.length) {
       tweens = tweens.filter((tw) => { const k = Math.min(1, (now - tw.start) / tw.dur); tw.fn(tw.ease(k)); if (k >= 1) { tw.done?.(); return false; } return true; });
       needsRender = true;
