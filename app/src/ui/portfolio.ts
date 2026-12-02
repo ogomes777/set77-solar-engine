@@ -6,10 +6,10 @@ export function initPortfolio(reduced:boolean){
  const dialog:HTMLDialogElement=dialogNode;
  const canvas=dialog.querySelector<HTMLCanvasElement>('[data-ip-canvas]')!,loading=dialog.querySelector<HTMLElement>('[data-ip-loading]')!;
  let engine:ReturnType<typeof mountInfinitePortfolio>|undefined,epoch=0,closing=false,oldOverflow='',closeTimer=0;
- const restore=()=>{engine?.stop();document.documentElement.style.overflow=oldOverflow;dialog.dataset.active='false';closing=false;trigger.focus({preventScroll:true});};
+ const restore=()=>{engine?.stop();document.documentElement.style.overflow=oldOverflow;dialog.dataset.active='false';closing=false;document.dispatchEvent(new CustomEvent('solar-portfolio-visibility',{detail:false}));trigger.focus({preventScroll:true});};
  async function open(){
    if(dialog.open)return;const ticket=++epoch;closing=false;oldOverflow=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';
-   loading.hidden=!!engine;loading.textContent='Carregando portfólio…';dialog.showModal();canvas.focus({preventScroll:true});
+   loading.hidden=!!engine;loading.textContent='Carregando portfólio…';dialog.showModal();document.dispatchEvent(new CustomEvent('solar-portfolio-visibility',{detail:true}));canvas.focus({preventScroll:true});
    requestAnimationFrame(()=>{if(dialog.open&&ticket===epoch)dialog.dataset.active='true';});
    try{if(!engine){const mod=await import('./infinite-portfolio.ts');if(ticket!==epoch||!dialog.open)return;engine=mod.mountInfinitePortfolio(dialog,reduced);}
      if(ticket!==epoch||!dialog.open)return;engine.start();loading.hidden=true;
