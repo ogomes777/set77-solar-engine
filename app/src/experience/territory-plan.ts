@@ -128,6 +128,8 @@ export function zoneForT(T: number): ZoneId {
 export function cityClearance(x: number, z: number): number {
   if (!inRect(x, z, CITY, 4)) return 0;
   const hs = STREET_W / 2 + 1;
+  // Descend only within the unobstructed inner ellipse; keep the roof clearance everywhere else.
+  if (((x-STADIUM.x)/(STADIUM.inA-6))**2+((z-STADIUM.z)/(STADIUM.inB-6))**2 < 1) return 2.8;
   if (inRect(x, z, { x0: STADIUM.x - STADIUM.roofOut[0], x1: STADIUM.x + STADIUM.roofOut[0], z0: STADIUM.z - STADIUM.roofOut[1], z1: STADIUM.z + STADIUM.roofOut[1] }, 4)) return 34;
   if (z > ROAD.z0 - 7 && z < ROAD.z1 + 7) return 12;
   if (CITY_STREETS_X.some((sx) => Math.abs(x - sx) < hs) || CITY_STREETS_Z.some((sz) => Math.abs(z - sz) < hs)) return 12;
