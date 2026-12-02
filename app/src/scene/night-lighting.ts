@@ -20,18 +20,18 @@ export function buildNightLighting(root:THREE.Group,height:(x:number,z:number)=>
   for(let i=0;i<lamps.length;i++){const l=lamps[i],bulb=new THREE.Vector3(l.x,l.y+l.h,l.z);bulbs.push({p:bulb,zone});
    matrix.compose(v.set(l.x,l.y+l.h/2,l.z),q,scale.set(1,l.h,1));poles.setMatrixAt(i,matrix);
    matrix.compose(bulb,q,scale.set(1,1,1));heads.setMatrixAt(i,matrix);
-   matrix.compose(v.set(l.x,l.y+.10,l.z),flat,scale.set(l.radius,l.radius,1));pool.setMatrixAt(i,matrix);
-   matrix.compose(bulb,flat,scale.set(3.2,3.2,1));halo.setMatrixAt(i,matrix);
+   matrix.compose(v.set(l.x,l.y+.10,l.z),flat,scale.set(l.radius*1.25,l.radius*1.25,1));pool.setMatrixAt(i,matrix);
+   matrix.compose(bulb,flat,scale.set(4.8,4.8,1));halo.setMatrixAt(i,matrix);
   }
   pool.renderOrder=2;halo.renderOrder=2;group.add(poles,heads,pool,halo);batches.set(zone,{head,pool,halo});
   if(zone){const l=lamps[0];anchors[lampId(zone)]=new THREE.Vector3(l.x,l.y+l.h*.85,l.z);parts[lampId(zone)]=[poles,heads];}
  }
- const lights=Array.from({length:quality==='high'?3:2},()=>{const l=new THREE.PointLight('#ffe3b4',0,38,2);group.add(l);return l;});
+ const lights=Array.from({length:quality==='high'?6:3},()=>{const l=new THREE.PointLight('#ffe3b4',0,60,2);group.add(l);return l;});
  let level=0,override:ZoneId|null=null,enabled=false;
  const intensity=(z:ZoneId|null)=>override!==null&&z===override?(enabled?Math.max(.72,level):0):level;
- function paint(){for(const [z,b] of batches){const k=intensity(z);b.head.emissiveIntensity=k*5;b.pool.material.opacity=k*.62;b.halo.material.opacity=k*.34;b.pool.visible=b.halo.visible=k>.005;}}
+ function paint(){for(const [z,b] of batches){const k=intensity(z);b.head.emissiveIntensity=k*9;b.pool.material.opacity=k*.86;b.halo.material.opacity=k*.57;b.pool.visible=b.halo.visible=k>.005;}}
  return {anchors,parts,setNight(n:number){level=nightLevel(n);paint();},setZoneOverride(z:ZoneId|null,on:boolean){if(z===override&&on===enabled)return;override=z;enabled=on;paint();},
  updateNear(target:THREE.Vector3){const nearest=bulbs.filter(b=>intensity(b.zone)>.005).map(b=>({...b,d:b.p.distanceToSquared(target)})).sort((a,b)=>a.d-b.d);
-  for(let i=0;i<lights.length;i++){const l=lights[i],b=nearest[i];if(!b||b.d>180**2){l.intensity=0;continue;}l.position.copy(b.p);l.position.y-=.6;l.intensity=intensity(b.zone)*220;}
+  for(let i=0;i<lights.length;i++){const l=lights[i],b=nearest[i];if(!b||b.d>180**2){l.intensity=0;continue;}l.position.copy(b.p);l.position.y-=.6;l.intensity=intensity(b.zone)*560;}
  }};
 }
