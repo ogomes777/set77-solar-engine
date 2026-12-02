@@ -288,6 +288,7 @@
               <button class="pr-slice" type="button" data-pr-index="4" data-pr-link="#campo" data-pr-title="Usinas em solo" aria-label="Usinas em solo" aria-pressed="false"><img src="/media/services/usina.jpg" alt="Instalação fotovoltaica em solo" loading="lazy" decoding="async" draggable="false"><span class="pr-image-shade" aria-hidden="true"></span></button>
             </div>
             <div class="pr-caption"><span data-pr-caption aria-live="off"></span><a class="pr-more" data-pr-more href="#configurar" hidden>Saiba mais</a></div>
+            <div class="pr-portfolio-action"><button class="pr-portfolio-button" type="button" data-ip-open aria-haspopup="dialog"><span>Ver portfólio</span><span aria-hidden="true">↗</span></button></div>
             <p class="pr-disclaimer">Imagens conceituais. Projetos reais serão publicados mediante autorização.</p>
           </div>
         </div>
@@ -395,6 +396,13 @@
     </div>
   </div>
 
+  <dialog class="infinite-portfolio" data-ip-dialog aria-labelledby="ip-heading">
+    <div class="ip-world"><canvas data-ip-canvas tabindex="0" aria-label="Galeria infinita. Arraste para navegar; use o scroll ou pinça para avançar e voltar. Setas e teclas mais e menos também navegam. Enter aproxima uma miniatura."></canvas></div>
+    <header class="ip-header"><div class="ip-brand"><span>SET77 SOLAR ENGINE™</span><h2 id="ip-heading">Portfólio</h2></div><div class="ip-actions"><button type="button" data-ip-motion aria-pressed="true">Pausar deriva</button><button type="button" data-ip-reset>Reiniciar</button><button type="button" data-ip-close aria-label="Fechar portfólio">×</button></div></header>
+    <p class="ip-title" data-ip-title aria-live="polite" hidden></p>
+    <div class="ip-footer"><span>Arraste para flutuar · Scroll para mergulhar · Toque para aproximar</span><small>Miniaturas conceituais · vídeos ainda não disponíveis</small></div>
+    <p class="ip-loading" data-ip-loading role="status">Carregando portfólio…</p>
+  </dialog>
   <noscript><p class="noscript">Esta demonstração usa JavaScript para a cena 3D e o configurador. O conteúdo textual permanece disponível.</p></noscript>
   <script type="module" src="./src/main.ts"></script>
 </body>
