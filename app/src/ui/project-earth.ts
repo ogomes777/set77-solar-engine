@@ -4,7 +4,8 @@ import {goldenEarthAt} from './golden-earth.ts';
 import type {EarthCinema} from '../scene/golden-earth-cinema.ts';
 export const projectEarthLongitude=(seconds:number)=>((seconds*12)%360+360)%360;
 export function initProjectEarth(reduced:boolean){
- const canvas=document.querySelector<HTMLCanvasElement>('[data-project-earth]');if(!canvas)return;
+ const node=document.querySelector<HTMLCanvasElement>('[data-project-earth]');if(!node)return;
+ const canvas:HTMLCanvasElement=node;
  const host=canvas.parentElement!;
  const params=new URLSearchParams(location.search);if(params.has('nowebgl')||params.has('lite'))return;
  let engine:EarthCinema|null=null,loading=false,failed=false,inView=false,raf=0,clock=0,last=0,lastPaint=-Infinity;
