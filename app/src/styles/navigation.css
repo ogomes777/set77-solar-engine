@@ -158,7 +158,7 @@ html[data-film-act='7'] .solar-nav[data-scrolled='true'] .solar-nav-bar::before{
 /* International locale: one quiet circular control, anchored to the existing navbar. */
 .solar-language{position:relative;flex:none;display:grid;place-items:center}
 .solar-language-trigger{width:34px;height:34px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;display:grid;place-items:center;font:650 10px/1 Manrope,system-ui,sans-serif;letter-spacing:.045em;cursor:pointer;transition:background .2s,color .2s}
-.solar-language-trigger:hover,.solar-language-trigger[aria-expanded=true]{background:var(--nav-ink);color:var(--nav-surface,#171717);border-color:transparent}
+
 .solar-nav:has(.solar-language-trigger[aria-expanded=true]){--nav-ink:#121212}.solar-nav:has(.solar-language-trigger[aria-expanded=true]) .solar-nav-bar{background:#fff}
 .solar-language-menu{position:absolute;right:0;top:calc(100% + 13px);width:min(260px,calc(100vw - 26px));padding:11px;background:#fff;color:#181818;border:1px solid #e8e8e8;border-radius:14px;box-shadow:0 16px 45px #0003;z-index:45;text-align:left}
 .solar-language-menu[hidden]{display:none!important}.solar-language-head{display:flex;align-items:center;justify-content:space-between;padding:0 5px 6px;font-size:13px}.solar-language-close{background:transparent;border:0;font-size:21px;color:#555;cursor:pointer;width:30px;height:30px}
@@ -174,3 +174,18 @@ html[data-film-act='7'] .solar-nav[data-scrolled='true'] .solar-nav-bar::before{
 .solar-language-status{margin:7px 5px 0;font-size:10px;line-height:1.45;color:#666}.solar-language-status:empty{display:none}
 @media(max-width:600px){.solar-nav .solar-nav-actions{gap:3px}.solar-language-trigger{width:30px;height:30px;font-size:9px}.solar-language-menu{position:fixed;right:12px;top:75px;width:min(260px,calc(100vw - 24px))}.solar-language-option{min-height:44px}.solar-nav .solar-contact-icon{width:34px}}
 @media(prefers-reduced-motion:reduce){.solar-language-trigger{transition:none}}
+
+/* Keep the hamburger and locale together without shifting the centered brand. */
+.solar-nav .solar-nav-left{grid-column:1;grid-row:1;justify-self:start;display:flex;align-items:center;gap:5px;min-width:0}
+.solar-nav .solar-nav-left .solar-chapters-toggle{flex:none}
+.solar-language-trigger{position:relative;width:29px;height:29px;padding:0;border:1px solid currentColor;background:transparent;overflow:hidden;isolation:isolate;transition:border-color .2s ease}
+.solar-language-code,.solar-language-active-flag{grid-area:1/1;transition:opacity .18s ease,transform .24s cubic-bezier(.19,1,.22,1)}
+.solar-language-trigger .solar-language-active-flag{opacity:0;transform:scale(.75);width:100%;height:100%;border-radius:50%;box-shadow:none;display:grid;place-items:center;line-height:1;font-size:21px}
+.solar-language-trigger .solar-language-active-flag:is(.flag-br,.flag-gb,.flag-es,.flag-it,.flag-jp,.flag-de,.flag-ru){font-size:0}
+.solar-language-trigger .flag-br::before{inset:5px 3px}.solar-language-trigger .flag-br::after{width:10px;height:10px;left:50%;top:50%;transform:translate(-50%,-50%)}
+.solar-language-trigger:is(:active,:focus-visible,[aria-expanded=true]) .solar-language-code{opacity:0;transform:scale(.78)}
+.solar-language-trigger:is(:active,:focus-visible,[aria-expanded=true]) .solar-language-active-flag{opacity:1;transform:scale(1)}
+@media(hover:hover) and (pointer:fine){.solar-language-trigger:hover .solar-language-code{opacity:0;transform:scale(.78)}.solar-language-trigger:hover .solar-language-active-flag{opacity:1;transform:scale(1)}}
+.solar-language-menu{left:0;right:auto}
+@media(max-width:600px){.solar-nav .solar-nav-left{gap:2px}.solar-nav .solar-nav-left .solar-chapters-toggle{width:34px}.solar-language-trigger{width:27px;height:27px}.solar-language-menu{left:12px;right:auto}}
+@media(prefers-reduced-motion:reduce){.solar-language-code,.solar-language-active-flag{transition:none}}
