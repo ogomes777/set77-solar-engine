@@ -54,7 +54,7 @@ test('GPU-only continuous movement replaces CPU particle and shard updates',()=>
   assert.match(field,/\(\.42\+\(\(i-1\)%4\)\*\.26\)\*budget.spread/);
   assert.match(field,/attribute float aLane/);
   assert.match(stage,/adaptResolution\(now,frameMs\)/);
-  assert.match(stage,/slowFrames>=18/);
+  assert.match(stage,/slowFrames>=8/);
 });
 test('existing WebGL loop renders the moving tunnel without external scrolling',()=>{
   assert.match(stage,/if \(cinematicNetwork\.active\) \{ cinematicNetwork\.tick\(dt\); needsRender = true; \}/);
