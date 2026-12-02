@@ -63,7 +63,10 @@ export function createStage(opts: StageOptions) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality === 'high', powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: false });
   renderer.localClippingEnabled=true;
   const dprCap = quality === 'high' ? 1.5 : 1.0;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+  // Bound total pixels, not just DPR: 4K monitors otherwise shade over 18M pixels.
+  const pixelBudget=quality==='high'?2300000:1050000;
+  const resolutionCap=()=>Math.min(window.devicePixelRatio||1,dprCap,Math.sqrt(pixelBudget/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
+  renderer.setPixelRatio(resolutionCap());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.shadowMap.enabled = true;
@@ -152,20 +155,24 @@ export function createStage(opts: StageOptions) {
   const sky = new Sky();
   const su = sky.material.uniforms;
   su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
+  // Prebake the same layered noise into a small repeatable tile once.
+  // One filtered lookup instead of sixteen transcendental hashes per screen pixel.
+  const cloudSize=128,cloudPixels=new Uint8Array(cloudSize*cloudSize*4);
+  const hash=(x:number,y:number)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);};
+  const noise=(u:number,v:number,n:number)=>{const x=u*n,y=v*n,i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,fx=a*a*(3-2*a),fy=b*b*(3-2*b);const h=(dx:number,dy:number)=>hash((i+dx)%n,(j+dy)%n);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(h(0,0),h(1,0),fx),THREE.MathUtils.lerp(h(0,1),h(1,1),fx),fy);};
+  for(let y=0;y<cloudSize;y++)for(let x=0;x<cloudSize;x++){const u=x/cloudSize,v=y/cloudSize,k=(y*cloudSize+x)*4,n=Math.round(255*(.55*noise(u,v,4)+.28*noise(u,v,8)+.12*noise(u,v,16)+.05*noise(u,v,32)));cloudPixels.set([n,n,n,255],k);}
+  const cloudMap=new THREE.DataTexture(cloudPixels,cloudSize,cloudSize);cloudMap.wrapS=cloudMap.wrapT=THREE.RepeatWrapping;cloudMap.minFilter=THREE.LinearFilter;cloudMap.magFilter=THREE.LinearFilter;cloudMap.needsUpdate=true;
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-    uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, glow: { value: 1 }, heroMood: { value: 0 }, cloudTime: { value: 0 }, cloudNight: { value: 0 } },
+    uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, glow: { value: 1 }, heroMood: { value: 0 }, cloudTime: { value: 0 }, cloudNight: { value: 0 }, cloudMap: {value:cloudMap} },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir; uniform float glow; uniform float heroMood; uniform float cloudTime; uniform float cloudNight; varying vec3 vP;
-      float cloudHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float cloudNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cloudHash(i),cloudHash(i+vec2(1,0)),f.x),mix(cloudHash(i+vec2(0,1)),cloudHash(i+vec2(1,1)),f.x),f.y);}
-      float cloudFbm(vec2 p){return .55*cloudNoise(p)+.28*cloudNoise(p*2.03)+.12*cloudNoise(p*4.1)+.05*cloudNoise(p*8.2);}
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir; uniform float glow; uniform float heroMood; uniform float cloudTime; uniform float cloudNight; uniform sampler2D cloudMap; varying vec3 vP;
       void main(){ vec3 d = normalize(vP); float h = clamp((d.y + .015) * mix(3.25, 11.0, heroMood), 0.0, 1.0);
         vec3 c = mix(horizon, top, smoothstep(0.0, 1.0, pow(h, 0.65)));
         float s = max(dot(d, normalize(sunDir)), 0.0);
         c += sunCol * (pow(s, 9.0) * 0.19 + pow(s, 72.0) * 0.67 + pow(s, 1500.0) * 2.1) * glow;
         vec2 cp=d.xz/max(.12,d.y+.18)*2.5+vec2(cloudTime*.008,cloudTime*.003);
-        float density=cloudFbm(cp);float cloud=smoothstep(.52,.72,density)*smoothstep(.045,.2,d.y)*(1.-heroMood*.5);
+        float density=d.y>.045?texture2D(cloudMap,cp*.25).r:0.;float cloud=smoothstep(.52,.72,density)*smoothstep(.045,.2,d.y)*(1.-heroMood*.5);
         vec3 cloudCol=mix(mix(horizon*.78+vec3(.19),vec3(.78,.81,.83),smoothstep(.5,.8,density)),top*.85+vec3(.035),cloudNight);
         c=mix(c,cloudCol,cloud*.68);
         if (d.y < 0.0) c = mix(c, horizon * 0.7, clamp(-d.y * 3.0, 0.0, 1.0));
@@ -220,10 +227,17 @@ export function createStage(opts: StageOptions) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene(); const envSky = new Sky(); envSky.scale.setScalar(1000); envScene.add(envSky);
   let envRT: THREE.WebGLRenderTarget | null = null; let lastEnv = -1e9; let envPending = false;
+  let envTimer=0,envHour=NaN,finaleBusy=false;
+  function deferEnv(){
+    if(Number.isFinite(envHour)&&Math.abs(hour-envHour)<.35){envPending=false;clearTimeout(envTimer);return;}
+    envPending=true;clearTimeout(envTimer);
+    if(finaleBusy)return;
+    envTimer=window.setTimeout(()=>{if(active&&!document.hidden&&!finaleBusy){updateEnv(true);invalidate();}},650);
+  }
   function updateEnv(force = false) {
     const now = performance.now();
     if (!force && now - lastEnv < 220) { envPending = true; return; }
-    lastEnv = now; envPending = false;
+    lastEnv = now; envPending = false;envHour=hour;clearTimeout(envTimer);
     for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG'] as const) envSky.material.uniforms[k].value = su[k].value;
     envSky.material.uniforms.sunPosition.value.copy(su.sunPosition.value);
     envSky.material.uniforms.showSunDisc.value = 0; envSky.material.uniforms.cloudCoverage.value = 0;
@@ -258,7 +272,9 @@ export function createStage(opts: StageOptions) {
     for (const n of world.nightMaterials) n.mat.emissiveIntensity = n.max * L.night * 1.45;
     for (const g of world.nightGlows) g.mat.opacity = Math.min(1,g.max * L.night * 1.35);
     world.nightLighting.setNight(L.night);
-    updateEnv();
+    // Direct lighting stays continuous; expensive PMREM only follows a settled clock.
+    scene.environmentIntensity=.3*(1-.78*L.night);
+    deferEnv();
     invalidate();
   }
 
@@ -323,16 +339,16 @@ export function createStage(opts: StageOptions) {
   let tweens: Tween[] = [];
   let needsRender = true, running = false, active = true, last = performance.now(), firstFrame = true, frames = 0, fpsT = performance.now(), fps = 0;
   let slowFrames=0,fastFrames=0,lastScaleChange=0,flowElapsed=0;
-  const nativeDpr=Math.min(window.devicePixelRatio||1,dprCap);
+  let nativeDpr=resolutionCap();
   function adaptResolution(now:number,frameMs:number){
-    if(frameMs<=0||frameMs>120){slowFrames=fastFrames=0;return;}
-    slowFrames=frameMs>24?slowFrames+1:Math.max(0,slowFrames-2);
+    if(frameMs<=0)return;
+    slowFrames=frameMs>24?slowFrames+(frameMs>80?3:1):Math.max(0,slowFrames-2);
     fastFrames=frameMs<18?fastFrames+1:0;
-    if(now-lastScaleChange<1800)return;
-    const current=renderer.getPixelRatio(),floor=Math.min(nativeDpr,.75);
+    if(now-lastScaleChange<650)return;
+    const current=renderer.getPixelRatio(),floor=Math.min(nativeDpr,.55);
     let next=current;
-    if(slowFrames>=18)next=Math.max(floor,current*.85);
-    else if(fastFrames>=180)next=Math.min(nativeDpr,current+.1);
+    if(slowFrames>=8)next=Math.max(floor,current*.82);
+    else if(fastFrames>=240&&!finaleBusy)next=Math.min(nativeDpr,current+.08);
     if(Math.abs(next-current)>.025){renderer.setPixelRatio(next);lastScaleChange=now;slowFrames=fastFrames=0;needsRender=true;}
   }
   function invalidate() { needsRender = true; ensureLoop(); }
@@ -429,7 +445,7 @@ export function createStage(opts: StageOptions) {
       if (heroPose?.focus && heroPose.focus !== 'frame') for (const m of h.layerMats[heroPose.focus] ?? []) m.emissiveIntensity = .16 * heroPose.explode * (.7 + .3 * Math.sin(k * 3.1));
       needsRender = true;
     }
-    if (worldNeeded && envPending) updateEnv();
+    // Reflection work is deferred outside the animation loop.
     if (needsRender || moved) {
       if (mode === 'film') camera.lookAt(controls.target);
       skyDome.position.copy(camera.position); stars.position.copy(camera.position);
@@ -442,7 +458,7 @@ export function createStage(opts: StageOptions) {
       if(worldNeeded) project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
       if (firstFrame) { firstFrame = false; opts.onFirstFrame?.(); }
-    } else if (!liveCinema.active && !tweens.length && !flow.active && !cinematicNetwork.active && !earthCity.active && !sunCapture.active && !envPending && !((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
+    } else if (!liveCinema.active && !tweens.length && !flow.active && !cinematicNetwork.active && !earthCity.active && !sunCapture.active && !((heroPose?.detached || heroPreviewLift > .001) && mode === 'film' && !reducedMotion)) { renderer.setAnimationLoop(null); running = false; }
   }
 
   // ── projeção dos hotspots para HTML
@@ -534,6 +550,7 @@ export function createStage(opts: StageOptions) {
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    nativeDpr=resolutionCap();if(renderer.getPixelRatio()>nativeDpr)renderer.setPixelRatio(nativeDpr);
     renderer.setSize(w, h, false); camera.aspect = w / h;
     if (!lockedFov) camera.setFocalLength(w / h < 0.9 ? 26 : 35);
     camera.updateProjectionMatrix(); invalidate();
@@ -591,7 +608,7 @@ export function createStage(opts: StageOptions) {
       moveCamera(pos, target, animate ? 1700 : 0); invalidate();
     },
     /** Explosão de luz quando a cidade termina de acender (0..1, dirigida pelo scroll). */
-    setEarthFinale(p: number) { if(p>0){filmOffset={yaw:0,pitch:0};filmDragging=false;}if(earthCity.setProgress(p))invalidate(); },
+    setEarthFinale(p: number) { const busy=p>0&&p<.60;if(busy!==finaleBusy){finaleBusy=busy;if(busy)clearTimeout(envTimer);else if(envPending)deferEnv();}if(p>0){filmOffset={yaw:0,pitch:0};filmDragging=false;}if(earthCity.setProgress(p))invalidate(); },
     earthFinaleOrigin() { camera.updateMatrixWorld(true);return earthCity.projectOrigin(camera); },
     sampleEarthFinale(pose:FilmPose,p:number) { earthCity.samplePose(pose,p,camera.aspect); },
     setCinematicProgress(T: number) { if (cinematicNetwork.setProgress(T)) invalidate(); if(industrialCinema.setProgress(T))invalidate(); if(liveCinema.setProgress(T))invalidate(); },
@@ -739,11 +756,11 @@ export function createStage(opts: StageOptions) {
     },
     orbitBy(dAz: number, dPolar: number) { controls.rotateLeft(dAz); controls.rotateUp(dPolar); controls.update(); invalidate(); },
     zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
-    setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
+    setActive(v: boolean) { if(active===v)return;active=v;if(v){if(envPending&&!finaleBusy)deferEnv();invalidate();}else{clearTimeout(envTimer);renderer.setAnimationLoop(null);running=false;} },
     renderNow() { renderProjectPreview(); world.nightLighting.updateNear(controls.target); fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera); project(); },
     stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, solarPhotonSamples: sunCapture.count, solarPhotonActive: sunCapture.active, heroSunlightSamples: 0, heroSunlightActive: false, heroSunlightIntensity: 0, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
-    dispose() { opts.onBeaconProject?.([]); opts.onHeroPanelProject?.({ x: 0, y: 0, width: 0, height: 0, visible: false }); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); liveCinema.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
+    dispose() { opts.onBeaconProject?.([]); opts.onHeroPanelProject?.({ x: 0, y: 0, width: 0, height: 0, visible: false }); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); liveCinema.dispose(); clearTimeout(envTimer);cloudMap.dispose();pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
   };
   return api;
 }
