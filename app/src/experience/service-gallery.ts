@@ -21,6 +21,7 @@ export const SERVICE_FRAMES: readonly ServiceFrame[] = Object.freeze([
   {id:'agro',eyebrow:'08 · AGRONEGÓCIO',title:'Soluções para o campo',description:'Coberturas rurais com geração solar integrada à atividade produtiva.'},
   {id:'aeroporto',eyebrow:'09 · AVIAÇÃO',title:'Energia nos aeroportos',description:'Hangar solar, aviação executiva, operações em solo e recarga de veículos.'},
   {id:'porto',eyebrow:'10 · LOGÍSTICA MARÍTIMA',title:'Energia para os portos',description:'Terminais de contêineres, armazenagem, guindastes e infraestrutura portuária integrada à geração solar.'},
+  {id:'estadio',eyebrow:'11 · ESPORTE',title:'Estádios solares',description:'Coberturas fotovoltaicas, refletores e infraestrutura de energia integrada ao esporte.'},
 ]);
 // Indexed by SERVICE_FRAMES (asset order remains stable); windows follow the
 // actual world and camera shots, not ten equal pieces of the rural chapter.
@@ -35,11 +36,12 @@ export const GALLERY_STAGES=Object.freeze([
  {start:6.57625,end:6.63},   // barn: original approved window
  {start:6.765,end:6.815},    // airport: original approved window
  {start:6.925,end:6.975},    // port: original approved window
+ {start:5.575,end:5.685},    // stadium: descend through open roof to pitch
 ]);
 export const GALLERY_ROUTE=Object.freeze(GALLERY_STAGES.map((_,i)=>i).sort((a,b)=>GALLERY_STAGES[a].start-GALLERY_STAGES[b].start));
 /** The camera's damped time is the authority, also on reverse scroll. */
 export function serviceGalleryClock(T:number,ts:number,reducedMotion=false){return reducedMotion?T:ts;}
-export const GALLERY = Object.freeze({ start: GALLERY_STAGES[0].start, end: GALLERY_STAGES[GALLERY_STAGES.length-1].end, stageCount: SERVICE_FRAMES.length });
+export const GALLERY = Object.freeze({ start: GALLERY_STAGES[0].start, end: Math.max(...GALLERY_STAGES.map(s=>s.end)), stageCount: SERVICE_FRAMES.length });
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(t:number)=>{const v=clamp(t);return v*v*(3-2*v)};
 export interface GalleryState {
