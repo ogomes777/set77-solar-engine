@@ -10,6 +10,7 @@ import type { World } from './world.ts';
 import { conduitEnvelope } from '../experience/network-effects.ts';
 import { routeOpacityAt } from '../experience/flow-narrative.ts';
 import type { FlowStepId } from '../core/solar-engine.ts';
+import type {OperationSnapshot} from '../experience/operation-model.ts';
 
 export interface FlowViz {
   group: THREE.Group;
@@ -21,6 +22,7 @@ export interface FlowViz {
   /** Sem sol não há geração FV: some CC e saída dos inversores; a rede passa a suprir a carga (sentido invertido). */
   setProduction(producing: boolean): void;
   producing: boolean;
+  setBalance(value:OperationSnapshot|null):void;
   tick(dt: number): void;
   active: boolean;
   /** QA: maior distância de um pulso ao seu condutor (deve ser ~0) */
@@ -86,6 +88,7 @@ export function buildFlow(world: World, glow: THREE.Texture, reducedMotion: bool
         else if (r.rev) r.dir = producing ? 1 : -1; // noite: a rede supre as cargas (sem promessa de exclusividade)
       }
     },
+    setBalance(value){for(const r of routes){if(r.id==='ac_bess'){r.dir=value?(value.discharge>.001?-1:1):(api.producing?1:-1);r.line.visible=r.pts.visible=!value||value.charge>.001||value.discharge>.001;}else if(r.rev)r.dir=value?(value.importKW>value.exportKW?-1:1):(api.producing?1:-1);}},
     setVisible(v) { group.visible = v; api.active = v && !reducedMotion; },
     setStep(step) {
       for (const r of routes) {

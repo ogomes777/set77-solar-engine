@@ -370,7 +370,7 @@
       <h3 data-insp-name></h3>
       <p data-insp-body></p>
       <p class="inspector-safety" data-insp-safety></p>
-      <div class="inspector-operation"><div class="live-operation-status" data-insp-live-state></div><p data-insp-operation></p><div class="live-operation-controls"><button type="button" class="btn btn-ghost" data-insp-run>Ativar demonstração</button><button type="button" class="btn btn-ghost" data-insp-day>Dia</button></div><div data-insp-dimension hidden><label>Potência <strong data-insp-power-out></strong><input type="range" class="range" data-insp-power min="0" max="100" step="1"></label><small data-insp-yield></small><small data-insp-array></small></div><button type="button" class="btn btn-ghost" data-insp-night hidden>Ver iluminação noturna</button><button type="button" class="btn btn-primary" data-insp-quote>Simular meu projeto</button><small>Estimativa ilustrativa; não constitui orçamento.</small></div>
+      <div class="inspector-operation"><div data-operation-console></div><div class="live-operation-status" data-insp-live-state></div><p data-insp-operation></p><div class="live-operation-controls"><button type="button" class="btn btn-ghost" data-insp-run>Ativar demonstração</button><button type="button" class="btn btn-ghost" data-insp-day>Dia</button></div><div data-insp-dimension hidden><label>Potência <strong data-insp-power-out></strong><input type="range" class="range" data-insp-power min="0" max="100" step="1"></label><small data-insp-yield></small><small data-insp-array></small></div><button type="button" class="btn btn-ghost" data-insp-night hidden>Ver iluminação noturna</button><button type="button" class="btn btn-primary" data-insp-quote>Simular meu projeto</button><small>Estimativa ilustrativa; não constitui orçamento.</small></div>
       <div class="inspector-nav"><button type="button" class="icon-btn" data-insp-prev aria-label="Componente anterior">←</button><button type="button" class="icon-btn" data-insp-next aria-label="Próximo componente">→</button></div>
     </aside>
     <div class="inspect-bottom">
@@ -378,8 +378,8 @@
       <div class="inspect-tools">
         <div class="time" role="group" aria-label="Luz da cena">
           <div class="time-presets" data-time-presets></div>
-          <label class="time-slider"><span class="sr-only">Horário visual</span><input type="range" class="range" data-hour min="5.5" max="20.5" step="0.25" value="16.5" aria-valuetext="16:30"><output data-hour-out>16:30</output></label>
-          <p class="tool-note">Só iluminação · não altera a geração estimada</p>
+          <label class="time-slider"><span class="sr-only">Horário visual</span><input type="range" class="range" data-hour min="0" max="23.75" step="0.25" value="16.5" aria-valuetext="16:30"><output data-hour-out>16:30</output></label>
+          <p class="tool-note">Horário da cena e do painel operacional · estimativas anuais independentes</p>
         </div>
         <div class="tool-row">
           <button type="button" class="chip chip-toggle" data-flow-toggle aria-pressed="false"><span class="sw" aria-hidden="true"></span>Fluxo de energia</button>

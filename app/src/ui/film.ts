@@ -9,6 +9,8 @@ import type { Store } from '../core/store.ts';
 import {quoteModeFor} from '../experience/night-lighting-plan.ts';
 import {projectZone,isDimensionable,operationKind} from '../experience/project-live.ts';
 import {selectedSector} from '../experience/project-catalog.ts';
+import {componentKind} from '../experience/operation-model.ts';
+import {createOperationConsole} from './operation-console.ts';
 import { industrialCinemaAt, cinemaCopyAt, cinemaPointerAt, cinemaOverdriveAt } from '../experience/industrial-cinema.ts';
 import '../styles/cinematic-v2.css';
 import { ENERGY_FLOW, MODES, estimateSolar, formatNumber, powerFromRange, rangeFromPower } from '../core/solar-engine.ts';
@@ -58,6 +60,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const viewport = $('[data-viewport]');
   const status = $('[data-stage-status]');
   const inspector = $('[data-inspector]');
+  const operationConsole=createOperationConsole($('[data-operation-console]'),()=>renderOperation(),h=>setHour(h,false));
   const hourInput = $<HTMLInputElement>('[data-hour]');
   const hourOut = $('[data-hour-out]');
   const capInput = $<HTMLInputElement>('[data-cap]');
@@ -668,7 +671,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const h = id ? hotspotById(id) : null;
     $$('[data-hs]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.hs === id)));
     hsButtons.forEach((b, k) => b.classList.toggle('is-active', k === id));
-    if (!h) { inspector.hidden = true; stage?.setEquipmentOperation(null,false); stage?.focusHotspot(null); return; }
+    if (!h) { inspector.hidden = true; operationConsole.close(); stage?.setOperationBalance(null);stage?.setEquipmentOperation(null,false); stage?.focusHotspot(null); return; }
     inspected.add(h.id);
     $('[data-insp-index]').textContent = ZONES[h.zone].label;
     $('[data-insp-tag]').textContent = h.tag; $('[data-insp-name]').textContent = h.name;
@@ -684,13 +687,16 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function renderOperation(){
     const id=store.get().hotspot,h=id?hotspotById(id):null;if(!h)return;
     const kind=operationKind(h.id,h.flow),hour=userHour??stage?.hour??hourAt(director.frame.ts),solar=hour>=6&&hour<18;
+    const mode=quoteModeFor(h.zone),state=store.get(),kw=state.mode===mode?state.capacityKWp:MODES[mode].default;
+    const op=operationConsole.render(h,kw,hour,operationOn);
+    stage?.setOperationBalance({zone:h.zone,id:h.id,kind:op.kind,enabled:operationOn,snapshot:op.snapshot});
     $('[data-insp-live-state]').textContent=operationOn?(kind==='solar'?(solar?'Geração solar · demonstração':'Sem geração solar · noite'):kind==='light'?(hour>=18||hour<7?'Iluminação noturna':'Iluminação em espera'):kind==='storage'?(solar?'Armazenamento · carga ilustrativa':'Armazenamento · descarga ilustrativa'):'Operação ilustrativa'):'Demonstração pausada';
-    const button=$<HTMLButtonElement>('[data-insp-run]');button.textContent=operationOn?'Pausar demonstração':'Ativar demonstração';button.setAttribute('aria-pressed',String(operationOn));button.hidden=kind==='focus';
-    const dimension=$<HTMLElement>('[data-insp-dimension]');dimension.hidden=!isDimensionable(h.zone)||kind!=='solar';
-    if(!dimension.hidden){const mode=quoteModeFor(h.zone),state=store.get(),kw=state.mode===mode?state.capacityKWp:MODES[mode].default;const est=estimateSolar(kw);$<HTMLInputElement>('[data-insp-power]').value=String(rangeFromPower(mode,kw));$('[data-insp-power-out]').textContent=formatNumber(kw,1)+' kWp';$('[data-insp-yield]').textContent='~'+formatNumber(est.yearlyKWh)+' kWh/ano · '+formatNumber(est.panelCount)+' módulos estimados';}
+    const button=$<HTMLButtonElement>('[data-insp-run]');button.textContent=operationOn?'Pausar demonstração':'Ativar demonstração';button.setAttribute('aria-pressed',String(operationOn));button.hidden=componentKind(h)==='structure';
+    const dimension=$<HTMLElement>('[data-insp-dimension]');dimension.hidden=kind!=='solar';
+    if(!dimension.hidden){const est=estimateSolar(kw);$<HTMLInputElement>('[data-insp-power]').value=String(rangeFromPower(mode,kw));$('[data-insp-power-out]').textContent=formatNumber(kw,1)+' kWp';$('[data-insp-yield]').textContent='~'+formatNumber(est.yearlyKWh)+' kWh/ano · '+formatNumber(est.panelCount)+' módulos estimados';}
     stage?.setEquipmentOperation(h.id,operationOn);
   }
-  $('[data-insp-run]').addEventListener('click',()=>{operationOn=!operationOn;setFlow(operationOn);renderOperation();});
+  $('[data-insp-run]').addEventListener('click',()=>{operationOn=!operationOn;renderOperation();});
   $('[data-insp-power]').addEventListener('input',()=>{const h=hotspotById(store.get().hotspot??'');if(!h)return;const mode=quoteModeFor(h.zone);store.set({mode,capacityKWp:powerFromRange(mode,Number($<HTMLInputElement>('[data-insp-power]').value)),monthlyKWh:null,dimensionBy:'power',origin:'exploracao:'+h.id});updateProjectGeometry(h.zone);renderOperation();});
   $('[data-insp-night]').addEventListener('click',()=>setHour(20.5,true));
   $('[data-insp-day]').addEventListener('click',()=>setHour(12,true));
@@ -717,7 +723,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   function paintHour(h: number) {
     hourOut.textContent = formatHour(h); hourInput.value = String(h);
     hourInput.setAttribute('aria-valuetext', formatHour(h));
-    hourInput.style.setProperty('--fill', `${((h - 5.5) / 15) * 100}%`);
+    hourInput.style.setProperty('--fill', `${(h / 24) * 100}%`);
     $$('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.preset) - h) < 0.01)));
   }
   function setHour(h: number, animate: boolean) {
@@ -785,7 +791,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   }
   async function enterInspect(focusId?: string, z?: ZoneId) {
     const target = z ?? (focusId ? hotspotById(focusId)?.zone : undefined) ?? zoneForT(director.frame.ts);
-    if (inspecting) { if (target !== zone) { select(null); applyZone(target); stage?.setZone(target); stage?.setCityWave(1); if (liteMode) drawLite(); } if (focusId) select(focusId); return; }
+    if (inspecting) { if (target !== zone) { select(null); applyZone(target); stage?.setZone(target); stage?.setCityWave(1); if (liteMode) drawLite(); } select(focusId??hotspotsForZone(target)[0]?.id??null); return; }
     await ensureLoaded();
     inspecting = true; stage?.setProjectPreview(null); director.pause(); onBeaconProject([]);
     applyZone(target);
@@ -797,7 +803,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     stage?.setFlowStep(null); // áreas exploráveis começam com todos os circuitos legíveis, não herdam filtro do filme
     status.textContent = liteMode ? 'modo leve 2.5D' : statusReady();
     if(store.get().origin!=='direct'&&quoteModeFor(target)===store.get().mode)updateProjectGeometry(target);
-    if (focusId) select(focusId);
+    select(focusId??hotspotsForZone(target)[0]?.id??null);
     viewport.focus({ preventScroll: true });
   }
   function exitInspect(after?:()=>void) {

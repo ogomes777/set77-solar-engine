@@ -1908,3 +1908,21 @@ html[data-mode='inspect'] .service-cinema{visibility:hidden!important;pointer-ev
  .act-7 .station.project-luxury{margin-top:clamp(60px,10svh,100px);}
  .project-luxury .project-visual-column,.project-luxury .project-control-column{gap:12px;}
 }
+
+/* V13.0 — compact industrial operations console, scoped to inspection. */
+.inspector{width:min(410px,calc(100% - 32px));padding:18px;max-height:calc(100svh - 235px);scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+.inspector [data-operation-console]{display:grid;gap:10px;color:#eef5f4;font-size:11px}
+.ops-top,.ops-clock,.ops-grid-line,.ops-battery-head,.ops-chart>div{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ops-top{font:700 9px/1.25 var(--font);letter-spacing:.09em;color:#b7c5ca}.ops-top i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e6ca75;margin-right:4px}
+.ops-clock strong{font-size:22px;font-weight:600;letter-spacing:-.04em;margin-right:auto}.ops-clock button{border:1px solid #ffffff30;border-radius:8px;padding:7px;background:#ffffff0b;color:#e8f1f3;font:600 10px/1.2 var(--font);cursor:pointer}
+.ops-clock button[aria-pressed=true]{border-color:#efcb6b;color:#efcb6b}
+.ops-metrics{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ops-metrics>div{border:1px solid #ffffff18;background:#ffffff08;border-radius:10px;padding:10px;min-width:0}.ops-metrics span,.ops-metrics strong{display:block}.ops-metrics span{font-size:10px;color:#b8c7cf}.ops-metrics strong{font-size:clamp(15px,1.5vw,21px);letter-spacing:-.04em;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}.ops-metrics>div:first-child strong{color:#ffdc76}
+.ops-network{display:flex;align-items:center;gap:4px}.ops-network>div{flex:1;text-align:center;border:1px solid #ffffff20;background:#ffffff06;border-radius:10px;padding:7px 3px;min-width:0}.ops-network b,.ops-network small{display:block}.ops-network b{color:#ffdd7e;font-size:18px;font-weight:500}.ops-network small{font-size:10px;color:#eaf1f0}.ops-network>span{color:#647580}.ops-network>span[data-active=true]{color:#ffdb68;text-shadow:0 0 8px #ffdc6388;animation:ops-pulse 1.5s infinite}.ops-network>span[data-ops-wire=ac][data-active=true]{color:#8fe0ff;text-shadow:0 0 8px #8fe0ff88}
+@keyframes ops-pulse{50%{opacity:.4}}
+.ops-grid-line{padding:7px 9px;border-radius:7px;background:#ffffff06;color:#b9cbd2}.ops-grid-line strong{color:#e9f3f8;font-weight:600;text-align:right}
+.ops-chart{border:1px solid #ffffff1a;border-radius:10px;padding:9px 8px 4px;background:#070f17a0}.ops-chart>div{font-size:9px;letter-spacing:.04em;color:#b5c3ca}.ops-chart svg{display:block;width:100%;height:auto}.ops-controls{display:grid;gap:8px}
+.ops-controls label,.ops-battery label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;color:#cbd7dc;font-size:11px}.ops-controls input[type=range],.ops-battery input[type=range]{grid-column:1/-1;width:100%;accent-color:#f7d36b;height:16px}.ops-controls output,.ops-battery output{color:#f7e5ad;font-size:11px}
+.ops-battery{display:grid;gap:7px;padding:11px;border:1px solid #ffffff24;border-radius:10px;background:#15273380}.ops-battery-meter{height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden}.ops-battery-meter i{display:block;height:100%;background:linear-gradient(90deg,#b8a95d,#ffe180);transition:width .2s}.ops-battery .ops-check{display:flex;justify-content:flex-start}.ops-check input{accent-color:#e7c966}
+.ops-component{padding:10px;border:1px solid #ffffff1a;border-radius:10px}.ops-component>span{font-size:9px;color:#b8c4c9;letter-spacing:.08em}.ops-component dl{display:grid;grid-template-columns:1fr auto;gap:5px;margin:8px 0 0}.ops-component dt{color:#becbd0}.ops-component dd{margin:0;font-weight:600;text-align:right}.ops-disclosure{font-size:10px;line-height:1.45;color:#a6b6bf}.inspector [data-insp-body]{font-size:12px;line-height:1.5}.inspector [data-insp-safety]{font-size:10px;line-height:1.45}
+@media(max-width:860px){.inspector{width:auto;max-height:58svh;padding:14px}.ops-metrics strong{font-size:17px}.ops-clock button{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.ops-network>span[data-active=true]{animation:none}.ops-battery-meter i{transition:none}}
