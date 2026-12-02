@@ -123,7 +123,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     media.className='service-frame-art';
     const photo=document.createElement('img');
     photo.className='service-frame-photo';
-    photo.src=`/media/services/${frame.id}.jpg`;
+    photo.src=frame.id==='estadio'?'/media/services/estadio.svg':`/media/services/${frame.id}.jpg`;
     photo.alt=`Conceito ilustrativo de ${frame.title.toLowerCase()}`;
     photo.width=1600; photo.height=900;
     photo.decoding='async';
