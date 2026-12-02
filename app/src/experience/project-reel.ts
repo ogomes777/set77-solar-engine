@@ -25,3 +25,6 @@ export function reelGeometry(count:number,width:number,height:number,focus:numbe
    return {width:size,height:tall,dim:active<0||selected?1:.63,blur:active<0||selected?0:.65,selected};
  });
 }
+
+/** Moving to another card restores the elastic hover layout instead of locking it. */
+export function reelHoverSelection(open:number,index:number){return index>=0&&index!==open?-1:open;}

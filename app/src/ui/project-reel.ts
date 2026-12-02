@@ -1,4 +1,4 @@
-import { reelGeometry,reelScroll } from '../experience/project-reel.ts';
+import { reelGeometry,reelScroll,reelHoverSelection } from '../experience/project-reel.ts';
 export function initProjectReel(reduced:boolean){
  const root=document.querySelector<HTMLElement>('[data-project-reel]');if(!root)return;
  const gallery=root.querySelector<HTMLElement>('[data-pr-gallery]')!;
@@ -7,14 +7,14 @@ export function initProjectReel(reduced:boolean){
  const cards=[...gallery.querySelectorAll<HTMLButtonElement>('[data-pr-index]')];
  if(!cards.length)return;
  let open=-1,hover:number|null=null,raf=0,lastCaption=-2,visible=false;
- let gesture:{id:number;x:number;y:number;index:number;drag:boolean;opened:number}|null=null;
+ let gesture:{id:number;x:number;y:number;index:number;drag:boolean}|null=null;
  let suppressClickUntil=0;
  const clampIndex=(i:number)=>Math.max(0,Math.min(cards.length-1,i));
  const queue=()=>{if(!raf)raf=requestAnimationFrame(paint);};
  function paint(){
    raf=0;
    const r=root!.getBoundingClientRect(),vh=Math.max(1,innerHeight);
-   if(r.bottom<=0||r.top>=vh){if(visible){visible=false;open=-1;hover=null;gesture=null;root!.dataset.prVisible='false';}return;}
+   if(r.bottom<=0||r.top>=vh){if(visible){visible=false;resetSelection();root!.dataset.prVisible='false';}return;}
    visible=true;root!.dataset.prVisible='true';
    const f=reelScroll(r.top,r.height,vh,cards.length),focus=hover??(reduced?NaN:f.focus);
    const reveal=reduced?1:f.reveal;
@@ -38,6 +38,12 @@ export function initProjectReel(reduced:boolean){
    if(open>=0){more.href=cards[open].dataset.prLink??'#configurar';more.setAttribute('aria-label','Saiba mais: '+(cards[open].dataset.prTitle??''));}
  }
  function setOpen(index:number){open=index;queue();}
+ function resetSelection(){
+   const g=gesture;gesture=null;open=-1;hover=null;
+   if(g&&gallery.hasPointerCapture(g.id))gallery.releasePointerCapture(g.id);
+   queue();
+ }
+ function followCard(index:number){open=reelHoverSelection(open,index);hover=index>=0?index:null;queue();}
  function targetIndex(target:EventTarget|null){
    const el=(target as HTMLElement|null)?.closest?.<HTMLButtonElement>('[data-pr-index]');
    return el&&gallery.contains(el)?Number(el.dataset.prIndex):-1;
@@ -49,33 +55,41 @@ export function initProjectReel(reduced:boolean){
      if(!g.drag&&Math.abs(dx)>9&&Math.abs(dx)>Math.abs(dy)*1.3){
        g.drag=true;gallery.setPointerCapture(e.pointerId);
      }
-     if(g.drag&&g.opened<0){hover=clampIndex(g.index+Math.round(dx/(gallery.clientWidth/cards.length*.55)));queue();}
+     if(g.drag){open=-1;hover=clampIndex(g.index+Math.round(dx/(gallery.clientWidth/cards.length*.55)));queue();}
      return;
    }
    if(e.pointerType==='mouse'||e.pointerType==='pen'){
-     const i=targetIndex(e.target);hover=i>=0?i:null;queue();
+     const i=targetIndex(e.target);followCard(i);
    }
  },{passive:true});
  gallery.addEventListener('pointerleave',()=>{if(!gesture){hover=null;queue();}});
  gallery.addEventListener('pointerdown',e=>{
    if(!e.isPrimary||e.button!==0)return;
    const i=targetIndex(e.target);if(i<0)return;
-   gesture={id:e.pointerId,x:e.clientX,y:e.clientY,index:i,drag:false,opened:open};
-   hover=i;queue();
+   followCard(i);
+   gesture={id:e.pointerId,x:e.clientX,y:e.clientY,index:i,drag:false};
  },{passive:true});
  function endGesture(e:PointerEvent,cancelled:boolean){
    const g=gesture;if(!g||g.id!==e.pointerId)return;
    gesture=null;
    if(g.drag){
      suppressClickUntil=performance.now()+350;
-     if(!cancelled&&g.opened>=0){const dx=e.clientX-g.x;if(Math.abs(dx)>28)setOpen(clampIndex(g.opened+(dx<0?1:-1)));}
+
    }
    if(gallery.hasPointerCapture(e.pointerId))gallery.releasePointerCapture(e.pointerId);
    if(e.pointerType!=='mouse'||cancelled)hover=null;
    queue();
  }
- gallery.addEventListener('pointerup',e=>endGesture(e,false),{passive:true});
- gallery.addEventListener('pointercancel',e=>endGesture(e,true),{passive:true});
+ // Finish gestures even when released outside before pointer capture.
+ window.addEventListener('pointerup',e=>endGesture(e,false),{passive:true});
+ window.addEventListener('pointercancel',e=>endGesture(e,true),{passive:true});
+ // Do not steal outside interactions or cancel normal navigation.
+ document.addEventListener('click',e=>{
+   if(open<0&&!gesture)return;
+   if(targetIndex(e.target)>=0||more.contains(e.target as Node|null))return;
+   resetSelection();
+ },{capture:true});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open>=0)resetSelection();});
  gallery.addEventListener('lostpointercapture',e=>endGesture(e,true));
  gallery.addEventListener('click',e=>{
    if(performance.now()<suppressClickUntil){e.preventDefault();return;}
@@ -83,12 +97,12 @@ export function initProjectReel(reduced:boolean){
  });
  gallery.addEventListener('keydown',e=>{
    const i=targetIndex(e.target);if(i<0)return;
-   if(e.key==='Escape'){setOpen(-1);return;}
+   if(e.key==='Escape'){resetSelection();return;}
    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
    e.preventDefault();const next=clampIndex(i+(e.key==='ArrowLeft'?-1:1));
-   cards[next].focus({preventScroll:true});hover=next;if(open>=0)open=next;queue();
+   cards[next].focus({preventScroll:true});followCard(next);
  });
- gallery.addEventListener('focusin',e=>{const i=targetIndex(e.target);if(i>=0){hover=i;queue();}});
+ gallery.addEventListener('focusin',e=>{const i=targetIndex(e.target);if(i>=0){followCard(i);}});
  gallery.addEventListener('focusout',e=>{if(!gallery.contains(e.relatedTarget as Node|null)){hover=null;queue();}});
  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});
  const resize=new ResizeObserver(queue);resize.observe(root);resize.observe(gallery);
