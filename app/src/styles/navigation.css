@@ -154,3 +154,23 @@ html[data-film-act='7'] .solar-nav[data-scrolled='true'] .solar-nav-bar::before{
 .solar-nav .brand{gap:9px}
 .solar-nav .brand-symbol{transform:translate(-3px,-3px)}
 @media(max-width:860px){.solar-nav .brand{gap:7px}.solar-nav .brand-symbol{transform:translate(-2px,-2px)}}
+
+/* International locale: one quiet circular control, anchored to the existing navbar. */
+.solar-language{position:relative;flex:none;display:grid;place-items:center}
+.solar-language-trigger{width:34px;height:34px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;display:grid;place-items:center;font:650 10px/1 Manrope,system-ui,sans-serif;letter-spacing:.045em;cursor:pointer;transition:background .2s,color .2s}
+.solar-language-trigger:hover,.solar-language-trigger[aria-expanded=true]{background:var(--nav-ink);color:var(--nav-surface,#171717);border-color:transparent}
+.solar-nav:has(.solar-language-trigger[aria-expanded=true]){--nav-ink:#121212}.solar-nav:has(.solar-language-trigger[aria-expanded=true]) .solar-nav-bar{background:#fff}
+.solar-language-menu{position:absolute;right:0;top:calc(100% + 13px);width:min(260px,calc(100vw - 26px));padding:11px;background:#fff;color:#181818;border:1px solid #e8e8e8;border-radius:14px;box-shadow:0 16px 45px #0003;z-index:45;text-align:left}
+.solar-language-menu[hidden]{display:none!important}.solar-language-head{display:flex;align-items:center;justify-content:space-between;padding:0 5px 6px;font-size:13px}.solar-language-close{background:transparent;border:0;font-size:21px;color:#555;cursor:pointer;width:30px;height:30px}
+.solar-language-search{width:100%;border:1px solid #e5e5e5;border-radius:8px;background:#f6f6f6;color:#181818;padding:9px 10px;font:500 12px Manrope,system-ui,sans-serif;margin-bottom:6px;outline-offset:2px}
+.solar-language-list{display:grid;gap:2px;max-height:min(340px,50dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.solar-language-option{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:0;border-radius:7px;background:transparent;color:#1a1a1a;font:600 12px/1.3 Manrope,system-ui,sans-serif;padding:8px 7px;min-height:38px;cursor:pointer}
+.solar-language-option:hover,.solar-language-option[aria-pressed=true]{background:#f2f2f0}.solar-language-option[aria-pressed=true] small{color:#80611a;font-weight:800}.solar-language-option small{font-size:10px;color:#777}
+.solar-language-flag{display:block;width:22px;height:15px;border-radius:2px;overflow:hidden;font:14px/15px system-ui,sans-serif;box-shadow:0 0 0 1px #00000010}
+.solar-language-flag.flag-br{font-size:0;background:#009b3a;position:relative}.flag-br::before{content:'';position:absolute;inset:2px 3px;background:#ffdf00;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.flag-br::after{content:'';position:absolute;width:7px;height:7px;background:#002776;border-radius:50%;left:7.5px;top:4px}
+.solar-language-flag.flag-gb{font-size:0;background:linear-gradient(90deg,transparent 43%,#c8102e 43% 57%,transparent 57%),linear-gradient(transparent 41%,#c8102e 41% 59%,transparent 59%),linear-gradient(90deg,transparent 36%,white 36% 64%,transparent 64%),linear-gradient(transparent 32%,white 32% 68%,transparent 68%),linear-gradient(34deg,transparent 44%,white 44% 56%,transparent 56%),linear-gradient(-34deg,transparent 44%,white 44% 56%,transparent 56%),#012169}
+.solar-language-flag.flag-es{font-size:0;background:linear-gradient(#aa151b 25%,#f1bf00 25% 75%,#aa151b 75%)}.solar-language-flag.flag-it{font-size:0;background:linear-gradient(90deg,#009246 33.33%,white 33.33% 66.66%,#ce2b37 66.66%)}
+.solar-language-flag.flag-jp{font-size:0;background:radial-gradient(circle,#bc002d 0 35%,white 36%)}.solar-language-flag.flag-de{font-size:0;background:linear-gradient(#000 33.33%,#dd0000 33.33% 66.66%,#ffce00 66.66%)}.solar-language-flag.flag-ru{font-size:0;background:linear-gradient(white 33.33%,#0039a6 33.33% 66.66%,#d52b1e 66.66%)}
+.solar-language-status{margin:7px 5px 0;font-size:10px;line-height:1.45;color:#666}.solar-language-status:empty{display:none}
+@media(max-width:600px){.solar-nav .solar-nav-actions{gap:3px}.solar-language-trigger{width:30px;height:30px;font-size:9px}.solar-language-menu{position:fixed;right:12px;top:75px;width:min(260px,calc(100vw - 24px))}.solar-language-option{min-height:44px}.solar-nav .solar-contact-icon{width:34px}}
+@media(prefers-reduced-motion:reduce){.solar-language-trigger{transition:none}}
