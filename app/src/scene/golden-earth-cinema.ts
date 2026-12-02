@@ -9,8 +9,8 @@ const vertex=`
 varying vec2 vUv;varying vec3 vNormal;varying vec3 vPosition;varying vec3 vView;
 void main(){vUv=uv;vNormal=normalize(normalMatrix*normal);vPosition=position;vec4 p=modelViewMatrix*vec4(position,1.);vView=-p.xyz;gl_Position=projectionMatrix*p;}
 `;
-export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthCinema>{
-  const low=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
+export async function createEarthCinema(canvas:HTMLCanvasElement,compact=false):Promise<EarthCinema>{
+  const low=compact||matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:!low,powerPreference:'high-performance'});
   renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;
   const loader=new THREE.TextureLoader();
@@ -176,11 +176,11 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
     const key=[Math.round(f.progress*1500),Math.round(offset*40),Math.round(tilt*40),Math.round(clock*30),origin.x.toFixed(4),origin.y.toFixed(4)].join(':');
     if(w===width&&h===height&&key===last)return;last=key;
     if(w!==width||h!==height){width=w;height=h;const ratio=Math.min(window.devicePixelRatio||1,low?1:1.5,1920/w,1280/h);renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);const a=w/h;camera.aspect=a;camera.updateProjectionMatrix();}
-    const a=w/h,portrait=w<=860,scale=portrait?Math.min(1.03,1.6*a*.86):Math.min(1.30,1.6*a*.56);
+    const a=w/h,portrait=w<=860,scale=compact?1.34*Math.min(1,a):portrait?Math.min(1.03,1.6*a*.86):Math.min(1.30,1.6*a*.56);
     // Unproject the exact pole screen position onto the planet's plane.
     const halfH=5*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
     originWorld.set(origin.x*halfH*a,origin.y*halfH,0);
-    targetWorld.set(portrait?0:.50*1.6*a,portrait?.43:0,0);
+    targetWorld.set(compact?0:portrait?0:.50*1.6*a,compact?0:portrait?.43:0,0);
     root.position.copy(originWorld).lerp(targetWorld,f.handoff);
     discharge.position.copy(originWorld);
     discharge.visible=f.progress>.372&&f.progress<.67;
@@ -191,10 +191,10 @@ export async function createEarthCinema(canvas:HTMLCanvasElement):Promise<EarthC
     planet.rotation.set(.09+tilt*Math.PI/180,-(f.longitude+offset)*Math.PI/180,-.13);
     planet.scale.setScalar(f.scale);atmosphere.scale.setScalar(f.scale*1.035);
     earthMat.uniforms.uLight.value=f.light;earthMat.uniforms.uReveal.value=f.reveal;earthMat.uniforms.uPhase.value=f.progress;earthMat.uniforms.uClock.value=clock;
-    atmo.uniforms.uAlpha.value=f.art*(.045+.085*f.light);
+    atmo.uniforms.uAlpha.value=f.art*(compact?.045+.045*f.light:.045+.085*f.light);
     burstMat.uniforms.uOrigin.value.set(origin.x,origin.y);burstMat.uniforms.uAspect.value=a;burstMat.uniforms.uProgress.value=f.progress;burstMat.uniforms.uClock.value=clock;
     planet.visible=f.reveal>.001;atmosphere.visible=f.art>.001;
-    arcMat.uniforms.uClock.value=clock;arcMat.uniforms.uK.value=f.light*f.reveal;arcs.visible=f.light>.55;
+    arcMat.uniforms.uClock.value=clock;arcMat.uniforms.uK.value=f.light*f.reveal;arcs.visible=!compact&&f.light>.55;
     renderer.render(scene,camera);
     if(f.progress>.372&&f.progress<.66){renderer.autoClear=false;renderer.render(burstScene,burstCamera);renderer.autoClear=true;}
   }
