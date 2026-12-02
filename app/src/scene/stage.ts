@@ -83,6 +83,63 @@ export function createStage(opts: StageOptions) {
   const storageGauge=new THREE.Group();storageGauge.visible=false;scene.add(storageGauge);
   const gaugeMat=new THREE.MeshBasicMaterial({color:'#f4d26d',toneMapped:false}),gaugeEmpty=new THREE.MeshBasicMaterial({color:'#263741',toneMapped:false,transparent:true,opacity:.8});
   const gaugeBars=Array.from({length:10},(_,i)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(.20,.48,.09),gaugeEmpty);mesh.position.x=(i-4.5)*.235;storageGauge.add(mesh);return mesh;});
+  // Equipment-local demonstrators: existing architecture and original meshes stay intact.
+  // Each unit gets its own moving parts and phase; no simulated field telemetry.
+  type EquipmentMotion = {group:THREE.Group;update:(time:number,level:number)=>void};
+  const equipmentMotions=new Map<string,EquipmentMotion[]>();
+  let mechanicalTime=0,mechanicalLevel=0;
+  const motorDark=new THREE.MeshStandardMaterial({color:0x17232b,roughness:.35,metalness:.65});
+  const motorMetal=new THREE.MeshStandardMaterial({color:0xa4b4bf,roughness:.35,metalness:.72});
+  const motorGold=new THREE.MeshBasicMaterial({color:0xffd36c,toneMapped:false});
+  const motorBlue=new THREE.MeshBasicMaterial({color:0x8edfff,toneMapped:false});
+  function equipmentDetails(id:string):EquipmentMotion[]{
+    const cached=equipmentMotions.get(id);if(cached)return cached;
+    const result:EquipmentMotion[]=[];equipmentMotions.set(id,result);
+    const keys=id==='curral_ventilacao'?['curral_agua']:id==='posto_bombas'||id==='posto_recarga'||id==='carport_recarga'?[id]:[];
+    for(const key of keys)for(const [index,obj] of (world.parts[key]??[]).entries()){
+      const group=new THREE.Group();group.name='operation_detail_'+key;group.visible=false;obj.add(group);
+      const phase=index*.77;
+      const add=(geo:THREE.BufferGeometry,mat:THREE.Material,x:number,y:number,z:number,parent:THREE.Object3D=group)=>{const mesh=new THREE.Mesh(geo,mat);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
+      if(key==='posto_bombas'){
+        // Visible educational motor cutaway and dispenser status, not fuel-delivery simulation.
+        add(new THREE.BoxGeometry(.94,.43,.05),motorDark,0,.57,.33);
+        const bars=Array.from({length:6},(_,i)=>add(new THREE.BoxGeometry(.095,.09,.025),motorGold,(i-2.5)*.14,.57,.37));
+        add(new THREE.CylinderGeometry(.245,.245,.075,24).rotateX(Math.PI/2),motorDark,0,-.25,.35);
+        const rotor=new THREE.Group();rotor.position.set(0,-.25,.41);group.add(rotor);
+        add(new THREE.CylinderGeometry(.07,.07,.055,12).rotateX(Math.PI/2),motorMetal,0,0,0,rotor);
+        for(let i=0;i<5;i++){const blade=add(new THREE.BoxGeometry(.075,.16,.035),motorMetal,0,0,0,rotor);const angle=i*Math.PI*2/5;blade.position.set(Math.sin(angle)*.125,Math.cos(angle)*.125,0);blade.rotation.z=-angle;}
+        const hose=new THREE.CatmullRomCurve3([new THREE.Vector3(.55,.46,.12),new THREE.Vector3(.82,.12,.18),new THREE.Vector3(.76,-.75,.25),new THREE.Vector3(.60,-.30,.31)]);
+        add(new THREE.TubeGeometry(hose,24,.025,6,false),motorDark,0,0,0);
+        result.push({group,update:(t,l)=>{rotor.rotation.z=-(t*4+phase);bars.forEach((b,i)=>{b.visible=l>.03&&i<=Math.floor((t*3+phase)%6);});}});
+      }else if(key==='curral_agua'){
+        const rings=Array.from({length:3},()=>{const ring=add(new THREE.TorusGeometry(.31,.018,6,32),new THREE.MeshBasicMaterial({color:0x8edfff,transparent:true,opacity:0,depthWrite:false,toneMapped:false}),0,.36,0);ring.rotation.x=-Math.PI/2;return ring;});
+        const nozzle=add(new THREE.CylinderGeometry(.065,.065,.42,10),motorMetal,0,.56,0);nozzle.rotation.z=Math.PI/2;
+        const drops=Array.from({length:5},()=>add(new THREE.SphereGeometry(.045,8,6),motorBlue,0,.55,0));
+        result.push({group,update:(t,l)=>{rings.forEach((r,i)=>{const k=(t*.7+i/3+phase)%1;r.scale.setScalar(.35+k*3.3);(r.material as THREE.MeshBasicMaterial).opacity=(1-k)*l*.7;});drops.forEach((d,i)=>{const k=(t*1.7+i/5+phase)%1;d.position.set(.15+k*.42,.62+.1*Math.sin(k*Math.PI)-.25*k,0);d.visible=l>.03;});}});
+      }else{
+        const carport=key==='carport_recarga',w=carport?.35:.5,h=carport?1.5:2,depth=carport?.5:.8;
+        add(new THREE.BoxGeometry(w*.76,h*.24,.045),motorDark,0,h*.26,depth/2+.025);
+        const bars=Array.from({length:5},(_,i)=>add(new THREE.BoxGeometry(w*.60,.045,.025),motorBlue,0,h*.16+i*h*.035,depth/2+.055));
+        const cable=new THREE.CatmullRomCurve3([new THREE.Vector3(w*.5,h*.25,0),new THREE.Vector3(w*.9,-h*.16,.12),new THREE.Vector3(w*.95,-h*.45,.24),new THREE.Vector3(w*.65,-h*.13,depth*.66),new THREE.Vector3(w*.52,h*.12,depth*.55)]);
+        add(new THREE.TubeGeometry(cable,24,.022,6,false),motorDark,0,0,0);
+        const terminal=cable.getPoint(1);add(new THREE.BoxGeometry(.09,.15,.09),motorMetal,terminal.x,terminal.y,terminal.z);
+        const pulses=Array.from({length:3},()=>add(new THREE.SphereGeometry(.032,8,6),motorBlue,0,0,0));
+        result.push({group,update:(t,l)=>{bars.forEach((b,i)=>{b.visible=l>.03&&i<=Math.floor((t*1.4+phase)%5);});pulses.forEach((p,i)=>{p.position.copy(cable.getPoint((t*.55+i/3+phase)%1));p.visible=l>.03;});}});
+      }
+    }
+    return result;
+  }
+  function resetEquipmentDetails(){for(const entries of equipmentMotions.values())for(const item of entries)item.group.visible=false;mechanicalLevel=0;mechanicalTime=0;}
+  function tickEquipment(dt:number){
+    if(!equipmentId)return false;
+    const target=equipmentOn?1:0;
+    mechanicalLevel+=(target-mechanicalLevel)*(1-Math.exp(-dt*5));
+    if(!target&&mechanicalLevel<.008)mechanicalLevel=0;
+    mechanicalTime+=dt*mechanicalLevel;
+    for(const item of equipmentDetails(equipmentId)){item.group.visible=true;item.update(mechanicalTime,mechanicalLevel);}
+    if(equipmentId==='curral_ventilacao')for(const o of world.parts.curral_ventilacao??[]){const blades=o.getObjectByName('working_fan_blades');if(blades)blades.rotation.y+=dt*12*mechanicalLevel;}
+    return mechanicalLevel>0;
+  }
   const industrialCinema=createIndustrialCinema(world,reducedMotion);
   const liveCinema=createLiveCinema(reducedMotion,quality);
   scene.add(world.root);
@@ -330,7 +387,8 @@ export function createStage(opts: StageOptions) {
     }
     const moved = mode === 'inspect' ? controls.update() : false;
     if(storageGauge.visible){storageGauge.quaternion.copy(camera.quaternion);}
-    if(mode==='inspect'&&equipmentOn&&equipmentId&&!reducedMotion){const k=(Math.sin(now*.004)+1)*.5;const active=operationBalance?.snapshot;const intensity=active?Math.min(1,(active.ac+active.load+active.charge+active.discharge)/Math.max(1,active.load+active.ac+1)):.7;operationMarker.scale.setScalar(1+k*.55*intensity);(operationMarker.material as THREE.MeshBasicMaterial).opacity=.65-k*.35;if(equipmentId==='curral_ventilacao')for(const o of world.parts.curral_ventilacao??[]){const blades=o.getObjectByName('working_fan_blades');if(blades)blades.rotation.y+=dt*9;}needsRender=true;}
+    if(mode==='inspect'&&equipmentOn&&equipmentId&&!reducedMotion){const k=(Math.sin(now*.004)+1)*.5;const active=operationBalance?.snapshot;const intensity=active?Math.min(1,(active.ac+active.load+active.charge+active.discharge)/Math.max(1,active.load+active.ac+1)):.7;operationMarker.scale.setScalar(1+k*.55*intensity);(operationMarker.material as THREE.MeshBasicMaterial).opacity=.65-k*.35;needsRender=true;}
+    if(mode==='inspect'&&equipmentId&&!reducedMotion&&tickEquipment(dt))needsRender=true;
     // Mola amortecida em X/Y: segue cursor/dedo, com inércia no soltar.
     // O pulso automático continua pelo relógio mesmo sem scroll.
     if (heroPreviewLift > .001 && mode === 'film' && !reducedMotion) {
@@ -501,7 +559,7 @@ export function createStage(opts: StageOptions) {
       if(value){flow.setProduction(value.snapshot.dc>.001);flow.setBalance(value.snapshot);}else{flow.setProduction(dir.y>.01);flow.setBalance(null);}
       invalidate();
     },
-    setEquipmentOperation(id:string|null,on:boolean){equipmentId=id;equipmentOn=on;const a=id?world.anchors[id]:null;operationMarker.visible=!!a&&on;if(a)operationMarker.position.copy(a);if(id&&a){const h=HOTSPOTS.find(x=>x.id===id);if(h&&on)flow.setFocus(a,h.flow);}invalidate();},
+    setEquipmentOperation(id:string|null,on:boolean){if(id!==equipmentId)resetEquipmentDetails();equipmentId=id;equipmentOn=on;if(id){for(const item of equipmentDetails(id)){item.group.visible=true;if(reducedMotion)item.update(0,on?1:0);}}const a=id?world.anchors[id]:null;operationMarker.visible=!!a&&on;if(a)operationMarker.position.copy(a);if(id&&a){const h=HOTSPOTS.find(x=>x.id===id);if(h&&on)flow.setFocus(a,h.flow);}invalidate();},
     view(preset: ViewPreset, animate = true) { const v = VIEWS[preset]; moveCamera(new THREE.Vector3(...v.pos), new THREE.Vector3(...v.target), animate ? 1700 : 0); },
     intro() { if (reducedMotion) return api.view('overview', false); moveCamera(new THREE.Vector3(...VIEWS.overview.pos), new THREE.Vector3(...VIEWS.overview.target), 3600, ease.out); },
     focusHotspot(id: string | null) {
@@ -642,7 +700,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** O diretor mantém o progresso; o gesto de órbita é uma camada sobre a câmera do filme. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') {highlight([]);equipmentId=null;equipmentOn=false;operationMarker.visible=false;storageGauge.visible=false;operationBalance=null;world.nightLighting.setZoneOverride(null,false);flow.setProduction(dir.y>.01);flow.setBalance(null);} if (m === 'inspect') { earthCity.setProgress(0); industrialCinema.setProgress(0); liveCinema.setProgress(0); filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') {highlight([]);resetEquipmentDetails();equipmentId=null;equipmentOn=false;operationMarker.visible=false;storageGauge.visible=false;operationBalance=null;world.nightLighting.setZoneOverride(null,false);flow.setProduction(dir.y>.01);flow.setBalance(null);} if (m === 'inspect') { earthCity.setProgress(0); industrialCinema.setProgress(0); liveCinema.setProgress(0); filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number, progress: number) {
       if (mode !== 'film' || returning) return;
       if (filmProgress !== null) filmOffset = resumeOrbit(filmOffset,filmProgress,progress,filmDragging);
