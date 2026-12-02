@@ -114,7 +114,7 @@ export function initConfigurator(store: Store, film: Film) {
   $('[data-sector-prev]').addEventListener('click',()=>move(-1));$('[data-sector-next]').addEventListener('click',()=>move(1));
   const thumbObserver=new IntersectionObserver(entries=>{if(!entries.some(e=>e.isIntersecting)||thumbStarted)return;thumbStarted=true;thumbObserver.disconnect();import('../scene/service-miniatures.ts').then(({renderProjectThumbnails})=>renderProjectThumbnails(PROJECT_SECTORS.map(sector=>({kind:sector.id,host:track.querySelector<HTMLElement>('[data-sector="'+sector.id+'"] .project-sector-media')!})))).catch(()=>{});},{rootMargin:'180px'});thumbObserver.observe(track);
   const briefing=$<HTMLElement>('#briefing');
-  $('[data-project-quote]').forEach(b=>b.addEventListener('click',()=>{briefing.hidden=false;briefing.scrollIntoView({behavior:'smooth',block:'nearest'});$<HTMLInputElement>('#b-name').focus({preventScroll:true});}));
+  $$('[data-project-quote]').forEach(b=>b.addEventListener('click',()=>{briefing.hidden=false;briefing.scrollIntoView({behavior:'smooth',block:'nearest'});$<HTMLInputElement>('#b-name').focus({preventScroll:true});}));
   $('[data-project-close-quote]').addEventListener('click',()=>{briefing.hidden=true;$('[data-project-quote]').focus({preventScroll:true});});
   const names: Record<ModeId, string> = { residencial: 'Residencial', industrial: 'Comercial & industrial', usina: 'Usina em solo', carport: 'Carport & recarga' };
   for (const id of MODE_IDS) {
@@ -154,7 +154,7 @@ export function initConfigurator(store: Store, film: Film) {
   function render(changed?: ReadonlyArray<string>) {
     const s = store.get(); const m = MODES[s.mode]; const est = estimateSolar(s.capacityKWp);
     const sector=current();$('[data-project-quote-title]').textContent=sector.label+' · '+formatNumber(s.capacityKWp,1)+' kWp';$('[data-project-quote-yield]').textContent='~'+formatNumber(est.yearlyKWh)+' kWh/ano de geração ilustrativa.';
-    for(const b of $<HTMLButtonElement>('[data-sector]')){const selected=b.dataset.sector===sector.id;b.setAttribute('aria-pressed',String(selected));}
+    for(const b of $$<HTMLButtonElement>('[data-sector]')){const selected=b.dataset.sector===sector.id;b.setAttribute('aria-pressed',String(selected));}
     $('[data-live-kw]').textContent=formatNumber(s.capacityKWp,1)+' kWp';$('[data-live-yield]').textContent='~'+formatNumber(est.yearlyKWh)+' kWh/ano';
     $$<HTMLInputElement>('input[name="cfg-mode"]').forEach((i) => (i.checked = i.value === s.mode));
     $$<HTMLInputElement>('input[name="dimby"]').forEach((i) => (i.checked = i.value === s.dimensionBy));
