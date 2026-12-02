@@ -169,13 +169,19 @@ export async function createEarthCinema(canvas:HTMLCanvasElement,compact=false):
     #include <colorspace_fragment>
     }`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   const streaks=new THREE.LineSegments(streakGeo,streakMat);streaks.frustumCulled=false;discharge.add(streaks);
+  // Prepare shader programs before the first visible explosion; the upload happens only once.
+  await Promise.all([renderer.compileAsync(scene,camera),renderer.compileAsync(burstScene,burstCamera)]);
+  for(const texture of [day,night,borders])renderer.initTexture(texture);
   const originWorld=new THREE.Vector3(),targetWorld=new THREE.Vector3();
-  let width=0,height=0,last='';
+  let width=0,height=0,last='',lastPaint=0,slow=0,scaleBudget=1;
   function paint(f:EarthFrame,offset=0,tilt=0,clock=0,origin={x:0,y:0}){
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+    const now=performance.now(),delta=lastPaint?now-lastPaint:0;lastPaint=now;
+    if(delta>23&&delta<250)slow++;else slow=Math.max(0,slow-1);
+    if(slow>=8&&scaleBudget>.62){scaleBudget=Math.max(.62,scaleBudget*.85);width=0;slow=0;}
     const key=[Math.round(f.progress*1500),Math.round(offset*40),Math.round(tilt*40),Math.round(clock*30),origin.x.toFixed(4),origin.y.toFixed(4)].join(':');
     if(w===width&&h===height&&key===last)return;last=key;
-    if(w!==width||h!==height){width=w;height=h;const ratio=Math.min(window.devicePixelRatio||1,low?1:1.5,1920/w,1280/h);renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);const a=w/h;camera.aspect=a;camera.updateProjectionMatrix();}
+    if(w!==width||h!==height){width=w;height=h;const ratio=Math.min(window.devicePixelRatio||1,low?1:1.25,Math.sqrt((low?720000:1600000)/(w*h)))*scaleBudget;renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);const a=w/h;camera.aspect=a;camera.updateProjectionMatrix();}
     const a=w/h,portrait=w<=860,scale=compact?1.34*Math.min(1,a):portrait?Math.min(1.03,1.6*a*.86):Math.min(1.30,1.6*a*.56);
     // Unproject the exact pole screen position onto the planet's plane.
     const halfH=5*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
