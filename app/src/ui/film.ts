@@ -470,13 +470,26 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const projectCard=$<HTMLElement>('.live-project-preview');
   const projectCanvas=$<HTMLCanvasElement>('[data-project-canvas]');
   const projectFallback=$<HTMLImageElement>('[data-project-fallback]');
+  const projectView=$<HTMLElement>('[data-project-display]');
+  const photoButton=$<HTMLButtonElement>('[data-project-photo]'),liveButton=$<HTMLButtonElement>('[data-project-live]');
+  let projectDisplay:'photo'|'live'='photo';
   let lastPreviewSector='';
+  function setProjectDisplay(next:'photo'|'live'){
+    projectDisplay=next;projectView.dataset.projectDisplay=next;
+    photoButton.setAttribute('aria-pressed',String(next==='photo'));liveButton.setAttribute('aria-pressed',String(next==='live'));
+    if(next==='photo'){projectCanvas.dataset.ready='false';stage?.setProjectPreview(null);}
+    updateCardPreview();
+  }
+  photoButton.addEventListener('click',()=>setProjectDisplay('photo'));
+  liveButton.addEventListener('click',()=>setProjectDisplay('live'));
   function updateCardPreview(){
     const z=activeProjectZone(),r=projectCanvas.getBoundingClientRect();
     const sector=selectedSector(store.get().mode,store.get().origin,z);
-    if(lastPreviewSector!==sector.id){lastPreviewSector=sector.id;projectCanvas.dataset.ready='false';projectFallback.src='/media/services/'+sector.id+'.jpg';$('[data-live-zone]').textContent=sector.label;}
+    if(lastPreviewSector!==sector.id){lastPreviewSector=sector.id;projectCanvas.dataset.ready='false';projectFallback.src='/media/services/'+sector.id+'.jpg';projectFallback.alt='Imagem conceitual · '+sector.label;$('[data-live-zone]').textContent=sector.label;}
+    if(projectDisplay==='photo')$('[data-live-array]').textContent='Imagem conceitual · explore o modelo 3D';
     previewActive=!inspecting&&r.bottom>innerHeight*.02&&r.top<innerHeight*.98&&r.width>1&&r.height>1&&!goldenEarth.visible;
-    if(!stage||liteMode||!previewActive){stage?.setProjectPreview(null);if(liteMode)projectCanvas.dataset.ready='false';return;}
+    liveButton.disabled=liteMode;
+    if(!stage||liteMode||!previewActive||projectDisplay==='photo'){stage?.setProjectPreview(null);if(liteMode)projectCanvas.dataset.ready='false';return;}
     const n=estimateSolar(store.get().capacityKWp).panelCount;
     stage.setProjectPreview({canvas:projectCanvas,zone:z,count:n,variant:sector.id,dimensionable:isDimensionable(z),onResult:(shown,maximum)=>{$('[data-live-array]').textContent=maximum?formatNumber(shown)+' de '+formatNumber(maximum)+' módulos visíveis'+(n>maximum?' · limite da maquete':''):'Cenário de referência';}});
   }
@@ -734,6 +747,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   capInput.addEventListener('input', () => { industrialKWp = powerFromRange('industrial', Number(capInput.value)); store.set({ mode: 'industrial', capacityKWp: industrialKWp }); paintCapacity(); });
   store.subscribe((s, changed) => {
     if (s.mode === 'industrial' && (changed.includes('capacityKWp') || changed.includes('mode')) && s.capacityKWp !== industrialKWp) { industrialKWp = s.capacityKWp; paintCapacity(); }
+    if(changed.includes('configStep')&&!inspecting){setProjectDisplay(s.configStep===2?'live':'photo');}
     if (changed.includes('mode') || changed.includes('capacityKWp') || changed.includes('origin')) {if(inspecting){updateProjectGeometry(zone);renderOperation();}else {updateCardPreview();applyFilm(director.frame);}}
   });
 
@@ -745,7 +759,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const s = modulesShownFor(estimateSolar(industrialKWp).panelCount, layout); drawIso(lite, { mode: m, hour: store.get().hour, fillRatio: m === 'industrial' ? s.occupancy : 0.7 });
   }
   function enterLite(reason: string) {
-    liteMode = true; stage?.setProjectPreview(null); projectCanvas.dataset.ready='false'; stage?.setActive(false); world.dataset.state = 'lite'; status.textContent = reason;
+    liteMode = true; projectDisplay='photo';projectView.dataset.projectDisplay='photo';photoButton.setAttribute('aria-pressed','true');liveButton.setAttribute('aria-pressed','false');liveButton.disabled=true;stage?.setProjectPreview(null); projectCanvas.dataset.ready='false'; stage?.setActive(false); world.dataset.state = 'lite'; status.textContent = reason;
     onBeaconProject([]);
     liteToggle.setAttribute('aria-pressed', 'true'); hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
     swapPoster(director.frame.act);
