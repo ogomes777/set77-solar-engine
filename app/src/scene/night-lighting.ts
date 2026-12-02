@@ -32,8 +32,8 @@ export function buildNightLighting(root:THREE.Group,height:(x:number,z:number)=>
  let level=0,override:ZoneId|null=null,enabled=false;
  const intensity=(z:ZoneId|null)=>override!==null&&z===override?(enabled?Math.max(.72,level):0):level;
  function paint(){for(const [z,b] of batches){const k=intensity(z);b.head.emissiveIntensity=k*9;b.pool.material.opacity=k*.86;b.halo.material.opacity=k*.57;b.pool.visible=b.halo.visible=k>.005;}}
- return {anchors,parts,setNight(n:number){level=nightLevel(n);paint();},setZoneOverride(z:ZoneId|null,on:boolean){if(z===override&&on===enabled)return;override=z;enabled=on;paint();},
- updateNear(target:THREE.Vector3){const nearest=bulbs.filter(b=>intensity(b.zone)>.005).map(b=>({...b,d:b.p.distanceToSquared(target)})).sort((a,b)=>a.d-b.d);
-  for(let i=0;i<lights.length;i++){const l=lights[i],b=nearest[i];if(!b||b.d>180**2){l.intensity=0;continue;}l.position.copy(b.p);l.position.y-=.6;l.distance=b.zone==='estadio'?115:60;l.intensity=intensity(b.zone)*(b.zone==='estadio'?4200:560);}
+ return {anchors,parts,setNight(n:number){const next=nightLevel(n);if(Math.abs(next-level)<.001)return;level=next;paint();},setZoneOverride(z:ZoneId|null,on:boolean){if(z===override&&on===enabled)return;override=z;enabled=on;paint();},
+ updateNear(target:THREE.Vector3){const nearest:typeof bulbs=[];const distances:number[]=[];for(const b of bulbs){if(intensity(b.zone)<=.005)continue;const d=b.p.distanceToSquared(target);if(d>180**2)continue;let i=0;while(i<distances.length&&distances[i]<=d)i++;if(i>=lights.length)continue;nearest.splice(i,0,b);distances.splice(i,0,d);if(nearest.length>lights.length){nearest.pop();distances.pop();}}
+  for(let i=0;i<lights.length;i++){const l=lights[i],b=nearest[i];if(!b){l.intensity=0;continue;}l.position.copy(b.p);l.position.y-=.6;l.distance=b.zone==='estadio'?115:60;l.intensity=intensity(b.zone)*(b.zone==='estadio'?4200:560);}
  }};
 }
