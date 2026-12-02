@@ -1794,3 +1794,60 @@ html[data-mode='inspect'] .service-cinema{visibility:hidden!important;pointer-ev
  .act-7 .station.project-luxury .config{margin-top:0;}
 }
 @media(prefers-reduced-motion:reduce){.project-globe>canvas,.project-globe-map{transition:none;}}
+
+/* V12.5 — independent compact stacks, matching the approved editorial composition.
+   The height of either control pane can no longer stretch the title or miniatures. */
+.act-7 .station.project-luxury{
+ grid-template-columns:minmax(0,1.78fr) minmax(0,1fr);
+ grid-template-rows:auto;align-items:end;column-gap:clamp(16px,1.8vw,28px);row-gap:18px;
+ margin-top:clamp(100px,16svh,180px);
+}
+.project-luxury .project-visual-column,.project-luxury .project-control-column{
+ min-width:0;display:flex;flex-direction:column;align-items:stretch;
+}
+.project-luxury .project-visual-column{grid-column:1;gap:12px;align-self:end;}
+.project-luxury .project-control-column{grid-column:2;gap:16px;align-self:end;padding-bottom:clamp(0px,1.8vw,28px);}
+.project-luxury .project-intro{min-height:0;display:block;padding:0 0 8px;isolation:isolate;margin:0;overflow:visible;}
+.act-7 .project-intro .project-title{
+ font-family:Montserrat,var(--font),sans-serif;font-weight:600;
+ font-size:clamp(30px,3.65vw,65px);line-height:1.03;letter-spacing:-.055em;
+ margin:0;max-width:none;color:#f7f5ef;text-shadow:0 1px 15px #0003;
+}
+.act-7 .project-intro .project-title em{font:inherit;color:#f7f5ef;-webkit-text-fill-color:#f7f5ef;white-space:nowrap;}
+.project-world-word{position:relative;display:inline-block;color:#ffda63;-webkit-text-fill-color:#ffda63;isolation:isolate;}
+.project-luxury .project-world-word .project-globe{
+ display:block;position:absolute;z-index:-1;top:78%;left:77%;right:auto;
+ width:clamp(94px,12vw,178px);aspect-ratio:1;height:auto;transform:translate(-50%,-50%);
+ background:transparent;opacity:1;pointer-events:none;border:0;mask-image:none;
+}
+.project-world-word .project-globe[data-earth-entered=true]{animation:project-earth-emerge .9s cubic-bezier(.2,.72,.2,1) both;}
+@keyframes project-earth-emerge{from{opacity:0;transform:translate(-50%,-39%) scale(.76);}to{opacity:1;transform:translate(-50%,-50%) scale(1);}}
+.project-luxury .project-sector-carousel{position:relative;z-index:2;margin:0;padding:0;}
+.project-luxury .project-sector-track{padding:3px 3px 4px;}
+.project-luxury .project-sector{border-radius:14px;}
+.project-luxury .live-project-preview{margin:0;aspect-ratio:1.76;flex:none;}
+.act-7 .station.project-luxury .project-control-column .config{
+ margin:0;padding:clamp(19px,2.15vw,34px);width:100%;align-self:auto;
+}
+.project-luxury .project-control-column .project-quote-card{margin:0;align-self:auto;padding:clamp(19px,2.15vw,32px);}
+.project-luxury .project-control-column .stepper{margin-bottom:20px;}
+.project-luxury .project-control-column .pane legend{font-size:clamp(17px,1.6vw,23px);font-weight:650;}
+.project-luxury .project-control-column .mode-card{padding-top:13px;padding-bottom:13px;}
+.project-luxury .project-control-column .pane-actions{margin-top:16px;}
+.project-luxury .project-control-column .project-quote-card>strong{font-weight:650;}
+.act-7 .station.project-luxury>.briefing{grid-column:1/-1;grid-row:auto;}
+@media(min-width:861px) and (max-width:1100px){
+ .act-7 .station.project-luxury{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);}
+ .project-luxury .live-project-preview{aspect-ratio:1.42;}
+ .act-7 .project-intro .project-title{font-size:clamp(28px,3.45vw,42px);}
+ .project-luxury .project-control-column{padding-bottom:0;}
+}
+@media(max-width:860px){
+ .act-7 .station.project-luxury{grid-template-columns:minmax(0,1fr);margin-top:clamp(72px,12svh,110px);gap:16px;align-items:start;}
+ .project-luxury .project-control-column,.project-luxury .project-visual-column{grid-column:1;gap:12px;padding:0;}
+ .project-luxury .project-intro{padding-bottom:7px;}
+ .act-7 .project-intro .project-title{font-size:clamp(25px,6.2vw,49px);letter-spacing:-.05em;}
+ .project-luxury .project-world-word .project-globe{width:clamp(78px,21vw,130px);left:70%;top:81%;}
+ .project-luxury .live-project-preview{aspect-ratio:1.15;margin:0;}
+}
+@media(prefers-reduced-motion:reduce){.project-world-word .project-globe[data-earth-entered=true]{animation:none;}}

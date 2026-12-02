@@ -11,7 +11,7 @@
   <!-- Bodoni Moda para a copy editorial e Kanit Black para as letras arquitetônicas, ambas fontes abertas. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;1,400&amp;family=Inter:wght@900&amp;family=Kanit:wght@900&amp;family=Montserrat:wght@800&amp;family=Playfair+Display:ital,wght@1,600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;1,400&amp;family=Inter:wght@900&amp;family=Kanit:wght@900&amp;family=Montserrat:wght@600;800&amp;family=Playfair+Display:ital,wght@1,600&amp;display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="./renders/act-0-1600.webp" type="image/webp" fetchpriority="high" media="(min-aspect-ratio: 9/10)">
   <link rel="preload" as="image" href="./renders/act-0-portrait.webp" type="image/webp" fetchpriority="high" media="(max-aspect-ratio: 9/10)">
 </head>
@@ -215,9 +215,12 @@
     <section class="act act-7 act-content" data-act="7" id="decidir" aria-labelledby="t-decidir">
       <div class="content content-station">
         <div class="station project-luxury">
-          <header class="project-intro"><div class="project-globe" aria-hidden="true"><div class="project-globe-map"></div><canvas data-project-earth></canvas></div><h2 id="t-decidir" class="title title-wide project-title">Seu cenário,<br><em class="story-glow" data-glow="no mesmo mundo." data-glow-index="0">no mesmo mundo.</em></h2><div class="project-title-rule" aria-hidden="true"></div></header>
+          <div class="project-visual-column">
+          <header class="project-intro"><h2 id="t-decidir" class="title title-wide project-title">Seu cenário,<br><em class="story-glow" data-glow="no mesmo mundo." data-glow-index="0">no mesmo <span class="project-world-word">mundo.<span class="project-globe" aria-hidden="true"><span class="project-globe-map"></span><canvas data-project-earth></canvas></span></span></em></h2></header>
           <div class="project-sector-carousel"><button type="button" class="project-sector-arrow" data-sector-prev aria-label="Cenários anteriores">‹</button><div class="project-sector-track" data-sector-track role="group" aria-label="Cenários 3D"></div><button type="button" class="project-sector-arrow" data-sector-next aria-label="Próximos cenários">›</button></div>
           <div class="live-project-preview"><div class="project-view"><img data-project-fallback src="/media/services/industria.jpg" alt="Imagem conceitual da instalação" loading="lazy" decoding="async"><canvas data-project-canvas data-ready="false" aria-label="Visualização 3D do cenário selecionado"></canvas></div><div class="project-view-caption"><div class="project-view-metrics"><span data-live-zone>Instalação industrial</span><strong data-live-kw></strong><div><small data-live-yield></small><small data-live-array></small></div></div><div class="project-view-actions"><button type="button" class="btn btn-ghost project-primary-outline" data-live-explore><span aria-hidden="true">◇</span> Explorar em 3D <span aria-hidden="true">→</span></button><button type="button" class="btn btn-ghost" data-live-system><span aria-hidden="true">▱</span> Ver sistema</button><button type="button" class="btn btn-ghost" data-project-quote><span aria-hidden="true">▤</span> Pedir orçamento</button></div></div></div>
+          </div>
+          <div class="project-control-column">
           <div class="config" data-config id="configurar">
             <ol class="stepper" aria-label="Etapas do configurador">
               <li><button type="button" data-goto-step="1" aria-current="step"><span aria-hidden="true"></span>Cenário</button></li>
@@ -256,6 +259,7 @@
             </fieldset>
           </div>
           <div class="project-quote-card"><div class="project-quote-label">ϟ &nbsp; SEU PROJETO</div><strong data-project-quote-title></strong><p data-project-quote-yield></p><button type="button" class="btn btn-primary" data-project-quote>Solicitar orçamento <span aria-hidden="true">→</span></button></div>
+          </div>
           <div id="briefing" class="briefing" hidden><div class="project-brief-head"><strong>Dados do projeto</strong><button type="button" class="btn-text" data-project-close-quote>Fechar ×</button></div>
             <p class="body">Seu cenário entra no briefing. Nesta demonstração o arquivo é gerado no seu navegador — nada é transmitido, não há CRM conectado.</p>
             <div class="briefing-scenario" data-briefing-scenario></div>
