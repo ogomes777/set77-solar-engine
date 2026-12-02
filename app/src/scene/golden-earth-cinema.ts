@@ -17,6 +17,7 @@ export async function createEarthCinema(canvas:HTMLCanvasElement,compact=false):
   let day:THREE.Texture,night:THREE.Texture,borders:THREE.Texture;
   try{[day,night,borders]=await Promise.all([loader.loadAsync('/media/earth/blue-marble-4k.jpg'),loader.loadAsync('/media/earth/black-marble-4k.jpg'),loader.loadAsync('/media/earth/boundaries-4k.svg')]);}
   catch(e){renderer.dispose();throw e;}
+  if(low){for(const t of [day,night,borders]){const image=t.image as HTMLImageElement;if(image.width>2048){const c=document.createElement('canvas');c.width=2048;c.height=Math.round(image.height*2048/image.width);c.getContext('2d')!.drawImage(image,0,0,c.width,c.height);t.image=c;t.needsUpdate=true;}}}
   for(const t of [day,night]){t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(low?2:8,renderer.capabilities.getMaxAnisotropy());}
   borders.colorSpace=THREE.NoColorSpace;borders.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35.5,1,.1,65);camera.position.set(0,0,5);
@@ -177,7 +178,7 @@ export async function createEarthCinema(canvas:HTMLCanvasElement,compact=false):
   function paint(f:EarthFrame,offset=0,tilt=0,clock=0,origin={x:0,y:0}){
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
     const now=performance.now(),delta=lastPaint?now-lastPaint:0;lastPaint=now;
-    if(delta>23&&delta<250)slow++;else slow=Math.max(0,slow-1);
+    if(delta>(low?42:23)&&delta<250)slow++;else slow=Math.max(0,slow-1);
     if(slow>=8&&scaleBudget>.62){scaleBudget=Math.max(.62,scaleBudget*.85);width=0;slow=0;}
     const key=[Math.round(f.progress*1500),Math.round(offset*40),Math.round(tilt*40),Math.round(clock*30),origin.x.toFixed(4),origin.y.toFixed(4)].join(':');
     if(w===width&&h===height&&key===last)return;last=key;
