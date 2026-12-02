@@ -7,6 +7,7 @@
  */
 import type { Store } from '../core/store.ts';
 import {quoteModeFor} from '../experience/night-lighting-plan.ts';
+import {projectZone,isDimensionable,operationKind} from '../experience/project-live.ts';
 import { industrialCinemaAt, cinemaCopyAt, cinemaPointerAt, cinemaOverdriveAt } from '../experience/industrial-cinema.ts';
 import '../styles/cinematic-v2.css';
 import { ENERGY_FLOW, MODES, estimateSolar, formatNumber, powerFromRange, rangeFromPower } from '../core/solar-engine.ts';
@@ -463,6 +464,16 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
 
   // ───────── câmera/luz/fluxo/módulos do filme
   let lastFlowVis: boolean | undefined, lastShown = -1;
+  let operationOn=true,previewActive=false;
+  const projectStation=$<HTMLElement>('.station');
+  const activeProjectZone=()=>projectZone(store.get().mode,store.get().origin);
+  function updateProjectGeometry(z:ZoneId|null){
+    if(!stage||liteMode)return;
+    const estimate=estimateSolar(store.get().capacityKWp);
+    const r=stage.setProjectCapacity(z&&isDimensionable(z)?z:null,estimate.panelCount);
+    const text=r.maximum?formatNumber(r.shown)+' de '+formatNumber(r.maximum)+' módulos visíveis'+(estimate.panelCount>r.maximum?' · limite físico da maquete':''):'Cenário ilustrativo · dimensionamento de referência';
+    $('[data-live-array]').textContent=text; $('[data-insp-array]').textContent=text;
+  }
   function shownFromState(): number { return modulesShownFor(estimateSolar(industrialKWp).panelCount, layout).shown; }
   function applyFilm(f: FilmFrame) {
     if (!stage || !rig || inspecting || liteMode) return;
@@ -472,6 +483,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if(earthCovered&&world.dataset.state==='live'&&!goldenEarth.locked){earthWorldPaused=true;stage.setActive(false);return;}
     stage.setActive(!document.hidden);
     const sceneT=galleryBackgroundTime(f.ts);
+    const r=projectStation.getBoundingClientRect();
+    previewActive=f.T>=7&&r.bottom>innerHeight*.18&&r.top<innerHeight*.92&&!goldenEarth.visible;
+    html.dataset.projectPreview=String(previewActive);
     rig.sample(sceneT, stage.aspect, pose);
     const ci=industrialCinemaAt(sceneT,opts.reducedMotion);
     if(ci.camera>0){
@@ -495,6 +509,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       pose.lens+=((portrait?42:52)-pose.lens)*dive;
     }
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts), calm=1-cinemaOverdriveAt(sceneT).dive; pose.eye.x += breath[0]*calm; pose.eye.y += breath[1]*calm; pose.eye.z += breath[2]*calm; }
+    if(previewActive){const view=ZONES[activeProjectZone()].view;pose.eye.set(...view.pos);pose.target.set(...view.target);pose.lens=stage.aspect<.9?24:32;if(stage.aspect<.9)pose.eye.sub(pose.target).multiplyScalar(1.30).add(pose.target);}
     if(finaleFrame.approach>0)stage.sampleEarthFinale(pose,finale);
     stage.setFilmPose(pose.eye, pose.target, pose.lens, f.T);
     if(goldenEarth.visible)goldenEarth.setOrigin(stage.earthFinaleOrigin());
@@ -512,8 +527,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     // O diretor mantém os cabos acesos com pesos contínuos (CC → inversor → CA).
     // A troca instantânea de setFlowStep causava o 'pisca' na fachada dos prints.
     stage.setNarrativeFlow(f.ts);
-    const shown = modulesFollowStateAt(f.ts) && store.get().mode === 'industrial' ? shownFromState() : layout.modules.length;
-    if (shown !== lastShown) { lastShown = shown; stage.setModulesShown(shown); }
+    if(previewActive){updateProjectGeometry(activeProjectZone());stage.setCityWave(1);stage.setFlow(true);stage.setFlowStep(null);lastFlowVis=undefined;lastShown=-1;}
+    else {stage.setProjectCapacity(null,0);const shown = modulesFollowStateAt(f.ts) && store.get().mode === 'industrial' ? shownFromState() : layout.modules.length;
+    if (shown !== lastShown) { lastShown = shown; stage.setModulesShown(shown); }}
     // Restore the world to the current reverse-scroll pose before uncovering it.
     if(earthWorldPaused){earthWorldPaused=false;stage.renderNow();}
   }
@@ -575,7 +591,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   let revealedThrough = 0;
   function onBeaconProject(list: ProjectedBeacon[]) {
     revealedThrough = discoveredThrough(revealedThrough,director.frame.T);
-    const candidates = !heroBlocksIndustrialBeacon(director.frame.T,opts.reducedMotion?director.frame.T:director.frame.ts) && !inspecting && !liteMode && html.dataset.industrialCinema!=='true' && html.dataset.cinemaAnalytics!=='true' ? list.filter(p => (p.id!=='empresa'||!heroBlocksIndustrialBeacon(director.frame.T,opts.reducedMotion?director.frame.T:director.frame.ts))&&(html.dataset.serviceGallery!=='true'||['curral','aeroporto','porto'].includes(p.id))&&LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
+    const candidates = !heroBlocksIndustrialBeacon(director.frame.T,opts.reducedMotion?director.frame.T:director.frame.ts) && !inspecting && !liteMode && !previewActive && html.dataset.industrialCinema!=='true' && html.dataset.cinemaAnalytics!=='true' ? list.filter(p => (p.id!=='empresa'||!heroBlocksIndustrialBeacon(director.frame.T,opts.reducedMotion?director.frame.T:director.frame.ts))&&(html.dataset.serviceGallery!=='true'||['curral','aeroporto','porto'].includes(p.id))&&LIGHT_BEACONS.some(b => b.id===p.id && revealedThrough>=b.from)) : [];
     const layout = layoutBeacons(candidates,canvas.clientWidth,canvas.clientHeight);
     for (const beacon of LIGHT_BEACONS) {
       const button = beaconButtons.get(beacon.id)!;
@@ -627,18 +643,31 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const h = id ? hotspotById(id) : null;
     $$('[data-hs]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.hs === id)));
     hsButtons.forEach((b, k) => b.classList.toggle('is-active', k === id));
-    if (!h) { inspector.hidden = true; stage?.focusHotspot(null); return; }
+    if (!h) { inspector.hidden = true; stage?.setEquipmentOperation(null,false); stage?.focusHotspot(null); return; }
     inspected.add(h.id);
     $('[data-insp-index]').textContent = ZONES[h.zone].label;
     $('[data-insp-tag]').textContent = h.tag; $('[data-insp-name]').textContent = h.name;
     $('[data-insp-body]').textContent = h.body; $('[data-insp-safety]').textContent = h.safety ?? '';
     inspector.hidden = false;
-    setFlow(true);
+    operationOn=true;setFlow(true);
     if (stage && !liteMode) stage.focusHotspot(h.id);
+    renderOperation();
     $('[data-insp-operation]').textContent=h.id.endsWith('_iluminacao')?'Experimente o horário noturno para ver os postes acenderem.':h.flow?'Circuitos próximos destacados: acompanhe os pulsos de energia.':'Componente em foco. Explore o cenário e suas cargas.';
-    $<HTMLButtonElement>('[data-insp-night]').hidden=!h.id.endsWith('_iluminacao');
+    $<HTMLButtonElement>('[data-insp-night]').hidden=false;
   }
+  function renderOperation(){
+    const id=store.get().hotspot,h=id?hotspotById(id):null;if(!h)return;
+    const kind=operationKind(h.id,h.flow),hour=userHour??stage?.hour??hourAt(director.frame.ts),solar=hour>=6&&hour<18;
+    $('[data-insp-live-state]').textContent=operationOn?(kind==='solar'?(solar?'Geração solar · demonstração':'Sem geração solar · noite'):kind==='light'?(hour>=18||hour<7?'Iluminação noturna':'Iluminação em espera'):kind==='storage'?(solar?'Armazenamento · carga ilustrativa':'Armazenamento · descarga ilustrativa'):'Operação ilustrativa'):'Demonstração pausada';
+    const button=$<HTMLButtonElement>('[data-insp-run]');button.textContent=operationOn?'Pausar demonstração':'Ativar demonstração';button.setAttribute('aria-pressed',String(operationOn));button.hidden=kind==='focus';
+    const dimension=$<HTMLElement>('[data-insp-dimension]');dimension.hidden=!isDimensionable(h.zone)||kind!=='solar';
+    if(!dimension.hidden){const mode=quoteModeFor(h.zone),state=store.get(),kw=state.mode===mode?state.capacityKWp:MODES[mode].default;const est=estimateSolar(kw);$<HTMLInputElement>('[data-insp-power]').value=String(rangeFromPower(mode,kw));$('[data-insp-power-out]').textContent=formatNumber(kw,1)+' kWp';$('[data-insp-yield]').textContent='~'+formatNumber(est.yearlyKWh)+' kWh/ano · '+formatNumber(est.panelCount)+' módulos estimados';}
+    stage?.setEquipmentOperation(h.id,operationOn);
+  }
+  $('[data-insp-run]').addEventListener('click',()=>{operationOn=!operationOn;setFlow(operationOn);renderOperation();});
+  $('[data-insp-power]').addEventListener('input',()=>{const h=hotspotById(store.get().hotspot??'');if(!h)return;const mode=quoteModeFor(h.zone);store.set({mode,capacityKWp:powerFromRange(mode,Number($<HTMLInputElement>('[data-insp-power]').value)),monthlyKWh:null,dimensionBy:'power',origin:'exploracao:'+h.id});updateProjectGeometry(h.zone);renderOperation();});
   $('[data-insp-night]').addEventListener('click',()=>setHour(20.5,true));
+  $('[data-insp-day]').addEventListener('click',()=>setHour(12,true));
   $('[data-insp-quote]').addEventListener('click',()=>{
     const id=store.get().hotspot,h=id?hotspotById(id):null;if(!h)return;
     const mode=quoteModeFor(h.zone);
@@ -669,6 +698,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     userHour = h; store.set({ hour: h }); paintHour(h);
     if (stage && !liteMode) stage.setHour(h, animate);
     if (liteMode) drawLite();
+    renderOperation();
   }
   hourInput.addEventListener('input', () => setHour(Number(hourInput.value), false));
   $$('[data-view]').forEach((b) => b.addEventListener('click', () => stage?.view(b.dataset.view as 'roof')));
@@ -691,7 +721,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   capInput.addEventListener('input', () => { industrialKWp = powerFromRange('industrial', Number(capInput.value)); store.set({ mode: 'industrial', capacityKWp: industrialKWp }); paintCapacity(); });
   store.subscribe((s, changed) => {
     if (s.mode === 'industrial' && (changed.includes('capacityKWp') || changed.includes('mode')) && s.capacityKWp !== industrialKWp) { industrialKWp = s.capacityKWp; paintCapacity(); }
-    if (changed.includes('mode') || changed.includes('capacityKWp')) applyFilm(director.frame);
+    if (changed.includes('mode') || changed.includes('capacityKWp') || changed.includes('origin')) {if(inspecting){updateProjectGeometry(zone);renderOperation();}else applyFilm(director.frame);}
   });
 
   // ───────── modo leve 2.5D (explorar sem WebGL)
@@ -739,12 +769,13 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     setFlow(true); // fluxo visível sem clique; o botão só desliga/religa
     stage?.setFlowStep(null); // áreas exploráveis começam com todos os circuitos legíveis, não herdam filtro do filme
     status.textContent = liteMode ? 'modo leve 2.5D' : statusReady();
+    if(store.get().origin!=='direct'&&quoteModeFor(target)===store.get().mode)updateProjectGeometry(target);
     if (focusId) select(focusId);
     viewport.focus({ preventScroll: true });
   }
   function exitInspect(after?:()=>void) {
     if (!inspecting) return;
-    select(null); setFlow(false);
+    select(null); setFlow(false);stage?.setProjectCapacity(null,0);
     const finish = () => {
       inspecting = false; userHour = null; panel.hidden = true; html.dataset.mode = 'film'; lite.hidden = true;
       hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
@@ -868,6 +899,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     ensureLoaded,
     focus(id?: string) { void enterInspect(id); },
     focusZone(z: ZoneId) { void enterInspect(undefined, z); },
+    focusProject(){void enterInspect(undefined,activeProjectZone());},
     inspected: () => [...inspected],
   };
 }

@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { buildWorld, BZ, type World } from './world.ts';
 import { buildFlow } from './flow.ts';
+import {buildProjectArrays} from './project-arrays.ts';
 import { createIndustrialCinema } from './industrial-cinema.ts';
 import { createLiveCinema } from './cinema-live.ts';
 import { buildSunCapture } from './sun-capture.ts';
@@ -70,6 +71,10 @@ export function createStage(opts: StageOptions) {
   scene.environmentIntensity = 0.3; // o Sky de Preetham tem radiância alta; IBL só complementa o sol
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.3, 4000);
   const world: World = buildWorld(quality);
+  const projectArrays=buildProjectArrays(world);
+  let equipmentId:string|null=null,equipmentOn=false;
+  const operationMarker=new THREE.Mesh(new THREE.TorusGeometry(.75,.035,8,48),new THREE.MeshBasicMaterial({color:'#ffdc70',transparent:true,opacity:.8,depthWrite:false,toneMapped:false}));
+  operationMarker.rotation.x=-Math.PI/2;operationMarker.visible=false;scene.add(operationMarker);
   const industrialCinema=createIndustrialCinema(world,reducedMotion);
   const liveCinema=createLiveCinema(reducedMotion,quality);
   scene.add(world.root);
@@ -273,6 +278,7 @@ export function createStage(opts: StageOptions) {
       needsRender = true;
     }
     const moved = mode === 'inspect' ? controls.update() : false;
+    if(mode==='inspect'&&equipmentOn&&equipmentId&&!reducedMotion){const k=(Math.sin(now*.004)+1)*.5;operationMarker.scale.setScalar(1+k*.55);(operationMarker.material as THREE.MeshBasicMaterial).opacity=.65-k*.35;if(equipmentId==='curral_ventilacao')for(const o of world.parts.curral_ventilacao??[]){const blades=o.getObjectByName('working_fan_blades');if(blades)blades.rotation.y+=dt*9;}needsRender=true;}
     // Mola amortecida em X/Y: segue cursor/dedo, com inércia no soltar.
     // O pulso automático continua pelo relógio mesmo sem scroll.
     if (heroPreviewLift > .001 && mode === 'film' && !reducedMotion) {
@@ -429,6 +435,8 @@ export function createStage(opts: StageOptions) {
       tweens.push(tw); invalidate();
     },
     setModulesShown(n: number) { world.setModulesShown(n); invalidate(); },
+    setProjectCapacity(z:ZoneId|null,n:number){const r=projectArrays.apply(z,n);invalidate();return r;},
+    setEquipmentOperation(id:string|null,on:boolean){equipmentId=id;equipmentOn=on;const a=id?world.anchors[id]:null;operationMarker.visible=!!a&&on;if(a)operationMarker.position.copy(a);if(id&&a){const h=HOTSPOTS.find(x=>x.id===id);if(h&&on)flow.setFocus(a,h.flow);}invalidate();},
     view(preset: ViewPreset, animate = true) { const v = VIEWS[preset]; moveCamera(new THREE.Vector3(...v.pos), new THREE.Vector3(...v.target), animate ? 1700 : 0); },
     intro() { if (reducedMotion) return api.view('overview', false); moveCamera(new THREE.Vector3(...VIEWS.overview.pos), new THREE.Vector3(...VIEWS.overview.target), 3600, ease.out); },
     focusHotspot(id: string | null) {
@@ -569,7 +577,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** O diretor mantém o progresso; o gesto de órbita é uma camada sobre a câmera do filme. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') highlight([]); if (m === 'inspect') { earthCity.setProgress(0); industrialCinema.setProgress(0); liveCinema.setProgress(0); filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') {highlight([]);equipmentId=null;equipmentOn=false;operationMarker.visible=false;} if (m === 'inspect') { earthCity.setProgress(0); industrialCinema.setProgress(0); liveCinema.setProgress(0); filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number, progress: number) {
       if (mode !== 'film' || returning) return;
       if (filmProgress !== null) filmOffset = resumeOrbit(filmOffset,filmProgress,progress,filmDragging);

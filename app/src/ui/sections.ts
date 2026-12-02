@@ -108,7 +108,7 @@ export function initConfigurator(store: Store, film: Film) {
     const m = MODES[id];
     const input = el('input', { type: 'radio', name: 'cfg-mode', value: id });
     const lab = el('label', { className: 'mode-card' }, input, el('small', { textContent: `${formatNumber(m.min)}–${formatNumber(m.max)} kWp` }), el('strong', { textContent: names[id] }), el('span', { textContent: m.description }));
-    input.addEventListener('change', () => store.set({ mode: id, monthlyKWh: null, origin: store.get().origin === 'direct' ? 'configurator' : store.get().origin }));
+    input.addEventListener('change', () => store.set({ mode: id, monthlyKWh: null, origin: 'configurator' }));
     cards.append(lab);
   }
   const panes = $$<HTMLFieldSetElement>('[data-pane]');
@@ -134,9 +134,11 @@ export function initConfigurator(store: Store, film: Film) {
       store.set({ monthlyKWh: v, capacityKWp: snapped, dimensionBy: 'consumption' });
     } catch { kwhHelp.dataset.warn = 'true'; kwhHelp.textContent = 'Valor fora do intervalo aceito.'; }
   });
-  $('[data-see-3d]').addEventListener('click', () => film.focusZone(ZONE_FOR_MODE[store.get().mode]));
+  $('[data-see-3d]').addEventListener('click', () => film.focusProject());
+  $('[data-live-explore]').addEventListener('click',()=>film.focusProject());
   function render(changed?: ReadonlyArray<string>) {
     const s = store.get(); const m = MODES[s.mode]; const est = estimateSolar(s.capacityKWp);
+    $('[data-live-kw]').textContent=formatNumber(s.capacityKWp,1)+' kWp';$('[data-live-yield]').textContent='~'+formatNumber(est.yearlyKWh)+' kWh/ano';
     $$<HTMLInputElement>('input[name="cfg-mode"]').forEach((i) => (i.checked = i.value === s.mode));
     $$<HTMLInputElement>('input[name="dimby"]').forEach((i) => (i.checked = i.value === s.dimensionBy));
     $('[data-dim="power"]').hidden = s.dimensionBy !== 'power';
@@ -163,7 +165,7 @@ export function initConfigurator(store: Store, film: Film) {
     const sh = modulesShownFor(est.panelCount, layout);
     $('[data-world-link]').textContent = s.mode === 'industrial'
       ? (sh.exceeds ? `A cobertura ao fundo comporta ${layout.modules.length} módulos; este cenário exigiria ~${formatNumber(est.panelCount)}.` : `A cobertura ao fundo mostra ${sh.shown} de ${layout.modules.length} módulos para este cenário.`)
-      : `Este tipo de instalação está na cena: ${ZONES[ZONE_FOR_MODE[s.mode]].label.toLowerCase()}. A cena é ilustrativa e não muda de tamanho com a potência.`;
+      : `Este tipo de instalação está na cena: ${ZONES[ZONE_FOR_MODE[s.mode]].label.toLowerCase()}. A quantidade de módulos visíveis acompanha a potência até o limite físico da maquete.`;
     $('[data-assumptions]').innerHTML = `<ul><li>E<sub>ano</sub> = kWp × ${formatNumber(ASSUMPTIONS.peakSunHours, 1)} h de sol pleno/dia × 365 × PR ${formatNumber(ASSUMPTIONS.performanceRatio * 100)}% — regra didática arbitrária, sem dado climático do local.</li><li>Módulos de ${ASSUMPTIONS.moduleWatts} Wp e 2,278 × 1,134 m (premissa visual). Área não inclui corredores, recuos nem sombreamento.</li><li>Não considera tarifa, impostos, custo de disponibilidade, simultaneidade, regras de compensação (Lei 14.300/2022) ou degradação.</li><li>Não é proposta, projeto, orçamento nem previsão garantida. Exige levantamento e responsável técnico habilitado.</li></ul>`;
   }
   store.subscribe((_, changed) => { if (changed.some((k) => ['mode', 'capacityKWp', 'dimensionBy', 'monthlyKWh', 'configStep'].includes(k))) render(changed); });
