@@ -466,6 +466,21 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   let lastFlowVis: boolean | undefined, lastShown = -1;
   let operationOn=true,previewActive=false;
   const projectStation=$<HTMLElement>('.station');
+  const projectCard=$<HTMLElement>('.live-project-preview');
+  const projectCanvas=$<HTMLCanvasElement>('[data-project-canvas]');
+  const projectFallback=$<HTMLImageElement>('[data-project-fallback]');
+  const projectPhotos:Record<ZoneId,string>={industrial:'industria',casa:'residencia',estadio:'industria',carport:'carport',posto:'recarga',usina:'usina',curral:'agro',aeroporto:'aeroporto',porto:'porto'};
+  let lastPreviewZone:ZoneId|null=null;
+  function updateCardPreview(){
+    const z=activeProjectZone(),r=projectCanvas.getBoundingClientRect();
+    if(lastPreviewZone!==z){lastPreviewZone=z;projectCanvas.dataset.ready='false';projectFallback.src='/media/services/'+projectPhotos[z]+'.jpg';$('[data-live-zone]').textContent=ZONES[z].label;}
+    previewActive=!inspecting&&r.bottom>innerHeight*.02&&r.top<innerHeight*.98&&r.width>1&&r.height>1&&!goldenEarth.visible;
+    if(!stage||liteMode||!previewActive){stage?.setProjectPreview(null);if(liteMode)projectCanvas.dataset.ready='false';return;}
+    const n=estimateSolar(store.get().capacityKWp).panelCount;
+    stage.setProjectPreview({canvas:projectCanvas,zone:z,count:n,dimensionable:isDimensionable(z),onResult:(shown,maximum)=>{$('[data-live-array]').textContent=maximum?formatNumber(shown)+' de '+formatNumber(maximum)+' módulos visíveis'+(n>maximum?' · limite da maquete':''):'Cenário de referência';}});
+  }
+  const projectResize=new ResizeObserver(()=>updateCardPreview());projectResize.observe(projectCard);
+  const projectIntersection=new IntersectionObserver(()=>updateCardPreview());projectIntersection.observe(projectCard);
   const activeProjectZone=()=>projectZone(store.get().mode,store.get().origin);
   function updateProjectGeometry(z:ZoneId|null){
     if(!stage||liteMode)return;
@@ -476,16 +491,14 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   }
   function shownFromState(): number { return modulesShownFor(estimateSolar(industrialKWp).panelCount, layout).shown; }
   function applyFilm(f: FilmFrame) {
-    if (!stage || !rig || inspecting || liteMode) return;
+    if (!stage || !rig || inspecting || liteMode) {updateCardPreview();return;}
     const finale=goldenEarth.visible&&!opts.reducedMotion?goldenEarth.progress:0;
     const finaleFrame=finaleAt(finale);
     stage.setEarthFinale(finale);
     if(earthCovered&&world.dataset.state==='live'&&!goldenEarth.locked){earthWorldPaused=true;stage.setActive(false);return;}
     stage.setActive(!document.hidden);
     const sceneT=galleryBackgroundTime(f.ts);
-    const r=projectStation.getBoundingClientRect();
-    previewActive=f.T>=7&&r.bottom>innerHeight*.18&&r.top<innerHeight*.92&&!goldenEarth.visible;
-    html.dataset.projectPreview=String(previewActive);
+    updateCardPreview();
     rig.sample(sceneT, stage.aspect, pose);
     const ci=industrialCinemaAt(sceneT,opts.reducedMotion);
     if(ci.camera>0){
@@ -509,7 +522,6 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       pose.lens+=((portrait?42:52)-pose.lens)*dive;
     }
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts), calm=1-cinemaOverdriveAt(sceneT).dive; pose.eye.x += breath[0]*calm; pose.eye.y += breath[1]*calm; pose.eye.z += breath[2]*calm; }
-    if(previewActive){const view=ZONES[activeProjectZone()].view;pose.eye.set(...view.pos);pose.target.set(...view.target);pose.lens=stage.aspect<.9?24:32;if(stage.aspect<.9)pose.eye.sub(pose.target).multiplyScalar(1.30).add(pose.target);if(innerWidth>860){const dx=pose.eye.x-pose.target.x,dz=pose.eye.z-pose.target.z;const shift=.26;pose.eye.x+=dz*shift;pose.target.x+=dz*shift;pose.eye.z-=dx*shift;pose.target.z-=dx*shift;}}
     if(finaleFrame.approach>0)stage.sampleEarthFinale(pose,finale);
     stage.setFilmPose(pose.eye, pose.target, pose.lens, f.T);
     if(goldenEarth.visible)goldenEarth.setOrigin(stage.earthFinaleOrigin());
@@ -527,9 +539,8 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     // O diretor mantém os cabos acesos com pesos contínuos (CC → inversor → CA).
     // A troca instantânea de setFlowStep causava o 'pisca' na fachada dos prints.
     stage.setNarrativeFlow(f.ts);
-    if(previewActive){updateProjectGeometry(activeProjectZone());stage.setCityWave(1);stage.setFlow(true);stage.setFlowStep(null);lastFlowVis=undefined;lastShown=-1;}
-    else {stage.setProjectCapacity(null,0);const shown = modulesFollowStateAt(f.ts) && store.get().mode === 'industrial' ? shownFromState() : layout.modules.length;
-    if (shown !== lastShown) { lastShown = shown; stage.setModulesShown(shown); }}
+    const shown = modulesFollowStateAt(f.ts) && store.get().mode === 'industrial' ? shownFromState() : layout.modules.length;
+    if (shown !== lastShown) { lastShown = shown; stage.setModulesShown(shown); }
     // Restore the world to the current reverse-scroll pose before uncovering it.
     if(earthWorldPaused){earthWorldPaused=false;stage.renderNow();}
   }
@@ -722,7 +733,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   capInput.addEventListener('input', () => { industrialKWp = powerFromRange('industrial', Number(capInput.value)); store.set({ mode: 'industrial', capacityKWp: industrialKWp }); paintCapacity(); });
   store.subscribe((s, changed) => {
     if (s.mode === 'industrial' && (changed.includes('capacityKWp') || changed.includes('mode')) && s.capacityKWp !== industrialKWp) { industrialKWp = s.capacityKWp; paintCapacity(); }
-    if (changed.includes('mode') || changed.includes('capacityKWp') || changed.includes('origin')) {if(inspecting){updateProjectGeometry(zone);renderOperation();}else applyFilm(director.frame);}
+    if (changed.includes('mode') || changed.includes('capacityKWp') || changed.includes('origin')) {if(inspecting){updateProjectGeometry(zone);renderOperation();}else {updateCardPreview();applyFilm(director.frame);}}
   });
 
   // ───────── modo leve 2.5D (explorar sem WebGL)
@@ -733,7 +744,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const s = modulesShownFor(estimateSolar(industrialKWp).panelCount, layout); drawIso(lite, { mode: m, hour: store.get().hour, fillRatio: m === 'industrial' ? s.occupancy : 0.7 });
   }
   function enterLite(reason: string) {
-    liteMode = true; stage?.setActive(false); world.dataset.state = 'lite'; status.textContent = reason;
+    liteMode = true; stage?.setProjectPreview(null); projectCanvas.dataset.ready='false'; stage?.setActive(false); world.dataset.state = 'lite'; status.textContent = reason;
     onBeaconProject([]);
     liteToggle.setAttribute('aria-pressed', 'true'); hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
     swapPoster(director.frame.act);
@@ -761,7 +772,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const target = z ?? (focusId ? hotspotById(focusId)?.zone : undefined) ?? zoneForT(director.frame.ts);
     if (inspecting) { if (target !== zone) { select(null); applyZone(target); stage?.setZone(target); stage?.setCityWave(1); if (liteMode) drawLite(); } if (focusId) select(focusId); return; }
     await ensureLoaded();
-    inspecting = true; director.pause(); onBeaconProject([]);
+    inspecting = true; stage?.setProjectPreview(null); director.pause(); onBeaconProject([]);
     applyZone(target);
     html.dataset.mode = 'inspect'; panel.hidden = false;
     if (stage && !liteMode) { stage.setExplode(0); stage.setMode('inspect'); stage.setActive(true); stage.setCityPointer(null); stage.setCityWave(1); stage.setZone(target); }
@@ -802,7 +813,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   };
   addEventListener('pointermove', cityPtr, { passive: true }); addEventListener('pointerdown', cityPtr, { passive: true });
   // clique direto num lugar do filme (casa, estádio, carport, posto, usina, curral, galpão) → mesma exploração completa
-  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],[data-project-reel],.service-mini-host,[data-cinema-reactive-title],[data-ge-drag]');
+  const interactive = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a,button,input,textarea,select,label,summary,dialog,[data-inspect],[data-hero-panel-hit],[data-service-deck],[data-project-reel],.live-project-preview,.service-mini-host,[data-cinema-reactive-title],[data-ge-drag]');
   // Livre para orbitar no filme: mouse arrasta em qualquer direção, dedo desliza horizontalmente.
   // O eixo vertical do toque continua pertencendo ao scroll nativo; nenhum botão ou mudança de capítulo.
   let filmGesture: {id:number; x:number; y:number; startX:number; startY:number; dragging:boolean; touch:boolean} | null = null;

@@ -31,6 +31,7 @@ export type StageMode = 'film' | 'inspect';
 export interface ProjectedHotspot { id: string; x: number; y: number; visible: boolean }
 export interface ProjectedBeacon { id: string; x: number; y: number; distance: number; visible: boolean }
 export interface ProjectedHeroPanel { x: number; y: number; width: number; height: number; visible: boolean }
+interface ProjectPreview {canvas:HTMLCanvasElement;zone:ZoneId;count:number;dimensionable:boolean;onResult:(shown:number,maximum:number)=>void}
 export interface StageOptions {
   canvas: HTMLCanvasElement;
   quality: Quality;
@@ -72,6 +73,8 @@ export function createStage(opts: StageOptions) {
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.3, 4000);
   const world: World = buildWorld(quality);
   const projectArrays=buildProjectArrays(world);
+  const previewCamera=new THREE.PerspectiveCamera(42,1,.3,4000);
+  let projectPreview:ProjectPreview|null=null,previewKey='',previewDirty=false;
   let equipmentId:string|null=null,equipmentOn=false;
   const operationMarker=new THREE.Mesh(new THREE.TorusGeometry(.75,.035,8,48),new THREE.MeshBasicMaterial({color:'#ffdc70',transparent:true,opacity:.8,depthWrite:false,toneMapped:false}));
   operationMarker.rotation.x=-Math.PI/2;operationMarker.visible=false;scene.add(operationMarker);
@@ -270,6 +273,46 @@ export function createStage(opts: StageOptions) {
     const n = mode==='film'&&camera.position.x<-1150 ? THREE.MathUtils.clamp(d*.035,1.8,12) : THREE.MathUtils.clamp(d * 0.02, 0.015, 0.3);
     if (Math.abs(n - camera.near) > 0.002) { camera.near = n; camera.updateProjectionMatrix(); }
   }
+  /** Render the real world from an independent camera into a bounded card.
+   * Copy the temporary viewport synchronously, then restore every film-owned state
+   * before the main render. No second WebGL context or cloned territory. */
+  function renderProjectPreview(){
+    const p=projectPreview;if(!p||!previewDirty||mode!=='film')return;
+    previewDirty=false;
+    const ctx=p.canvas.getContext('2d');if(!ctx)return;
+    const size=renderer.getSize(new THREE.Vector2()),dpr=renderer.getPixelRatio();
+    const aspect=p.canvas.clientWidth/Math.max(1,p.canvas.clientHeight);
+    const width=Math.max(1,Math.floor(Math.min(size.x,720,p.canvas.clientWidth*(quality==='high'?1.2:1))));
+    const height=Math.max(1,Math.floor(Math.min(size.y,720,width/aspect)));
+    const w=Math.max(1,Math.floor(Math.min(width,height*aspect))),h=height;
+    const pw=Math.max(1,Math.floor(w*dpr)),ph=Math.max(1,Math.floor(h*dpr));
+    const view=ZONES[p.zone].view,target=new THREE.Vector3(...view.target);
+    previewCamera.aspect=w/h;previewCamera.position.set(...view.pos);
+    if(previewCamera.aspect<1.25)previewCamera.position.sub(target).multiplyScalar(1.25/Math.max(.65,previewCamera.aspect)).add(target);
+    previewCamera.setFocalLength(p.zone==='industrial'?31:33);previewCamera.lookAt(target);previewCamera.updateProjectionMatrix();
+    const savedCount=world.modules.count,savedMacro=world.macro.group.visible,savedWave=world.life.uWave.value;
+    const viewport=renderer.getViewport(new THREE.Vector4()),scissor=renderer.getScissor(new THREE.Vector4()),scissorTest=renderer.getScissorTest();
+    const fog=scene.fog as THREE.Fog,near=fog.near,far=fog.far;
+    const coastal=camera.position.x<-950||controls.target.x<-1100,ocean=camera.position.x<-2050||controls.target.x<-2400;
+    const flowVisible=flow.group.visible;
+    let result={shown:0,maximum:0};
+    try{
+      result=projectArrays.apply(p.dimensionable?p.zone:null,p.count);world.life.uWave.value=1;
+      world.coastalTick(reducedMotion?0:coastalElapsed,coastal||p.zone==='aeroporto'||p.zone==='porto',ocean||p.zone==='porto');
+      skyDome.position.copy(previewCamera.position);stars.position.copy(previewCamera.position);placeSun(target,previewCamera.position.distanceTo(target));world.nightLighting.updateNear(target);
+      fog.near=p.zone==='porto'?420:150;fog.far=p.zone==='porto'?3400:1100;flow.group.visible=false;
+      renderer.setViewport(0,0,w,h);renderer.setScissor(0,0,w,h);renderer.setScissorTest(true);renderer.clear(true,true,true);renderer.render(scene,previewCamera);
+      if(p.canvas.width!==pw||p.canvas.height!==ph){p.canvas.width=pw;p.canvas.height=ph;}
+      ctx.drawImage(canvas,0,canvas.height-ph,pw,ph,0,0,pw,ph);
+      p.canvas.dataset.ready='true';p.onResult(result.shown,result.maximum);
+    }catch(err){p.canvas.dataset.ready='false';console.warn('[SET77] preview 3D indisponível',err);}
+    finally{
+      projectArrays.apply(null,0);world.setModulesShown(savedCount);world.macro.group.visible=savedMacro;world.life.uWave.value=savedWave;flow.group.visible=flowVisible;
+      world.coastalTick(reducedMotion?0:coastalElapsed,coastal,ocean);
+      renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(scissorTest);
+      fog.near=near;fog.far=far;skyDome.position.copy(camera.position);stars.position.copy(camera.position);placeSun(controls.target,camera.position.distanceTo(controls.target));world.nightLighting.updateNear(controls.target);
+    }
+  }
   function frame() {
     const now = performance.now(); const frameMs=now-last;const dt = Math.min(0.05, frameMs / 1000); last = now;
     adaptResolution(now,frameMs);
@@ -319,6 +362,7 @@ export function createStage(opts: StageOptions) {
       { const d = camera.position.distanceTo(controls.target); const fg = scene.fog as THREE.Fog; fg.near = camera.position.x<-2200?Math.max(420,d*.8):Math.max(140,d*.7); fg.far = camera.position.x<-2200?Math.max(3400,d*4):Math.max(950,d*3.2); }
       fitNear();
       world.nightLighting.updateNear(controls.target);
+      renderProjectPreview();
       if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera);
       if(worldNeeded) project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
@@ -435,6 +479,11 @@ export function createStage(opts: StageOptions) {
       tweens.push(tw); invalidate();
     },
     setModulesShown(n: number) { world.setModulesShown(n); invalidate(); },
+    setProjectPreview(p:ProjectPreview|null){
+      if(!p){projectPreview=null;previewKey='';previewDirty=false;return;}
+      const key=[p.zone,p.count,p.canvas.clientWidth,p.canvas.clientHeight,Math.round(hour*2),quality].join(':');projectPreview=p;
+      if(key!==previewKey){previewKey=key;previewDirty=true;invalidate();}
+    },
     setProjectCapacity(z:ZoneId|null,n:number){const r=projectArrays.apply(z,n);invalidate();return r;},
     setEquipmentOperation(id:string|null,on:boolean){equipmentId=id;equipmentOn=on;const a=id?world.anchors[id]:null;operationMarker.visible=!!a&&on;if(a)operationMarker.position.copy(a);if(id&&a){const h=HOTSPOTS.find(x=>x.id===id);if(h&&on)flow.setFocus(a,h.flow);}invalidate();},
     view(preset: ViewPreset, animate = true) { const v = VIEWS[preset]; moveCamera(new THREE.Vector3(...v.pos), new THREE.Vector3(...v.target), animate ? 1700 : 0); },
@@ -609,7 +658,7 @@ export function createStage(opts: StageOptions) {
     orbitBy(dAz: number, dPolar: number) { controls.rotateLeft(dAz); controls.rotateUp(dPolar); controls.update(); invalidate(); },
     zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
     setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
-    renderNow() { world.nightLighting.updateNear(controls.target); fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera); project(); },
+    renderNow() { renderProjectPreview(); world.nightLighting.updateNear(controls.target); fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera); project(); },
     stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, solarPhotonSamples: sunCapture.count, solarPhotonActive: sunCapture.active, heroSunlightSamples: 0, heroSunlightActive: false, heroSunlightIntensity: 0, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
     dispose() { opts.onBeaconProject?.([]); opts.onHeroPanelProject?.({ x: 0, y: 0, width: 0, height: 0, visible: false }); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); liveCinema.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },
