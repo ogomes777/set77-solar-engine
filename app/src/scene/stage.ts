@@ -243,13 +243,13 @@ export function createStage(opts: StageOptions) {
     const up = dir.y > -0.02;
     sun.color.copy(L.sun); sun.intensity = up ? L.sunI : 0; sun.castShadow = up && L.sunI > 0.05;
     placeSun(controls ? controls.target : sunAnchor, camera.position.distanceTo(controls ? controls.target : sunAnchor));
-    glowBase = THREE.MathUtils.clamp(1 - dir.y * 3.2, 0.3, 1) * 1.1 + L.night * 1.4; world.life.uGlow.value = glowBase * (1 + 1.8 * cityBurst);
+    glowBase = THREE.MathUtils.clamp(1 - dir.y * 3.2, 0.3, 1) * 1.1 + L.night * 2.1; world.life.uGlow.value = glowBase * (1 + 1.8 * cityBurst);
     (scene.fog as THREE.Fog).color.copy(L.horizon).lerp(L.fog, 0.35);
     renderer.toneMappingExposure = L.exposure * 1.55; // AgX é mais conservador que ACES
-    moon.intensity = 1.1 * L.night;
+    moon.intensity = 1.35 * L.night;
     starMat.opacity = Math.max(0, L.night - 0.35) * 1.5;
-    for (const n of world.nightMaterials) n.mat.emissiveIntensity = n.max * L.night;
-    for (const g of world.nightGlows) g.mat.opacity = g.max * L.night;
+    for (const n of world.nightMaterials) n.mat.emissiveIntensity = n.max * L.night * 1.45;
+    for (const g of world.nightGlows) g.mat.opacity = Math.min(1,g.max * L.night * 1.35);
     world.nightLighting.setNight(L.night);
     updateEnv();
     invalidate();
