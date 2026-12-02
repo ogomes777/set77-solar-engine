@@ -11,9 +11,9 @@ const css=read('../src/styles/main.css'),film=read('../src/ui/film.ts'),html=rea
 test('eleven independent service visuals, not cropped regions of one mosaic',()=>{
   assert.equal(SERVICE_FRAMES.length,11);
   for(const f of SERVICE_FRAMES){
-    const file=new URL('../public/media/services/'+f.id+(f.id==='estadio'?'.svg':'.jpg'),import.meta.url);
+    const file=new URL('../public/media/services/'+f.id+'.jpg',import.meta.url);
     assert.ok(existsSync(file),'missing image '+f.id);
-    if(f.id==='estadio'){assert.match(readFileSync(file,'utf8'),/<svg[^>]*width="1600"[^>]*height="900"/);assert.match(film,/estadio\.svg/);}else assert.ok(statSync(file).size>150000,'image should be individual high detail: '+f.id);
+    assert.ok(statSync(file).size>150000,'image should be individual high detail: '+f.id);
     assert.ok(film.includes('`/media/services/${frame.id}.jpg`'));
   }
   for(const name of ['industria','carport','agro'])assert.ok(html.includes('/media/services/'+name+'.jpg'));
