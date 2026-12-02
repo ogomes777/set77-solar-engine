@@ -31,7 +31,7 @@ export const GALLERY_STAGES=Object.freeze([
  {start:5.70,end:5.85},      // CARPORT at T=5.78
  {start:4.905,end:5.015},    // approach to POSTO chargers
  {start:6.355,end:6.445},    // BESS beside utility-scale plant
- {start:5.015,end:5.105},    // maintenance beside the avenue charging station
+ {start:6.645,end:6.695},    // maintenance at highway station (-1110,22), after barn
  {start:6.57625,end:6.63},   // barn: original approved window
  {start:6.765,end:6.815},    // airport: original approved window
  {start:6.925,end:6.975},    // port: original approved window
