@@ -179,6 +179,7 @@ export function createStage(opts: StageOptions) {
     starMat.opacity = Math.max(0, L.night - 0.35) * 1.5;
     for (const n of world.nightMaterials) n.mat.emissiveIntensity = n.max * L.night;
     for (const g of world.nightGlows) g.mat.opacity = g.max * L.night;
+    world.nightLighting.setNight(L.night);
     updateEnv();
     invalidate();
   }
@@ -311,6 +312,7 @@ export function createStage(opts: StageOptions) {
       placeSun(controls.target, camera.position.distanceTo(controls.target));
       { const d = camera.position.distanceTo(controls.target); const fg = scene.fog as THREE.Fog; fg.near = camera.position.x<-2200?Math.max(420,d*.8):Math.max(140,d*.7); fg.far = camera.position.x<-2200?Math.max(3400,d*4):Math.max(950,d*3.2); }
       fitNear();
+      world.nightLighting.updateNear(controls.target);
       if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera);
       if(worldNeeded) project(); needsRender = false;
       frames++; if (now - fpsT > 1000) { fps = (frames * 1000) / (now - fpsT); frames = 0; fpsT = now; }
@@ -430,10 +432,11 @@ export function createStage(opts: StageOptions) {
     view(preset: ViewPreset, animate = true) { const v = VIEWS[preset]; moveCamera(new THREE.Vector3(...v.pos), new THREE.Vector3(...v.target), animate ? 1700 : 0); },
     intro() { if (reducedMotion) return api.view('overview', false); moveCamera(new THREE.Vector3(...VIEWS.overview.pos), new THREE.Vector3(...VIEWS.overview.target), 3600, ease.out); },
     focusHotspot(id: string | null) {
-      if (!id) { highlight([]); return; }
+      if (!id) { highlight([]); flow.setStep(null); return; }
       const hs = HOTSPOTS.find((x) => x.id === id); if (!hs) return;
       highlight(hs.part);
-      const a = world.anchors[id];
+      const a = world.anchors[id]; if(!a)return;
+      flow.setFocus(a,hs.flow);
       const off = new THREE.Vector3(...hs.view.offset);
       if (camera.aspect < 0.9) off.multiplyScalar(1.45);
       moveCamera(a.clone().add(off), a.clone());
@@ -598,7 +601,7 @@ export function createStage(opts: StageOptions) {
     orbitBy(dAz: number, dPolar: number) { controls.rotateLeft(dAz); controls.rotateUp(dPolar); controls.update(); invalidate(); },
     zoomBy(f: number) { if (f > 1) controls.dollyOut(f); else controls.dollyIn(1 / f); controls.update(); invalidate(); },
     setActive(v: boolean) { active = v; if (v) invalidate(); else { renderer.setAnimationLoop(null); running = false; } },
-    renderNow() { fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera); project(); },
+    renderNow() { world.nightLighting.updateNear(controls.target); fitNear(); skyDome.position.copy(camera.position); stars.position.copy(camera.position); placeSun(controls.target, camera.position.distanceTo(controls.target)); if(mode!=='film'||!liveCinema.render(renderer,camera.aspect,()=>renderer.render(scene,camera)))renderer.render(scene,camera); project(); },
     stats() { return { flowMaxDeviation: +flow.maxDeviation().toFixed(4), flowVisible: flow.group.visible, solarPhotonSamples: sunCapture.count, solarPhotonActive: sunCapture.active, heroSunlightSamples: 0, heroSunlightActive: false, heroSunlightIntensity: 0, flowProducing: flow.producing, heroDeviation: +api.heroCheck().toFixed(5), cityWave: world.life.uWave.value, cityPtr: world.life.uPtrK.value, zone, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), pixelRatio: renderer.getPixelRatio(), quality, modules: world.modules.count, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     camera, controls, scene, renderer, sun, hemi,
     dispose() { opts.onBeaconProject?.([]); opts.onHeroPanelProject?.({ x: 0, y: 0, width: 0, height: 0, visible: false }); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); heroBackdrop.dispose(); liveCinema.dispose(); pmrem.dispose(); envRT?.dispose(); renderer.dispose(); },

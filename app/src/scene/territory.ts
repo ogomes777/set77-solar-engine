@@ -532,8 +532,9 @@ export function buildTerritory(k: TerritoryKit): Territory {
     const pv = new THREE.Mesh(withOrder(pvBox(P.canopyW - 1, 0.05, P.canopyD - 1, Math.round((P.canopyW - 1) / 1.134), Math.round((P.canopyD - 1) / 2.278)), o), patchLife(pvMat(), life));
     pv.position.set(P.x, 6.1, P.z); pv.rotation.x = -0.05; g.add(shadow(pv)); part('posto_pv', pv);
     for (const dx of [-5, 5]) for (const dz of [-3, 3]) { const c = new THREE.Mesh(withOrder(new THREE.BoxGeometry(0.45, 5.2, 0.45), o), colM); c.position.set(P.x + dx, 2.6, P.z + dz); g.add(shadow(c)); }
-    const dispM = patchLife(std({ color: '#d7dad6', roughness: 0.45 }), life);
-    for (const dx of [-5, 5]) for (const dz of [-3, 3]) { const d = new THREE.Mesh(withOrder(new THREE.BoxGeometry(1.2, 1.9, 0.6), o), dispM); d.position.set(P.x + dx + 1.4, 0.95, P.z + dz); g.add(shadow(d)); }
+    const dispM = patchLife(hl({ color: '#d7dad6', roughness: 0.45 }), life);
+    for (const dx of [-5, 5]) for (const dz of [-3, 3]) { const d = new THREE.Mesh(withOrder(new THREE.BoxGeometry(1.2, 1.9, 0.6), o), dispM); d.position.set(P.x + dx + 1.4, 0.95, P.z + dz); g.add(shadow(d)); part('posto_bombas',d); }
+    anchors.posto_bombas=V(P.x+6.4,1.8,P.z+3);
     const chgM = hl({ color: '#eef0ed', roughness: 0.4 }); const ledM = std({ color: '#203024', emissive: new THREE.Color('#9fe08a'), emissiveIntensity: 1.2 });
     for (const dz of [-3, 3]) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.0, 0.8), chgM); ch.position.set(P.x + P.canopyW / 2 + 2.5, 1.0, P.z + dz); g.add(shadow(ch)); part('posto_recarga', ch);
       const led = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.1, 0.5), ledM); led.position.set(P.x + P.canopyW / 2 + 2.5, 1.85, P.z + dz); g.add(led); }

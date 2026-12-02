@@ -15,6 +15,7 @@ export interface FlowViz {
   group: THREE.Group;
   setVisible(v: boolean): void;
   setStep(step: FlowStepId | null): void;
+  setFocus(anchor:THREE.Vector3,step?:FlowStepId):void;
   /** Foco de filme reversível, calculado continuamente pelo scroll, sem piscar a cada cue. */
   setNarrativeProgress(T: number): void;
   /** Sem sol não há geração FV: some CC e saída dos inversores; a rede passa a suprir a carga (sentido invertido). */
@@ -91,6 +92,12 @@ export function buildFlow(world: World, glow: THREE.Texture, reducedMotion: bool
         const on = !step || r.steps.includes(step);
         r.lineMat.opacity = !step ? 0.5 : on ? 0.85 : 0.14;
         r.ptsMat.opacity = on ? 1 : 0.18;
+      }
+    },
+    setFocus(anchor,step) {
+      const seg=new THREE.Line3(),closest=new THREE.Vector3();
+      for(const r of routes){let d=Infinity;for(let i=1;i<r.src.length;i++){seg.set(r.src[i-1],r.src[i]);seg.closestPointToPoint(anchor,true,closest);d=Math.min(d,closest.distanceTo(anchor));}
+        const near=d<60,match=!step||r.steps.includes(step);r.lineMat.opacity=near?(match?.98:.40):.08;r.ptsMat.opacity=near?(match?1:.42):.07;
       }
     },
     setNarrativeProgress(T) {

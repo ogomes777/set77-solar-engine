@@ -10,6 +10,7 @@ import { MODULE_GEOMETRY, type FlowStepId } from '../core/solar-engine.ts';
 import * as T from './textures.ts';
 import { flatMask, treeBlocked, mainLineXs, coastalSeaFloor, coastalShoreZ, SEA_LEVEL } from '../experience/territory-plan.ts';
 import { buildTerritory, type LifeUniforms } from './territory.ts';
+import { buildNightLighting } from './night-lighting.ts';
 
 export const SITE = { w: 150, d: 110, depth: 7 } as const;
 export const BZ = -8; // deslocamento do galpão (centro da cumeeira) em Z
@@ -27,6 +28,7 @@ export interface World {
   coastalTick(t:number,visible:boolean,oceanVisible:boolean):void;
   coastalLight(dir:THREE.Vector3,sky:THREE.Color,sun:THREE.Color,top:THREE.Color):void;
   nightGlows: Array<{ mat: THREE.MeshBasicMaterial; max: number }>;
+  nightLighting:ReturnType<typeof buildNightLighting>;
   anchors: Record<string, THREE.Vector3>;
   bounds: THREE.Box3;
   /** condutores reais (CC/CA) para o fluxo didático: polilinhas com cantos exatos */
@@ -569,6 +571,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
     gridEnd: conductors.find((c) => c.id === 'ac_grid')!.pts.at(-1)!.clone(),
   });
   conductors.push(...territory.conductors);
+  const nightLighting=buildNightLighting(root,terrainHeight,glowTex,quality);
 
   // ───────────────────────── ILUMINAÇÃO EXTERNA (noite) ─────────────────────────
   for (const [x, z] of [[-30, BZ + 39], [-6, BZ + 39], [18, BZ + 39], [42, BZ + 39], [48, BZ - 12], [62, BZ - 12], [-34, BZ - 2]] as Array<[number, number]>) {
@@ -598,7 +601,7 @@ export function buildWorld(quality: 'high' | 'low'): World {
   const bounds = new THREE.Box3(new THREE.Vector3(-SITE.w / 2, -SITE.depth, -SITE.d / 2), new THREE.Vector3(SITE.w / 2, 14, SITE.d / 2));
 
   return {
-    root, layout, modules, rails, coastalTick:territory.coastalTick, coastalLight:territory.coastalLight, parts: { ...parts, ...territory.parts }, life: territory.life, zoneRoots: { ...territory.zoneRoots, industrial: bldg }, nightMaterials, nightGlows, anchors: { ...anchors, ...territory.anchors }, bounds, macro, conductors, polePts,
+    root, layout, modules, rails, coastalTick:territory.coastalTick, coastalLight:territory.coastalLight, parts: { ...parts, ...territory.parts, ...nightLighting.parts }, nightLighting, life: territory.life, zoneRoots: { ...territory.zoneRoots, industrial: bldg }, nightMaterials, nightGlows, anchors: { ...anchors, ...territory.anchors, ...nightLighting.anchors }, bounds, macro, conductors, polePts,
     setModulesShown(n: number) {
       modules.count = Math.max(0, Math.min(layout.modules.length, Math.round(n)));
       macro.group.visible = modules.count > macroIdx;

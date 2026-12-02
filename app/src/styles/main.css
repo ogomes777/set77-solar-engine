@@ -1643,3 +1643,5 @@ html[data-earth-cutscene='true'] .ge-drag,html[data-earth-cutscene='true'] .gold
 /* V11.11: one service overlay travels with the world, not with act 6. */
 html[data-service-gallery='true'] :is(.act-1,.act-4,.act-5,.act-6) .cue{opacity:0!important;pointer-events:none;visibility:hidden}
 html[data-mode='inspect'] .service-cinema{visibility:hidden!important;pointer-events:none!important}
+
+.inspector-operation{display:grid;gap:8px;padding:12px 0;border-top:1px solid #ffffff24}.inspector-operation p{color:#ffe6a4;font-size:12px;margin:0}.inspector-operation .btn{min-height:38px;font-size:12px}.inspector-operation small{font-size:10px;color:var(--faint)}.inspector-operation [hidden]{display:none!important}

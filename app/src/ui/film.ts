@@ -6,6 +6,7 @@
  * - Sem WebGL: posters renderizados da MESMA cena por ato + ilustração 2.5D no modo explorar.
  */
 import type { Store } from '../core/store.ts';
+import {quoteModeFor} from '../experience/night-lighting-plan.ts';
 import { industrialCinemaAt, cinemaCopyAt, cinemaPointerAt, cinemaOverdriveAt } from '../experience/industrial-cinema.ts';
 import '../styles/cinematic-v2.css';
 import { ENERGY_FLOW, MODES, estimateSolar, formatNumber, powerFromRange, rangeFromPower } from '../core/solar-engine.ts';
@@ -632,8 +633,18 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     $('[data-insp-tag]').textContent = h.tag; $('[data-insp-name]').textContent = h.name;
     $('[data-insp-body]').textContent = h.body; $('[data-insp-safety]').textContent = h.safety ?? '';
     inspector.hidden = false;
+    setFlow(true);
     if (stage && !liteMode) stage.focusHotspot(h.id);
+    $('[data-insp-operation]').textContent=h.id.endsWith('_iluminacao')?'Experimente o horário noturno para ver os postes acenderem.':h.flow?'Circuitos próximos destacados: acompanhe os pulsos de energia.':'Componente em foco. Explore o cenário e suas cargas.';
+    $<HTMLButtonElement>('[data-insp-night]').hidden=!h.id.endsWith('_iluminacao');
   }
+  $('[data-insp-night]').addEventListener('click',()=>setHour(20.5,true));
+  $('[data-insp-quote]').addEventListener('click',()=>{
+    const id=store.get().hotspot,h=id?hotspotById(id):null;if(!h)return;
+    const mode=quoteModeFor(h.zone);
+    store.set({mode,configStep:2,monthlyKWh:null,dimensionBy:'power',origin:'exploracao:'+h.id});
+    exitInspect(()=>{document.getElementById('configurar')?.scrollIntoView({behavior:opts.reducedMotion?'instant':'smooth',block:'start'});});
+  });
   $('[data-insp-close]').addEventListener('click', () => { select(null); viewport.focus(); });
   const stepHs = (d: number) => { const list = hotspotsForZone(zone); const i = list.findIndex((h) => h.id === store.get().hotspot); select(list[(i + d + list.length) % list.length].id); };
   $('[data-insp-prev]').addEventListener('click', () => stepHs(-1));
@@ -731,17 +742,18 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     if (focusId) select(focusId);
     viewport.focus({ preventScroll: true });
   }
-  function exitInspect() {
+  function exitInspect(after?:()=>void) {
     if (!inspecting) return;
     select(null); setFlow(false);
     const finish = () => {
       inspecting = false; userHour = null; panel.hidden = true; html.dataset.mode = 'film'; lite.hidden = true;
       hsButtons.forEach((b) => (b.dataset.hidden = 'true'));
       lastShown = -1; lastFlowVis = undefined;
-      director.resume(); applyFilm(director.frame);
+      stage?.setMode('film'); director.resume(); applyFilm(director.frame);
       (lastEnter ?? $('[data-enter-zone]'))?.focus({ preventScroll: true });
+      after?.();
     };
-    if (stage && rig && !liteMode) {
+    if (stage && rig && !liteMode && !after) {
       rig.sample(director.frame.ts, stage.aspect, pose);
       stage.setHour(hourAt(director.frame.ts), true);
       stage.returnTo(pose.eye.clone(), pose.target.clone(), pose.lens, finish);
@@ -801,7 +813,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const z = stage.pickZone(e.clientX, e.clientY); if (z) { lastEnter = null; void enterInspect(undefined, z); }
   });
   document.documentElement.addEventListener('pointerleave', () => stage?.setCityPointer(null));
-  $('[data-exit-inspect]').addEventListener('click', exitInspect);
+  $('[data-exit-inspect]').addEventListener('click',()=>exitInspect());
   document.addEventListener('keydown', (e) => {
     if (!inspecting || document.querySelector('dialog[open]')) return;
     if (e.key === 'Escape') { if (!inspector.hidden) select(null); else exitInspect(); e.preventDefault(); return; }

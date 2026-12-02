@@ -4,6 +4,7 @@
  */
 import type { FlowStepId } from '../core/solar-engine.ts';
 import type { ZoneId } from '../experience/territory-plan.ts';
+import {LIT_ZONES,lampId} from '../experience/night-lighting-plan.ts';
 
 export type PartKey = string;
 export interface HotspotDef {
@@ -75,6 +76,7 @@ export const HOTSPOTS: HotspotDef[] = [
     safety: DIDATICO, view: { offset: [6, 2.5, 6] } },
 
   // ── posto
+  {id:'posto_bombas',zone:'posto',index:'04',name:'Bombas e cargas do posto',tag:'CONSUMO · CA',part:['posto_bombas'],flow:'consumo',body:'Bombas, iluminação e loja são cargas da instalação. O fluxo ilustra a alimentação elétrica; não simula o abastecimento de combustível.',safety:DIDATICO,view:{offset:[7,3,8]}},
   { id: 'posto_pv', zone: 'posto', index: '01', name: 'Cobertura das bombas', tag: 'GERAÇÃO · CC', part: ['posto_pv'], flow: 'cc',
     body: 'A cobertura que já existe sobre as bombas recebe módulos. Geração no próprio ponto de consumo: loja, refrigeração, iluminação e bombas.',
     safety: DIDATICO, view: { offset: [14, 10, 16] } },
@@ -121,5 +123,6 @@ export const HOTSPOTS: HotspotDef[] = [
   {id:'porto_logistica',zone:'porto',index:'02',name:'Terminal de contêineres',tag:'LOGÍSTICA · CA',part:['porto_logistica'],flow:'consumo',body:'Guindastes, movimentação de cargas e equipamentos de terminal demandam infraestrutura elétrica e planejamento de operação.',safety:DIDATICO,view:{offset:[65,45,65]}},
   {id:'porto_navio',zone:'porto',index:'03',name:'Navio atracado',tag:'INFRAESTRUTURA MARÍTIMA',part:['porto_navio'],body:'O terminal conecta transporte marítimo e terrestre. A alimentação elétrica em terra depende de infraestrutura e compatibilidade com as embarcações.',safety:DIDATICO,view:{offset:[72,48,78]}},
 ];
+for(const zone of LIT_ZONES) HOTSPOTS.push({id:lampId(zone),zone,index:'L',name:'Iluminação noturna',tag:'LUZ · CONSUMO',part:[lampId(zone)],flow:'consumo',body:'Os postes e refletores acendem progressivamente ao anoitecer. À noite a iluminação é alimentada pela rede ou armazenamento disponível, não pela geração fotovoltaica instantânea.',safety:DIDATICO,view:{offset:[12,6,15]}});
 export function hotspotById(id: string) { return HOTSPOTS.find((h) => h.id === id) ?? null; }
 export function hotspotsForZone(zone: ZoneId) { return HOTSPOTS.filter((h) => h.zone === zone); }
