@@ -509,7 +509,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       pose.lens+=((portrait?42:52)-pose.lens)*dive;
     }
     if (!opts.reducedMotion) { const breath = cameraBreath(f.ts), calm=1-cinemaOverdriveAt(sceneT).dive; pose.eye.x += breath[0]*calm; pose.eye.y += breath[1]*calm; pose.eye.z += breath[2]*calm; }
-    if(previewActive){const view=ZONES[activeProjectZone()].view;pose.eye.set(...view.pos);pose.target.set(...view.target);pose.lens=stage.aspect<.9?24:32;if(stage.aspect<.9)pose.eye.sub(pose.target).multiplyScalar(1.30).add(pose.target);}
+    if(previewActive){const view=ZONES[activeProjectZone()].view;pose.eye.set(...view.pos);pose.target.set(...view.target);pose.lens=stage.aspect<.9?24:32;if(stage.aspect<.9)pose.eye.sub(pose.target).multiplyScalar(1.30).add(pose.target);if(innerWidth>860){const dx=pose.eye.x-pose.target.x,dz=pose.eye.z-pose.target.z;const shift=.26;pose.eye.x+=dz*shift;pose.target.x+=dz*shift;pose.eye.z-=dx*shift;pose.target.z-=dx*shift;}}
     if(finaleFrame.approach>0)stage.sampleEarthFinale(pose,finale);
     stage.setFilmPose(pose.eye, pose.target, pose.lens, f.T);
     if(goldenEarth.visible)goldenEarth.setOrigin(stage.earthFinaleOrigin());
@@ -651,6 +651,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     inspector.hidden = false;
     operationOn=true;setFlow(true);
     if (stage && !liteMode) stage.focusHotspot(h.id);
+    if(operationKind(h.id,h.flow)==='solar'&&isDimensionable(h.zone)){const mode=quoteModeFor(h.zone);if(store.get().mode!==mode)store.set({mode,monthlyKWh:null,dimensionBy:'power'});updateProjectGeometry(h.zone);}
     renderOperation();
     $('[data-insp-operation]').textContent=h.id.endsWith('_iluminacao')?'Experimente o horário noturno para ver os postes acenderem.':h.flow?'Circuitos próximos destacados: acompanhe os pulsos de energia.':'Componente em foco. Explore o cenário e suas cargas.';
     $<HTMLButtonElement>('[data-insp-night]').hidden=false;
@@ -672,7 +673,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const id=store.get().hotspot,h=id?hotspotById(id):null;if(!h)return;
     const mode=quoteModeFor(h.zone);
     store.set({mode,configStep:2,monthlyKWh:null,dimensionBy:'power',origin:'exploracao:'+h.id});
-    exitInspect(()=>{document.getElementById('configurar')?.scrollIntoView({behavior:opts.reducedMotion?'instant':'smooth',block:'start'});});
+    exitInspect(()=>{projectStation.scrollIntoView({behavior:opts.reducedMotion?'instant':'smooth',block:'start'});});
   });
   $('[data-insp-close]').addEventListener('click', () => { select(null); viewport.focus(); });
   const stepHs = (d: number) => { const list = hotspotsForZone(zone); const i = list.findIndex((h) => h.id === store.get().hotspot); select(list[(i + d + list.length) % list.length].id); };
@@ -899,7 +900,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     ensureLoaded,
     focus(id?: string) { void enterInspect(id); },
     focusZone(z: ZoneId) { void enterInspect(undefined, z); },
-    focusProject(){void enterInspect(undefined,activeProjectZone());},
+    focusProject(){if(store.get().origin==='direct')store.set({origin:'configurator'});void enterInspect(undefined,activeProjectZone());},
     inspected: () => [...inspected],
   };
 }
