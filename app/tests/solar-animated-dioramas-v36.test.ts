@@ -8,17 +8,17 @@ import * as THREE from 'three';
 const read=(p:string)=>readFileSync(new URL(p,import.meta.url),'utf8');
 const css=read('../src/styles/main.css'),film=read('../src/ui/film.ts'),html=read('../index.html'),source=read('../src/scene/service-miniatures.ts');
 
-test('ten actual independent photo files, not cropped regions of one mosaic',()=>{
-  assert.equal(SERVICE_FRAMES.length,10);
+test('eleven independent service visuals, not cropped regions of one mosaic',()=>{
+  assert.equal(SERVICE_FRAMES.length,11);
   for(const f of SERVICE_FRAMES){
-    const file=new URL('../public/media/services/'+f.id+'.jpg',import.meta.url);
+    const file=new URL('../public/media/services/'+f.id+(f.id==='estadio'?'.svg':'.jpg'),import.meta.url);
     assert.ok(existsSync(file),'missing image '+f.id);
-    assert.ok(statSync(file).size>150000,'image should be individual high detail: '+f.id);
-    assert.ok(film.includes('photo.src=`/media/services/${frame.id}.jpg`'));
+    if(f.id==='estadio'){assert.match(readFileSync(file,'utf8'),/<svg[^>]*width="1600"[^>]*height="900"/);assert.match(film,/estadio\.svg/);}else assert.ok(statSync(file).size>150000,'image should be individual high detail: '+f.id);
+    assert.ok(film.includes('`/media/services/${frame.id}.jpg`'));
   }
   for(const name of ['industria','carport','agro'])assert.ok(html.includes('/media/services/'+name+'.jpg'));
 });
-test('10 true transparent 3D illustration models include individual 3D geometry',()=>{
+test('11 true transparent 3D illustration models include individual 3D geometry',()=>{
  assert.deepEqual([...MINIATURE_KINDS],SERVICE_FRAMES.map(f=>f.id));
  for(const kind of MINIATURE_KINDS){
    const model=createMiniatureModel(kind);
