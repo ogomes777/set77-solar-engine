@@ -31,3 +31,5 @@ test('wide reel fills the available track at every focus and open state',()=>{
   if(open>=0)assert.ok(a[open].width>=width*.48);
  }
 });
+
+test('crystal title shares the gallery cell behind its lower edge, with no secondary heading',()=>{const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');const css=readFileSync(new URL('../src/styles/project-reel-v117.css',import.meta.url),'utf8');assert.doesNotMatch(html,/<p>Projetos principais<\/p>/);assert.match(html,/id="projects-title">Destaques/);assert.match(css,/\.pr-heading\{\s*grid-area:1\/1;position:relative;inset:auto;align-self:end;z-index:0/);assert.match(css,/\.pr-gallery\{grid-area:1\/1;[^}]*z-index:1/);assert.match(css,/pr-crystal-sweep/);assert.match(css,/background-clip:text/);});
