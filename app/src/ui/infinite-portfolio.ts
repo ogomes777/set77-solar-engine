@@ -27,7 +27,7 @@ export function mountInfinitePortfolio(dialog:HTMLDialogElement, reduced:boolean
  const canvas=dialog.querySelector<HTMLCanvasElement>('[data-ip-canvas]')!,ctx=canvas.getContext('2d');
  if(!ctx)throw new Error('Canvas unavailable');
  const g=ctx,label=dialog.querySelector<HTMLElement>('[data-ip-title]')!,motion=dialog.querySelector<HTMLButtonElement>('[data-ip-motion]')!,reset=dialog.querySelector<HTMLButtonElement>('[data-ip-reset]')!;
- const images:Item[]=catalog.map(([title,slug],i)=>{const item={title,slug,image:thumbnail(i)};const photo=new Image();photo.decoding='async';photo.onload=()=>{item.image=thumbnail(i,photo);};photo.src=import.meta.env.BASE_URL+'media/services/'+slug+(slug==='estadio'?'.svg':'.jpg');return item;});
+ const images:Item[]=catalog.map(([title,slug],i)=>{const item={title,slug,image:thumbnail(i)};const photo=new Image();photo.decoding='async';photo.onload=()=>{item.image=thumbnail(i,photo);};photo.src=import.meta.env.BASE_URL+'media/services/'+slug+'.jpg';return item;});
  const cards:Card[]=Array.from({length:150},(_,i)=>({id:i,x:(i%6-2.5)*650+(rand(i+11)-.5)*340,y:(Math.floor(i/6)%5-2)*510+(rand(i+91)-.5)*240,z:Math.floor(i/30)*1140+rand(i+174)*1050,size:290+rand(i+221)*200,item:images[Math.floor(rand(i+93)*images.length)]}));
  let W=1,H=1,cam=zero(),velocity=zero(),goal:Vec|null=null,focused:Card|null=null,hover:Card|null=null,drawn:Projection[]=[],drift=!reduced,raf=0,last=0,running=false;
  let dragged=false,start:{x:number;y:number}|null=null,prev:{x:number;y:number}|null=null,pointers=new Map<number,{x:number;y:number}>(),pinch=0;
