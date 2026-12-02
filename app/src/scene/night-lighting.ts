@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {NIGHT_LAMPS,LIT_ZONES,lampId,nightLevel} from '../experience/night-lighting-plan.ts';
-import type {ZoneId} from '../experience/territory-plan.ts';
+import {STADIUM,type ZoneId} from '../experience/territory-plan.ts';
 /** Physical fixtures remain instanced per zone; explicit inspection override never affects the film. */
 export function buildNightLighting(root:THREE.Group,height:(x:number,z:number)=>number,glow:THREE.Texture,quality:'high'|'low'){
  const group=new THREE.Group();group.name='territory_night_lighting';root.add(group);
@@ -26,12 +26,14 @@ export function buildNightLighting(root:THREE.Group,height:(x:number,z:number)=>
   pool.renderOrder=2;halo.renderOrder=2;group.add(poles,heads,pool,halo);batches.set(zone,{head,pool,halo});
   if(zone){const l=lamps[0];anchors[lampId(zone)]=new THREE.Vector3(l.x,l.y+l.h*.85,l.z);parts[lampId(zone)]=[poles,heads];}
  }
+ // Existing roof reflectors also illuminate the actual field; no extra poles inside the pitch.
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;bulbs.push({p:new THREE.Vector3(STADIUM.x+Math.cos(a)*(STADIUM.roofIn[0]+.8),STADIUM.roofY-.8,STADIUM.z+Math.sin(a)*(STADIUM.roofIn[1]+.8)),zone:'estadio'});}
  const lights=Array.from({length:quality==='high'?6:3},()=>{const l=new THREE.PointLight('#ffe3b4',0,60,2);group.add(l);return l;});
  let level=0,override:ZoneId|null=null,enabled=false;
  const intensity=(z:ZoneId|null)=>override!==null&&z===override?(enabled?Math.max(.72,level):0):level;
  function paint(){for(const [z,b] of batches){const k=intensity(z);b.head.emissiveIntensity=k*9;b.pool.material.opacity=k*.86;b.halo.material.opacity=k*.57;b.pool.visible=b.halo.visible=k>.005;}}
  return {anchors,parts,setNight(n:number){level=nightLevel(n);paint();},setZoneOverride(z:ZoneId|null,on:boolean){if(z===override&&on===enabled)return;override=z;enabled=on;paint();},
  updateNear(target:THREE.Vector3){const nearest=bulbs.filter(b=>intensity(b.zone)>.005).map(b=>({...b,d:b.p.distanceToSquared(target)})).sort((a,b)=>a.d-b.d);
-  for(let i=0;i<lights.length;i++){const l=lights[i],b=nearest[i];if(!b||b.d>180**2){l.intensity=0;continue;}l.position.copy(b.p);l.position.y-=.6;l.intensity=intensity(b.zone)*560;}
+  for(let i=0;i<lights.length;i++){const l=lights[i],b=nearest[i];if(!b||b.d>180**2){l.intensity=0;continue;}l.position.copy(b.p);l.position.y-=.6;l.distance=b.zone==='estadio'?115:60;l.intensity=intensity(b.zone)*(b.zone==='estadio'?4200:560);}
  }};
 }
