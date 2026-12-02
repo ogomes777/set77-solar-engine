@@ -56,6 +56,9 @@ export const SHOTS: ReadonlyArray<ShotKey> = Object.freeze([
   { T: 4.46, eye: [-118, 12.6, 44], target: [-250, 10.2, 37], lens: 26, portrait: { eye: [-116, 13.2, 46], target: [-250, 10, 37], lens: 20 } },
   { T: 4.68, eye: [-286, 12.4, 44.5], target: [-410, 9.5, 37], lens: 26, portrait: { eye: [-284, 13, 46.5], target: [-410, 9.5, 37], lens: 20 } },
   { T: 4.88, eye: [-330, 72, 192], target: [-562, 8, -12], lens: 32, portrait: { eye: [-300, 104, 262], target: [-560, 5, -12], lens: 26 } },
+  // Approach the existing avenue charging station before the first-pole ignition.
+  { T: 4.96, eye: [-350, 26, 78], target: [-394, 3.5, 22], lens: 35, portrait: { eye: [-347, 34, 87], target: [-394, 3.5, 22], lens: 26 } },
+  { T: 5.06, eye: [-355, 22, 70], target: [-395, 3, 22], lens: 35, portrait: { eye: [-351, 31, 86], target: [-395, 3, 22], lens: 25 } },
   // 05 · A CIDADE — a onda de energia parte da subestação; casa, estádio e carport em planos próprios (câmera sobre ruas ou acima das torres)
   // zoom brusco na cidade ainda em preto e branco: o primeiro poste depois da subestação dispara a onda
   { T: 5.12, eye: [-340, 36, 120], target: [-418, 6, 54], lens: 58, portrait: { eye: [-334, 46, 142], target: [-418, 6, 54], lens: 42 } },
@@ -70,6 +73,8 @@ export const SHOTS: ReadonlyArray<ShotKey> = Object.freeze([
   { T:6.06,eye:[-760,60,76],target:[-900,4,18],lens:30,portrait:{eye:[-752,76,96],target:[-900,4,18],lens:24}},
   { T:6.18,eye:[-852,56,-252],target:[-986,0,-130],lens:30,portrait:{eye:[-838,84,-296],target:[-986,0,-130],lens:24}},
   { T:6.36,eye:[-900,63,-54],target:[-975,0,-95],lens:32,portrait:{eye:[-875,92,-20],target:[-975,0,-95],lens:24}},
+  // The actual battery container is at PLANT.x1+16, PLANT.z1+14 = (-864,-32).
+  { T:6.40,eye:[-818,31,13],target:[-864,2,-32],lens:35,portrait:{eye:[-808,42,28],target:[-864,2,-32],lens:25}},
   { T:6.49,eye:[-905,28,60],target:[-955,2,112],lens:32,portrait:{eye:[-896,40,46],target:[-955,2,112],lens:24}},
   { T:6.60,eye:[-930,4.6,92],target:[-955,1.5,114],lens:28,portrait:{eye:[-928,4.8,90],target:[-955,1.6,114],lens:22}},
   { T:6.65,eye:[-982,27,51],target:[-1090,7,25],lens:29},

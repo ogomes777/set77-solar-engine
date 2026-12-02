@@ -43,7 +43,7 @@ test('one-by-one vertical reveal scrubs reversibly and remains independent of ti
    assert.ok(f.sceneDim>.6);
    assert.deepEqual(serviceGalleryAt(T),serviceGalleryAt(T));
  }
- const frame=serviceGalleryAt(6.5);
+ const frame=serviceGalleryAt(6.60);
  assert.ok(frame.index>=0);
  assert.ok(frame.progress>0&&frame.progress<1);
  assert.equal(galleryBackgroundTime(6.6),6.6); // cenário 3D nunca congela
@@ -51,7 +51,7 @@ test('one-by-one vertical reveal scrubs reversibly and remains independent of ti
  assert.equal(galleryBackgroundTime(7.02),7.02);
 });
 test('stage links scroll and backgrounds, while preserving native touch and FPS',()=>{
- assert.match(film,/serviceGalleryAt\(f.T,opts.reducedMotion\)/);
+ assert.match(film,/serviceGalleryAt\(serviceGalleryClock\(f.T,f.ts,opts.reducedMotion\),opts.reducedMotion\)/);
  assert.match(film,/paintServices\(f\);/);
  assert.match(film,/const sceneT=galleryBackgroundTime\(f.ts\)/);
  assert.match(film,/rig\.sample\(sceneT, stage\.aspect, pose\)/);

@@ -23,7 +23,7 @@ import { ZONES, cityWaveAt, cityBurstAt, zoneForT, type ZoneId } from '../experi
 import { drawIso } from './iso25d.ts';
 import { cameraBreath } from '../experience/network-effects.ts';
 import { heroFrameAt, heroPanelFloatAt, letteringPose, heroBlocksIndustrialBeacon } from '../experience/hero-editorial.ts';
-import { SERVICE_FRAMES, galleryBackgroundTime, serviceGalleryAt, serviceFrameOpacity } from '../experience/service-gallery.ts';
+import { SERVICE_FRAMES, GALLERY_ROUTE, galleryBackgroundTime, serviceGalleryAt, serviceGalleryClock, serviceFrameOpacity } from '../experience/service-gallery.ts';
 import type { MiniatureController, MiniatureKind } from '../scene/service-miniatures.ts';
 import type { Stage, ProjectedHotspot, ProjectedBeacon } from '../scene/stage.ts';
 import type { CameraRig, FilmPose } from '../scene/camera-rig.ts';
@@ -73,9 +73,10 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   // ───────── legendas, véu, capítulos (DOM leve, só o que muda)
   const cues = ACTS.map((a) => $(`[data-act="${a.index}"] .cue`));
   const stages = ACTS.map((a) => $(`[data-act="${a.index}"] .act-stage`));
-  // O filme não ganha seção: durante parte do ato O CAMPO, o scroll
-  // passa a revelar miniaturas de serviços, uma de cada vez.
+  // Lift the same single overlay out of the field's fixed act-stage, so it
+  // cannot be clipped/hidden while the camera is at another chapter.
   const serviceCinema=$<HTMLElement>('[data-service-cinema]');
+  document.body.append(serviceCinema);
   const serviceDeck=$<HTMLElement>('[data-service-deck]');
   const serviceCount=$<HTMLElement>('[data-service-count]');
   const serviceProgress=$<HTMLElement>('[data-service-progress]');
@@ -94,7 +95,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       miniatureIndex=-1;
       miniature.prepare(SERVICE_FRAMES[0].id as MiniatureKind);
       // Bootstrap while scroll is stationary: no need to wait for another scroll event.
-      const frame=serviceGalleryAt(director.frame.T,opts.reducedMotion);
+      const frame=serviceGalleryAt(serviceGalleryClock(director.frame.T,director.frame.ts,opts.reducedMotion),opts.reducedMotion);
       if(frame.active&&!inspecting&&!document.hidden){
         miniatureIndex=frame.index;
         serviceCards[frame.index].querySelector('.service-mini-slot')!.append(miniatureHost);
@@ -139,9 +140,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     let i=0;const next=()=>{const photo=photos[i++];if(!photo)return;photo.loading='eager';void photo.decode().catch(()=>{}).finally(()=>idle(next));};idle(next);
   };
   function paintServices(f:FilmFrame){
-    if(f.T>4.65)warmPhotos();
-    if(f.T>5.65&&!miniWarm){miniWarm=true;idle(ensureMiniature);}
-    const s=serviceGalleryAt(f.T,opts.reducedMotion);
+    if(f.T>.25)warmPhotos();
+    if(f.T>.72&&!miniWarm){miniWarm=true;idle(ensureMiniature);}
+    const s=serviceGalleryAt(serviceGalleryClock(f.T,f.ts,opts.reducedMotion),opts.reducedMotion);
     const active=s.active&&!inspecting&&f.mode==='film';
     serviceCinema.dataset.active=String(active);
     serviceCinema.setAttribute('aria-hidden',String(!active));
@@ -158,7 +159,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
         miniature?.show(SERVICE_FRAMES[s.index].id as MiniatureKind);
       }
       if(miniature){
-        if(lastPrepared!==s.index){lastPrepared=s.index;const next=SERVICE_FRAMES[s.index+1];if(next)idle(()=>miniature?.prepare(next.id as MiniatureKind));}
+        if(lastPrepared!==s.index){lastPrepared=s.index;const rank=GALLERY_ROUTE.indexOf(s.index);for(const neighbor of [GALLERY_ROUTE[rank+1],GALLERY_ROUTE[rank-1]]){const next=SERVICE_FRAMES[neighbor];if(next)idle(()=>miniature?.prepare(next.id as MiniatureKind));}}
         miniature.setBuild(Math.min(1,Math.max(0,(s.panelPosition-.05)/.48)));
         miniature.setVisible(!document.hidden);
       }

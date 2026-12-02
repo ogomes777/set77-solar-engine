@@ -1,7 +1,6 @@
 /**
- * Galeria de serviços em primeiro plano no ato O CAMPO.
- * NÃO cria capítulo novo. Transfere a atenção do scroll do cenário 3D para
- * dez quadros fotográficos, e depois devolve ao mundo original.
+ * Galeria de serviços ancorada aos objetos do percurso cinematográfico.
+ * Uma camada global, dez quadros exclusivos, sem capítulo extra ou congelamento.
  *
  * Imagens autorais geradas por IA para demonstração — não são cases reais.
  */
@@ -23,8 +22,23 @@ export const SERVICE_FRAMES: readonly ServiceFrame[] = Object.freeze([
   {id:'aeroporto',eyebrow:'09 · AVIAÇÃO',title:'Energia nos aeroportos',description:'Hangar solar, aviação executiva, operações em solo e recarga de veículos.'},
   {id:'porto',eyebrow:'10 · LOGÍSTICA MARÍTIMA',title:'Energia para os portos',description:'Terminais de contêineres, armazenagem, guindastes e infraestrutura portuária integrada à geração solar.'},
 ]);
-// Eight original photos over the field, then two brief sector-specific appearances.
-export const GALLERY_STAGES=Object.freeze([...Array.from({length:8},(_,i)=>({start:6.20+i*.05375,end:6.20+(i+1)*.05375})),{start:6.765,end:6.815},{start:6.925,end:6.975}]);
+// Indexed by SERVICE_FRAMES (asset order remains stable); windows follow the
+// actual world and camera shots, not ten equal pieces of the rural chapter.
+export const GALLERY_STAGES=Object.freeze([
+ {start:1.005,end:1.22},      // industry: exterior, before the interior dive
+ {start:6.25375,end:6.3075}, // ground array: original approved window
+ {start:5.265,end:5.435},    // HOUSE at T=5.35
+ {start:5.70,end:5.85},      // CARPORT at T=5.78
+ {start:4.905,end:5.015},    // approach to POSTO chargers
+ {start:6.355,end:6.445},    // BESS beside utility-scale plant
+ {start:5.015,end:5.105},    // maintenance beside the avenue charging station
+ {start:6.57625,end:6.63},   // barn: original approved window
+ {start:6.765,end:6.815},    // airport: original approved window
+ {start:6.925,end:6.975},    // port: original approved window
+]);
+export const GALLERY_ROUTE=Object.freeze(GALLERY_STAGES.map((_,i)=>i).sort((a,b)=>GALLERY_STAGES[a].start-GALLERY_STAGES[b].start));
+/** The camera's damped time is the authority, also on reverse scroll. */
+export function serviceGalleryClock(T:number,ts:number,reducedMotion=false){return reducedMotion?T:ts;}
 export const GALLERY = Object.freeze({ start: GALLERY_STAGES[0].start, end: GALLERY_STAGES[GALLERY_STAGES.length-1].end, stageCount: SERVICE_FRAMES.length });
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(t:number)=>{const v=clamp(t);return v*v*(3-2*v)};
@@ -43,7 +57,7 @@ export function serviceGalleryAt(T:number, reducedMotion=false):GalleryState {
   const count=SERVICE_FRAMES.length;
   const index=GALLERY_STAGES.findIndex(s=>T>=s.start&&T<s.end);
   if(!Number.isFinite(T)||index<0)return {active:false,index:-1,count,sceneDim:0,panelPosition:0,progress:0,enter:0,leave:0};
-  const window=GALLERY_STAGES[index];const within=clamp((T-window.start)/(window.end-window.start));const t=(index+within)/count;
+  const window=GALLERY_STAGES[index];const within=clamp((T-window.start)/(window.end-window.start));const t=(GALLERY_ROUTE.indexOf(index)+within)/count;
   const enter=reducedMotion?1:smooth(within/.25);
   const leave=reducedMotion?1:1-smooth((within-.78)/.22);
   const envelope=enter*leave;
@@ -60,5 +74,5 @@ export function serviceFrameOpacity(state:GalleryState, frameIndex:number):numbe
 }
 
 /** The scroll never freezes the world. Photographs and 3D miniature are
- * overlays within the existing field scene, not a separate cinematic chapter. */
+ * overlays on the original world throughout the route, not a separate chapter. */
 export function galleryBackgroundTime(T:number):number { return T; }
