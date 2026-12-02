@@ -28,7 +28,7 @@ export function buildNightLighting(root:THREE.Group,height:(x:number,z:number)=>
  }
  // Existing roof reflectors also illuminate the actual field; no extra poles inside the pitch.
  for(let i=0;i<8;i++){const a=i*Math.PI/4;bulbs.push({p:new THREE.Vector3(STADIUM.x+Math.cos(a)*(STADIUM.roofIn[0]+.8),STADIUM.roofY-.8,STADIUM.z+Math.sin(a)*(STADIUM.roofIn[1]+.8)),zone:'estadio'});}
- const lights=Array.from({length:quality==='high'?6:3},()=>{const l=new THREE.PointLight('#ffe3b4',0,60,2);group.add(l);return l;});
+ const lights=Array.from({length:quality==='high'?3:2},()=>{const l=new THREE.PointLight('#ffe3b4',0,60,2);group.add(l);return l;});
  let level=0,override:ZoneId|null=null,enabled=false;
  const intensity=(z:ZoneId|null)=>override!==null&&z===override?(enabled?Math.max(.72,level):0):level;
  function paint(){for(const [z,b] of batches){const k=intensity(z);b.head.emissiveIntensity=k*9;b.pool.material.opacity=k*.86;b.halo.material.opacity=k*.57;b.pool.visible=b.halo.visible=k>.005;}}
