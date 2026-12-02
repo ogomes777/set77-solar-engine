@@ -1,8 +1,9 @@
 /** Lazy full-screen portfolio. The underlying film stays at the same scroll position. */
 import type { mountInfinitePortfolio } from './infinite-portfolio.ts';
 export function initPortfolio(reduced:boolean){
- const trigger=document.querySelector<HTMLButtonElement>('[data-ip-open]'),dialog=document.querySelector<HTMLDialogElement>('[data-ip-dialog]');
- if(!trigger||!dialog)return;
+ const trigger=document.querySelector<HTMLButtonElement>('[data-ip-open]'),dialogNode=document.querySelector<HTMLDialogElement>('[data-ip-dialog]');
+ if(!trigger||!dialogNode)return;
+ const dialog:HTMLDialogElement=dialogNode;
  const canvas=dialog.querySelector<HTMLCanvasElement>('[data-ip-canvas]')!,loading=dialog.querySelector<HTMLElement>('[data-ip-loading]')!;
  let engine:ReturnType<typeof mountInfinitePortfolio>|undefined,epoch=0,closing=false,oldOverflow='',closeTimer=0;
  const restore=()=>{engine?.stop();document.documentElement.style.overflow=oldOverflow;dialog.dataset.active='false';closing=false;trigger.focus({preventScroll:true});};
