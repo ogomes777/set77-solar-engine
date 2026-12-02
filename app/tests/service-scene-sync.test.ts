@@ -4,14 +4,14 @@ import {readFileSync} from 'node:fs';
 import {GALLERY_STAGES,GALLERY_ROUTE,SERVICE_FRAMES,serviceGalleryAt,serviceGalleryClock,serviceFrameOpacity} from '../src/experience/service-gallery.ts';
 import {SHOTS} from '../src/experience/shots.ts';
 import {POSTO,PLANT,HOUSE,CARPORT} from '../src/experience/territory-plan.ts';
-test('all ten photos and dioramas follow the physical camera route',()=>{
- const expected=['industria','recarga','residencia','carport','usina','bess','agro','operacao','aeroporto','porto'];
+test('all eleven visuals and dioramas follow the physical camera route',()=>{
+ const expected=['industria','recarga','residencia','estadio','carport','usina','bess','agro','operacao','aeroporto','porto'];
  assert.deepEqual(GALLERY_ROUTE.map(i=>SERVICE_FRAMES[i].id),expected);
  for(let rank=0;rank<GALLERY_ROUTE.length;rank++){
   const i=GALLERY_ROUTE[rank],w=GALLERY_STAGES[i],f=serviceGalleryAt((w.start+w.end)/2);
   assert.equal(f.index,i);assert.ok(serviceFrameOpacity(f,i)>.99);
   if(rank)assert.ok(GALLERY_STAGES[GALLERY_ROUTE[rank-1]].end<=w.start);
-  assert.ok(Math.abs(f.progress-(rank+.5)/10)<1e-8);
+  assert.ok(Math.abs(f.progress-(rank+.5)/SERVICE_FRAMES.length)<1e-8);
  }
  assert.deepEqual(GALLERY_STAGES[1],{start:6.25375,end:6.3075});
  assert.deepEqual(GALLERY_STAGES[7],{start:6.57625,end:6.63});
