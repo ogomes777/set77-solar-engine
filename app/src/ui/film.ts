@@ -68,7 +68,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const director = createFilmDirector({ reducedMotion: opts.reducedMotion });
   const goldenEarth=createGoldenEarth($<HTMLElement>('[data-golden-earth]'),opts.reducedMotion);
   const finaleGate=createFinaleGate(opts.reducedMotion);
-  let earthCovered=false,earthWorldPaused=false;
+  let earthCovered=false,earthWorldPaused=false,portfolioOpen=false;
   let stage: Stage | null = null, rig: CameraRig | null = null, loading: Promise<void> | null = null;
   let liteMode = false, inspecting = false, flowOn = false, userHour: number | null = null;
   let zone: ZoneId = 'industrial'; let lastEnter: HTMLElement | null = null;
@@ -358,6 +358,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     addEventListener('resize',()=>{rect=null;},{passive:true});
   }
   function paintDom(f: FilmFrame) {
+    if(portfolioOpen)return;
     paintServices(f);
     earthCovered=goldenEarth.paint(f.mode==='film',!!stage&&!liteMode&&!inspecting&&world.dataset.state==='live');
     finaleGate.update(goldenEarth.progress,goldenEarth.visible,goldenEarth.locked,f.mode==='film');
@@ -508,14 +509,15 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   }
   function shownFromState(): number { return modulesShownFor(estimateSolar(industrialKWp).panelCount, layout).shown; }
   function applyFilm(f: FilmFrame) {
+    if(portfolioOpen)return;
     if (!stage || !rig || inspecting || liteMode) {updateCardPreview();return;}
     const finale=goldenEarth.visible&&!opts.reducedMotion?goldenEarth.progress:0;
     const finaleFrame=finaleAt(finale);
     stage.setEarthFinale(finale);
-    if(earthCovered&&world.dataset.state==='live'&&!goldenEarth.locked){earthWorldPaused=true;stage.setActive(false);return;}
+    if(earthCovered&&world.dataset.state==='live'){earthWorldPaused=true;stage.setActive(false);return;}
     stage.setActive(!document.hidden);
     const sceneT=galleryBackgroundTime(f.ts);
-    updateCardPreview();
+    if(goldenEarth.visible)stage.setProjectPreview(null);else updateCardPreview();
     rig.sample(sceneT, stage.aspect, pose);
     const ci=industrialCinemaAt(sceneT,opts.reducedMotion);
     if(ci.camera>0){
@@ -561,6 +563,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     // Restore the world to the current reverse-scroll pose before uncovering it.
     if(earthWorldPaused){earthWorldPaused=false;stage.renderNow();}
   }
+  document.addEventListener('solar-portfolio-visibility',e=>{portfolioOpen=(e as CustomEvent<boolean>).detail;if(portfolioOpen){miniature?.setVisible(false);stage?.setProjectPreview(null);stage?.setActive(false);}else{paintDom(director.frame);applyFilm(director.frame);}});
   goldenEarth.setCutFrame(()=>{paintDom(director.frame);applyFilm(director.frame);});
   // The cutscene owns its own rAF. Native director scroll/resize events must not
   // submit a second frame while it is locked, even at the return boundary.
@@ -913,7 +916,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
           });
           stage.setMode('film');
           lastShown = -1; applyFilm(director.frame);
-          document.addEventListener('visibilitychange', () => stage?.setActive(!document.hidden && !liteMode && (!earthCovered || inspecting)));
+          document.addEventListener('visibilitychange', () => stage?.setActive(!document.hidden && !liteMode && !portfolioOpen && (!earthCovered || inspecting)));
         } catch (err) { console.warn('[SET77] WebGL indisponível:', err); enterLite('falha no WebGL · imagens da mesma cena'); resolve(); }
       });
     })).catch((err) => { console.warn('[SET77] falha ao carregar a cena 3D:', err); enterLite('falha ao carregar · imagens da mesma cena'); });
