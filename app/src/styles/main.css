@@ -1895,3 +1895,16 @@ html[data-mode='inspect'] .service-cinema{visibility:hidden!important;pointer-ev
 @media(prefers-reduced-motion:reduce){
  .project-intro[data-project-entered=true] .project-copy-line,.project-intro[data-project-entered=true] .project-world-word::before,.project-world-word .project-globe[data-earth-entered=true]{animation:none;}
 }
+
+/* V12.7 — the project selector is the opening of the section; no decorative heading.
+   Retain the original cinematic finale and the compact independent columns. */
+.act-7 .station.project-luxury{
+ margin-top:clamp(76px,13svh,150px);
+ align-items:start;
+}
+.project-luxury .project-visual-column{align-self:start;gap:12px;}
+.project-luxury .project-control-column{align-self:start;padding-bottom:0;gap:16px;}
+@media(max-width:860px){
+ .act-7 .station.project-luxury{margin-top:clamp(60px,10svh,100px);}
+ .project-luxury .project-visual-column,.project-luxury .project-control-column{gap:12px;}
+}

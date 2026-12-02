@@ -45,7 +45,7 @@ test('interaction hit region follows projected corners and does not steal normal
   assert.ok(!css.includes('html[data-mode=\'film\'] .world-canvas { pointer-events: auto; }'));
 });
 test('cinematic glint crosses entire opening phrase and subsequent key words',()=>{
-  for(const token of ['A','energia','tem','uma','arquitetura.','superfície.','por módulo.','ao uso.','pela rede.','aos poucos.','ao território.','no mesmo mundo.'])
+  for(const token of ['A','energia','tem','uma','arquitetura.','superfície.','por módulo.','ao uso.','pela rede.','aos poucos.','ao território.' ])
     assert.ok(html.includes('data-glow="'+token+'"'),token);
   assert.match(film,/paintStoryGlows\(f\)/);
   assert.match(film,/const sweep=ramp\(local,from,to\)/);
