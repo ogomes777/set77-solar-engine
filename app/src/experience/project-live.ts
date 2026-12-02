@@ -2,8 +2,10 @@ import type {ModeId} from '../core/solar-engine.ts';
 import type {ZoneId} from './territory-plan.ts';
 import {quoteModeFor} from './night-lighting-plan.ts';
 import {hotspotById} from '../scene/hotspots.ts';
+import {sectorFromOrigin} from './project-catalog.ts';
 export const PROJECT_ZONE:Record<ModeId,ZoneId>={industrial:'industrial',residencial:'casa',usina:'usina',carport:'carport'};
 export function projectZone(mode:ModeId,origin:string):ZoneId {
+ const sector=sectorFromOrigin(origin);if(sector?.mode===mode)return sector.zone;
  const h=origin.startsWith('exploracao:')?hotspotById(origin.slice(11)):null;
  return h&&quoteModeFor(h.zone)===mode?h.zone:PROJECT_ZONE[mode];
 }

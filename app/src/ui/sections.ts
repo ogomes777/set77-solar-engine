@@ -7,6 +7,8 @@ import { ASSUMPTIONS, MODES, MODE_IDS, estimateSolar, formatNumber, kWpForMonthl
 import { computeRooftopLayout, modulesShownFor } from '../core/industrial-layout.ts';
 import type { Film } from './film.ts';
 import { ZONES, type ZoneId } from '../experience/territory-plan.ts';
+import {PROJECT_SECTORS,selectedSector,type ProjectSector} from '../experience/project-catalog.ts';
+import {projectZone} from '../experience/project-live.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -103,12 +105,24 @@ const ZONE_FOR_MODE: Record<ModeId, ZoneId> = { residencial: 'casa', industrial:
 // ───────────────────────── CONFIGURADOR — cada cenário aponta para o seu lugar no mundo
 export function initConfigurator(store: Store, film: Film) {
   const cards = $('[data-mode-cards]');
+  const track=$<HTMLElement>('[data-sector-track]');
+  const current=()=>selectedSector(store.get().mode,store.get().origin,projectZone(store.get().mode,store.get().origin));
+  let hoverTimer=0,thumbStarted=false;
+  const choose=(sector:ProjectSector)=>{if(current().id===sector.id&&store.get().origin==='catalogo:'+sector.id)return;store.set({mode:sector.mode,origin:'catalogo:'+sector.id,monthlyKWh:null,dimensionBy:'power'});};
+  for(const sector of PROJECT_SECTORS){const button=el('button',{type:'button',className:'project-sector',dataset:{sector:sector.id}});button.setAttribute('aria-pressed','false');const img=el('img',{src:'/media/services/'+sector.id+'.jpg',alt:'',loading:'lazy',decoding:'async'});const media=el('span',{className:'project-sector-media'},img);button.append(media,el('span',{className:'project-sector-label',textContent:sector.label}));button.addEventListener('click',()=>{clearTimeout(hoverTimer);choose(sector);});button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){clearTimeout(hoverTimer);hoverTimer=window.setTimeout(()=>choose(sector),90);}});button.addEventListener('pointerleave',()=>clearTimeout(hoverTimer));track.append(button);}
+  const move=(direction:number)=>track.scrollBy({left:direction*Math.max(120,track.clientWidth*.72),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  $('[data-sector-prev]').addEventListener('click',()=>move(-1));$('[data-sector-next]').addEventListener('click',()=>move(1));
+  const thumbObserver=new IntersectionObserver(entries=>{if(!entries.some(e=>e.isIntersecting)||thumbStarted)return;thumbStarted=true;thumbObserver.disconnect();import('../scene/service-miniatures.ts').then(({renderProjectThumbnails})=>renderProjectThumbnails(PROJECT_SECTORS.map(sector=>({kind:sector.id,host:track.querySelector<HTMLElement>('[data-sector="'+sector.id+'"] .project-sector-media')!})))).catch(()=>{});},{rootMargin:'180px'});thumbObserver.observe(track);
+  const briefing=$<HTMLElement>('#briefing');
+  $('[data-project-quote]').forEach(b=>b.addEventListener('click',()=>{briefing.hidden=false;briefing.scrollIntoView({behavior:'smooth',block:'nearest'});$<HTMLInputElement>('#b-name').focus({preventScroll:true});}));
+  $('[data-project-close-quote]').addEventListener('click',()=>{briefing.hidden=true;$('[data-project-quote]').focus({preventScroll:true});});
   const names: Record<ModeId, string> = { residencial: 'Residencial', industrial: 'Comercial & industrial', usina: 'Usina em solo', carport: 'Carport & recarga' };
   for (const id of MODE_IDS) {
     const m = MODES[id];
     const input = el('input', { type: 'radio', name: 'cfg-mode', value: id });
     const lab = el('label', { className: 'mode-card' }, input, el('small', { textContent: `${formatNumber(m.min)}–${formatNumber(m.max)} kWp` }), el('strong', { textContent: names[id] }), el('span', { textContent: m.description }));
-    input.addEventListener('change', () => store.set({ mode: id, monthlyKWh: null, origin: 'configurator' }));
+    const selectMode=()=>{clearTimeout(hoverTimer);if(store.get().mode!==id||store.get().origin!=='configurator')store.set({mode:id,monthlyKWh:null,origin:'configurator'});};
+    input.addEventListener('change',selectMode);lab.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){clearTimeout(hoverTimer);hoverTimer=window.setTimeout(selectMode,110);}});lab.addEventListener('pointerleave',()=>clearTimeout(hoverTimer));
     cards.append(lab);
   }
   const panes = $$<HTMLFieldSetElement>('[data-pane]');
@@ -136,8 +150,11 @@ export function initConfigurator(store: Store, film: Film) {
   });
   $('[data-see-3d]').addEventListener('click', () => film.focusProject());
   $('[data-live-explore]').addEventListener('click',()=>film.focusProject());
+  $('[data-live-system]').addEventListener('click',()=>film.focus(current().hotspot));
   function render(changed?: ReadonlyArray<string>) {
     const s = store.get(); const m = MODES[s.mode]; const est = estimateSolar(s.capacityKWp);
+    const sector=current();$('[data-project-quote-title]').textContent=sector.label+' · '+formatNumber(s.capacityKWp,1)+' kWp';$('[data-project-quote-yield]').textContent='~'+formatNumber(est.yearlyKWh)+' kWh/ano de geração ilustrativa.';
+    for(const b of $<HTMLButtonElement>('[data-sector]')){const selected=b.dataset.sector===sector.id;b.setAttribute('aria-pressed',String(selected));}
     $('[data-live-kw]').textContent=formatNumber(s.capacityKWp,1)+' kWp';$('[data-live-yield]').textContent='~'+formatNumber(est.yearlyKWh)+' kWh/ano';
     $$<HTMLInputElement>('input[name="cfg-mode"]').forEach((i) => (i.checked = i.value === s.mode));
     $$<HTMLInputElement>('input[name="dimby"]').forEach((i) => (i.checked = i.value === s.dimensionBy));
@@ -168,7 +185,7 @@ export function initConfigurator(store: Store, film: Film) {
       : `Este tipo de instalação está na cena: ${ZONES[ZONE_FOR_MODE[s.mode]].label.toLowerCase()}. A quantidade de módulos visíveis acompanha a potência até o limite físico da maquete.`;
     $('[data-assumptions]').innerHTML = `<ul><li>E<sub>ano</sub> = kWp × ${formatNumber(ASSUMPTIONS.peakSunHours, 1)} h de sol pleno/dia × 365 × PR ${formatNumber(ASSUMPTIONS.performanceRatio * 100)}% — regra didática arbitrária, sem dado climático do local.</li><li>Módulos de ${ASSUMPTIONS.moduleWatts} Wp e 2,278 × 1,134 m (premissa visual). Área não inclui corredores, recuos nem sombreamento.</li><li>Não considera tarifa, impostos, custo de disponibilidade, simultaneidade, regras de compensação (Lei 14.300/2022) ou degradação.</li><li>Não é proposta, projeto, orçamento nem previsão garantida. Exige levantamento e responsável técnico habilitado.</li></ul>`;
   }
-  store.subscribe((_, changed) => { if (changed.some((k) => ['mode', 'capacityKWp', 'dimensionBy', 'monthlyKWh', 'configStep'].includes(k))) render(changed); });
+  store.subscribe((_, changed) => { if (changed.some((k) => ['mode', 'capacityKWp', 'dimensionBy', 'monthlyKWh', 'configStep','origin'].includes(k))) render(changed); });
   render();
 }
 

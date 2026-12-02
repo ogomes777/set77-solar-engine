@@ -363,3 +363,26 @@ export function createServiceMiniature(host:HTMLElement,reducedMotion=false):Min
    },
  };
 }
+
+/** Render complete model thumbnails once, in a single temporary GPU context.
+ * Native scroll/hover swaps already-rendered previews; no assembly animation.
+ * Yield between models and release every geometry and the context afterwards. */
+export async function renderProjectThumbnails(items:ReadonlyArray<{kind:MiniatureKind;host:HTMLElement}>){
+ const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power',preserveDrawingBuffer:true});
+ renderer.setPixelRatio(1);renderer.setSize(320,192,false);renderer.setClearColor(0x000000,0);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
+ const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-7,7,4.2,-4.2,.1,100);
+ scene.add(new THREE.AmbientLight(0xffffff,2.1));const sun=new THREE.DirectionalLight(0xffe0ab,3.3);sun.position.set(-6,13,9);scene.add(sun);const rim=new THREE.DirectionalLight(0xa0ceff,2.2);rim.position.set(7,6,-8);scene.add(rim);
+ try{for(const item of items){
+   await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+   if(!item.host.isConnected)continue;
+   const model=createMiniatureModel(item.kind);
+   try{for(const p of model.parts){p.group.position.y=p.y;p.group.visible=true;p.group.scale.setScalar(1);}for(const dot of model.energy)dot.visible=false;
+    scene.add(model.root);const box=new THREE.Box3().setFromObject(model.root),center=box.getCenter(new THREE.Vector3());camera.position.copy(center).add(new THREE.Vector3(11,10,13));camera.lookAt(center);camera.updateMatrixWorld(true);
+    const projected=new THREE.Box3();for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])projected.expandByPoint(new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse));
+    const half=Math.max((projected.max.y-projected.min.y)/2,(projected.max.x-projected.min.x)/2/(320/192))*1.08;
+    camera.left=-half*320/192;camera.right=half*320/192;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
+    renderer.render(scene,camera);const canvas=document.createElement('canvas');canvas.width=320;canvas.height=192;canvas.setAttribute('aria-hidden','true');canvas.getContext('2d')?.drawImage(renderer.domElement,0,0);item.host.append(canvas);item.host.dataset.rendered='true';
+   }finally{scene.remove(model.root);clearModel(model);}
+ }}finally{renderer.dispose();renderer.forceContextLoss();}
+}

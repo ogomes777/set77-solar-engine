@@ -31,7 +31,7 @@ export type StageMode = 'film' | 'inspect';
 export interface ProjectedHotspot { id: string; x: number; y: number; visible: boolean }
 export interface ProjectedBeacon { id: string; x: number; y: number; distance: number; visible: boolean }
 export interface ProjectedHeroPanel { x: number; y: number; width: number; height: number; visible: boolean }
-interface ProjectPreview {canvas:HTMLCanvasElement;zone:ZoneId;count:number;dimensionable:boolean;onResult:(shown:number,maximum:number)=>void}
+interface ProjectPreview {canvas:HTMLCanvasElement;zone:ZoneId;count:number;variant?:string;dimensionable:boolean;onResult:(shown:number,maximum:number)=>void}
 export interface StageOptions {
   canvas: HTMLCanvasElement;
   quality: Quality;
@@ -288,6 +288,8 @@ export function createStage(opts: StageOptions) {
     const pw=Math.max(1,Math.floor(w*dpr)),ph=Math.max(1,Math.floor(h*dpr));
     const view=ZONES[p.zone].view,target=new THREE.Vector3(...view.target);
     previewCamera.aspect=w/h;previewCamera.position.set(...view.pos);
+    if(p.variant==='operacao'){const dx=-1110-ZONES.posto.center[0];target.x+=dx;previewCamera.position.x+=dx;}
+    if(p.variant==='bess'&&world.anchors.usina_bateria){target.copy(world.anchors.usina_bateria);previewCamera.position.copy(target).add(new THREE.Vector3(32,20,36));}
     if(previewCamera.aspect<1.25)previewCamera.position.sub(target).multiplyScalar(1.25/Math.max(.65,previewCamera.aspect)).add(target);
     previewCamera.setFocalLength(p.zone==='industrial'?31:33);previewCamera.lookAt(target);previewCamera.updateProjectionMatrix();
     const savedCount=world.modules.count,savedMacro=world.macro.group.visible,savedWave=world.life.uWave.value;
@@ -481,7 +483,7 @@ export function createStage(opts: StageOptions) {
     setModulesShown(n: number) { world.setModulesShown(n); invalidate(); },
     setProjectPreview(p:ProjectPreview|null){
       if(!p){projectPreview=null;previewKey='';previewDirty=false;return;}
-      const key=[p.zone,p.count,p.canvas.clientWidth,p.canvas.clientHeight,Math.round(hour*2),quality].join(':');projectPreview=p;
+      const key=[p.zone,p.variant,p.count,p.canvas.clientWidth,p.canvas.clientHeight,Math.round(hour*2),quality].join(':');projectPreview=p;
       if(key!==previewKey){previewKey=key;previewDirty=true;invalidate();}
     },
     setProjectCapacity(z:ZoneId|null,n:number){const r=projectArrays.apply(z,n);invalidate();return r;},

@@ -8,6 +8,7 @@
 import type { Store } from '../core/store.ts';
 import {quoteModeFor} from '../experience/night-lighting-plan.ts';
 import {projectZone,isDimensionable,operationKind} from '../experience/project-live.ts';
+import {selectedSector} from '../experience/project-catalog.ts';
 import { industrialCinemaAt, cinemaCopyAt, cinemaPointerAt, cinemaOverdriveAt } from '../experience/industrial-cinema.ts';
 import '../styles/cinematic-v2.css';
 import { ENERGY_FLOW, MODES, estimateSolar, formatNumber, powerFromRange, rangeFromPower } from '../core/solar-engine.ts';
@@ -469,15 +470,15 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   const projectCard=$<HTMLElement>('.live-project-preview');
   const projectCanvas=$<HTMLCanvasElement>('[data-project-canvas]');
   const projectFallback=$<HTMLImageElement>('[data-project-fallback]');
-  const projectPhotos:Record<ZoneId,string>={industrial:'industria',casa:'residencia',estadio:'industria',carport:'carport',posto:'recarga',usina:'usina',curral:'agro',aeroporto:'aeroporto',porto:'porto'};
-  let lastPreviewZone:ZoneId|null=null;
+  let lastPreviewSector='';
   function updateCardPreview(){
     const z=activeProjectZone(),r=projectCanvas.getBoundingClientRect();
-    if(lastPreviewZone!==z){lastPreviewZone=z;projectCanvas.dataset.ready='false';projectFallback.src='/media/services/'+projectPhotos[z]+'.jpg';$('[data-live-zone]').textContent=ZONES[z].label;}
+    const sector=selectedSector(store.get().mode,store.get().origin,z);
+    if(lastPreviewSector!==sector.id){lastPreviewSector=sector.id;projectCanvas.dataset.ready='false';projectFallback.src='/media/services/'+sector.id+'.jpg';$('[data-live-zone]').textContent=sector.label;}
     previewActive=!inspecting&&r.bottom>innerHeight*.02&&r.top<innerHeight*.98&&r.width>1&&r.height>1&&!goldenEarth.visible;
     if(!stage||liteMode||!previewActive){stage?.setProjectPreview(null);if(liteMode)projectCanvas.dataset.ready='false';return;}
     const n=estimateSolar(store.get().capacityKWp).panelCount;
-    stage.setProjectPreview({canvas:projectCanvas,zone:z,count:n,dimensionable:isDimensionable(z),onResult:(shown,maximum)=>{$('[data-live-array]').textContent=maximum?formatNumber(shown)+' de '+formatNumber(maximum)+' módulos visíveis'+(n>maximum?' · limite da maquete':''):'Cenário de referência';}});
+    stage.setProjectPreview({canvas:projectCanvas,zone:z,count:n,variant:sector.id,dimensionable:isDimensionable(z),onResult:(shown,maximum)=>{$('[data-live-array]').textContent=maximum?formatNumber(shown)+' de '+formatNumber(maximum)+' módulos visíveis'+(n>maximum?' · limite da maquete':''):'Cenário de referência';}});
   }
   const projectResize=new ResizeObserver(()=>updateCardPreview());projectResize.observe(projectCard);
   const projectIntersection=new IntersectionObserver(()=>updateCardPreview());projectIntersection.observe(projectCard);
