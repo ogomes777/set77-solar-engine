@@ -200,7 +200,7 @@ export function createOpenOcean(){
     float crest=pow(max(0.,dot(grad,vec2(.8,.6))-.095)*3.8,2.)*detail;
     float beach=(1.-smoothstep(1.,11.,p.y-shore))*smoothstep(365.,410.,abs(p.x+2850.));
     float foam=beach*(.15+.18*sin(p.x*.27+p.y*.65-uTime*1.4));
-    vec3 col=mix(water,sky,fres)+uSunColor*(glint*.85+broad*.08)+vec3(.28,.40,.43)*min(.18,crest)+vec3(.52,.64,.64)*max(0.,foam);
+    vec3 col=mix(water,sky,fres)+uSunColor*(glint*1.15+broad*.13)+vec3(.32,.46,.50)*min(.24,crest)+vec3(.62,.72,.74)*max(0.,foam);
     // Exact same sky gradient at the horizon; no distant edge, even beyond camera far.
     col=mix(col,skyAt(ray),smoothstep(1200.,8500.,d));
     // No wave contrast can survive the atmospheric horizon or pixel footprint.
