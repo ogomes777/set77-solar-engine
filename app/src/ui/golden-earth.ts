@@ -29,7 +29,7 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
   const title=root.querySelector<HTMLElement>('[data-cinema-reactive-title]')!;
   let cinema:EarthCinema|null=null,loading=false,visible=false,lastProgress=0;
   let offset=0,tilt=0,velocity=0,clock=0,raf=0,lastTick=0,lastScroll=0,activePointer:number|null=null,px=0,py=0,pt=0;
-  let origin={x:0,y:0};
+  let origin={x:0,y:0},renderRaf=0,lastRendered=false;
   let cut: {direction:EarthCutDirection;start:number;progress:number;anchor:number;last:number}|null=null,cutRaf=0,previousRaw:number|null=null;
   let onCutFrame:()=>void=()=>{};
   const html=document.documentElement;
@@ -71,8 +71,8 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
   }
   addEventListener('pagehide',()=>finishCut(false));
   const low=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
-  function render(){cinema?.paint(goldenEarthAt(lastProgress,reduced),offset,tilt,clock,origin);}
-  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastTick=0;}
+  function render(){if(renderRaf||!cinema||!visible||document.hidden)return;renderRaf=requestAnimationFrame(()=>{renderRaf=0;if(!visible||!cinema||document.hidden)return;const f=goldenEarthAt(lastProgress,reduced);if(f.progress<.372&&!lastRendered)return;cinema.paint(f,offset,tilt,clock,origin);lastRendered=f.progress>=.372;});}
+  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastTick=0;if(renderRaf)cancelAnimationFrame(renderRaf);renderRaf=0;}
   function tick(now:number){
     raf=0;if(cut||!visible||document.hidden||reduced||!cinema)return;
     const dt=lastTick?Math.min(.06,(now-lastTick)/1000):0;
@@ -130,12 +130,12 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     if(title.dataset.active!=='true')clearTitle();
     root.dataset.earthInteractive=String(!cut&&!reduced&&f.reveal>.18&&visible);
     // While locked, the film callback sets the pole projection first, then draws once.
-    if(!cut)render();wake();
+    render();wake();
   }
   function paint(enabled:boolean,allowAuto=false){
     if(!enabled){if(cut)finishCut(false);visible=false;previousRaw=null;stop();root.dataset.earthPin='start';root.dataset.earthInteractive='false';title.dataset.active='false';clearTitle();return false;}
     let r=root.getBoundingClientRect();const h=stage.offsetHeight||window.innerHeight;
-    if(r.top<window.innerHeight*1.8&&r.bottom>0)load();
+    if(r.top<window.innerHeight*5&&r.bottom>0)load();
     const raw=-r.top/Math.max(1,r.height-h);
     if(allowAuto&&!reduced&&cinema&&!cut){
       const direction=earthCutDirection(previousRaw,raw);
@@ -150,5 +150,5 @@ export function createGoldenEarth(root:HTMLElement,reduced:boolean){
     const p=cut?cut.progress:clamp(-r.top/Math.max(1,r.height-h));draw(p);
     return pinned&&goldenEarthAt(p,reduced).background>=.999;
   }
-  return {paint,setCutFrame(fn:()=>void){onCutFrame=fn;},setOrigin(p:{x:number;y:number}){origin=p;if(visible)render();},get visible(){return visible;},get locked(){return cut!==null;},get progress(){return visible?lastProgress:0;}};
+  return {paint,prewarm:load,setCutFrame(fn:()=>void){onCutFrame=fn;},setOrigin(p:{x:number;y:number}){origin=p;if(visible)render();},get visible(){return visible;},get locked(){return cut!==null;},get progress(){return visible?lastProgress:0;}};
 }
