@@ -22,3 +22,12 @@ test('gallery has five existing local assets, native drag and no wheel intercept
 });
 
 test('selected project exposes a real detail link without cluttering the closed reel',()=>{const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');const ui=readFileSync(new URL('../src/ui/project-reel.ts',import.meta.url),'utf8');assert.equal((html.match(/data-pr-link="/g)||[]).length,5);assert.match(html,/data-pr-more[^>]*hidden>Saiba mais/);assert.match(ui,/more.hidden=open<0/);assert.match(ui,/more.href=cards\[open\].dataset.prLink/);});
+
+test('wide reel fills the available track at every focus and open state',()=>{
+ for(const width of [280,320,390,768,1024,1440,1580])for(const height of [240,320,420,590])for(let focus=0;focus<=4;focus+=.125)for(const open of [-1,0,1,2,3,4]){
+  const a=reelGeometry(5,width,height,focus,open),gap=Math.min(10,Math.max(3,width/60));
+  assert.ok(Math.abs(a.reduce((sum,v)=>sum+v.width,0)+gap*4-width)<.001);
+  assert.ok(a.every(v=>v.width>0&&v.height>0&&v.height<=height));
+  if(open>=0)assert.ok(a[open].width>=width*.48);
+ }
+});

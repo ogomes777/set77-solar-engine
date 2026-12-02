@@ -9,6 +9,7 @@ import './styles/main.css';
 import './styles/navigation.css';
 import './styles/finale-footer.css';
 import './styles/project-reel.css';
+import './styles/project-reel-v117.css';
 import { initProjectReel } from './ui/project-reel.ts';
 import { createStore } from './core/store.ts';
 import { SET77_TENANT, validateTenant } from './tenant/set77.ts';

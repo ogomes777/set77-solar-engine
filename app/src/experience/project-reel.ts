@@ -1,4 +1,4 @@
-/** Deterministic scroll and dock geometry; no page-scroll interception. */
+/** Reversible scroll reveal and wide elastic dock, with a bounded total width. */
 const clamp=(x:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
 const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
 export function reelScroll(top:number,height:number,viewport:number,count:number){
@@ -11,18 +11,17 @@ export function reelGeometry(count:number,width:number,height:number,focus:numbe
  const n=Math.max(1,count),w=Math.max(1,width),h=Math.max(1,height);
  const gap=Math.min(10,Math.max(3,w/(n*12)));
  const available=Math.max(1,w-gap*(n-1));
- const base=Math.min(w<500?36:60,available/n);
  const active=open>=0&&open<n?open:-1;
- const narrow=Math.min(base,available/(n+1));
- const full=active>=0?Math.min(h*.72*1.5,Math.max(narrow,available-narrow*(n-1))):0;
- const widths=Array.from({length:n},(_,i)=>{
-   const influence=Number.isFinite(focus)?Math.exp(-Math.pow((i-focus)/.94,2)):0;
-   return active===i?full:active>=0?narrow:base*(1+1.4*influence);
- });
- const sum=widths.reduce((a,b)=>a+b,0),factor=Math.min(1,available/sum);
- return widths.map((size,i)=>{
-   const influence=Number.isFinite(focus)?Math.exp(-Math.pow((i-focus)/.94,2)):0;
+ const influence=Array.from({length:n},(_,i)=>Number.isFinite(focus)?Math.exp(-Math.pow((i-focus)/.88,2)):0);
+ const weights=influence.map(k=>1+1.65*k);
+ const total=weights.reduce((a,b)=>a+b,0);
+ const full=n===1?available:Math.min(available*.72,Math.max(available*.55,h*.93*1.55));
+ const side=(available-full)/Math.max(1,n-1);
+ const openHeight=Math.min(h*.94,full/1.55);
+ return weights.map((weight,i)=>{
    const selected=i===active;
-   return {width:size*factor,height:selected?Math.min(h*.72,size*factor/1.5):h*.5*(active<0?1+.15*influence:1),dim:active<0||selected?1:.55,blur:active<0||selected?0:1.1,selected};
+   const size=active<0?available*weight/total:selected?full:side;
+   const tall=active<0?h*(.72+.16*influence[i]):selected?openHeight:Math.min(h*.57,openHeight*.9);
+   return {width:size,height:tall,dim:active<0||selected?1:.63,blur:active<0||selected?0:.65,selected};
  });
 }
