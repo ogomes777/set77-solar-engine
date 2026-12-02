@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import {createCoastalModel} from './coastal-models.ts';
-export const MINIATURE_KINDS = ['industria','usina','residencia','carport','recarga','bess','operacao','agro','aeroporto','porto'] as const;
+export const MINIATURE_KINDS = ['industria','usina','residencia','carport','recarga','bess','operacao','agro','aeroporto','porto','estadio'] as const;
 export type MiniatureKind = typeof MINIATURE_KINDS[number];
 export type MiniatureState = { kind: MiniatureKind; progress: number; active: boolean };
 type Part = { group: THREE.Group; y: number; order: number };
@@ -224,6 +224,13 @@ export function createMiniatureModel(kind:MiniatureKind):MiniModel{
    drone.position.set(-.1,3.1,.6);m.drone=drone;root.add(drone);
  }else if(kind==='aeroporto'||kind==='porto'){
    const coastal=createCoastalModel(kind);root.add(coastal.root);coastal.parts.forEach((p,i)=>register(m,p,1+i*.65));m.operation=coastal.tick;
+ }else if(kind==='estadio'){
+   const pitch=group(root);block(pitch,5.2,.06,3.0,0,.04,0,0x50874c);for(let i=0;i<6;i++)block(pitch,.85,.008,3.0,-2.15+i*.86,.079,0,i%2?0x4b8249:0x5b9654);
+   for(const x of [-2.50,2.50,0])block(pitch,.025,.012,2.8,x,.09,0,C.paper);for(const z of [-1.4,1.4])block(pitch,5,.012,.025,0,.09,z,C.paper);
+   const ring=new THREE.Mesh(new THREE.RingGeometry(.43,.46,40),new THREE.MeshBasicMaterial({color:C.paper,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.10;pitch.add(ring);register(m,pitch,1.3);
+   const stands=group(root),roof=group(root);
+   for(let i=0;i<24;i++){const a=i*Math.PI/12,x=Math.cos(a)*3.15,z=Math.sin(a)*2.05;const step=block(stands,.84,.4,.62,x,.28,z,i%2?C.paper:C.blue);step.rotation.y=-a+Math.PI/2;const p=solar(roof,Math.cos(a)*3.3,1.45,Math.sin(a)*2.2,.83,.62);p.rotation.y=-a+Math.PI/2;block(stands,.10,1.25,.10,Math.cos(a)*3.55,.65,Math.sin(a)*2.44,C.steel);}
+   register(m,stands,2);register(m,roof,3);inverter(tech,3.6,2.6);
  }else if(kind==='agro'){
    const build=barn(tech);build.position.set(-.3,0,-.2);
    const roof=group(root,-.3,0,-.2);putPanels(roof,3,2,1.25,1.12,-1.4,-.85,1.38,1.18,2.04);register(m,roof,2);
