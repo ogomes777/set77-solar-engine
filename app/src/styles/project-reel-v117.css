@@ -59,3 +59,17 @@
  .pr-heading{transform:none}
  .pr-heading h2{animation:none!important;background-position:50% 0,center}
 }
+
+/* V11.10 — Larger polished glass title, without shifting the photos or the scroll timeline. */
+.pr-heading h2{
+ transform:translateY(clamp(-24px,-1.6svh,-12px)) scale(1.10);
+ transform-origin:center bottom;
+ -webkit-text-stroke:clamp(.8px,.105vw,1.45px) rgba(235,247,255,.62);
+ background-image:
+ linear-gradient(112deg,transparent 27%,rgba(235,248,255,.09) 39%,rgba(244,253,255,.36) 45%,rgba(255,255,255,.83) 48%,rgba(207,237,252,.24) 51%,transparent 64%),
+ linear-gradient(180deg,rgba(251,255,255,.68) 0%,rgba(208,237,251,.25) 8%,rgba(255,255,255,.08) 25%,rgba(180,215,239,.035) 48%,rgba(222,243,255,.09) 70%,rgba(240,252,255,.32) 89%,rgba(255,255,255,.64) 100%);
+ filter:drop-shadow(0 1px 0 rgba(226,246,255,.28)) drop-shadow(0 -1px 0 rgba(255,255,255,.22)) drop-shadow(0 3px 7px rgba(186,221,242,.09));
+}
+@media(max-width:860px){
+ .pr-heading h2{transform:translateY(-10px) scale(1.08);-webkit-text-stroke:.8px rgba(235,247,255,.66)}
+}
