@@ -8,13 +8,13 @@ const html=read('../index.html');
 const film=read('../src/ui/film.ts');
 const css=read('../src/styles/main.css');
 
-test('8 reais assets visuais gerados e armazenados localmente; nenhum case inventado',()=>{
+test('11 assets visuais gerados e armazenados localmente; nenhum case inventado',()=>{
  for(const f of SERVICE_FRAMES){
-   const asset=new URL('../public/media/services/'+f.id+'.jpg',import.meta.url);
+   const asset=new URL('../public/media/services/'+f.id+(f.id==='estadio'?'.svg':'.jpg'),import.meta.url);
    assert.ok(existsSync(asset),'missing independent service image: '+f.id);
-   assert.ok(statSync(asset).size>150000, 'full-frame service image: '+f.id);
+   if(f.id==='estadio')assert.match(readFileSync(asset,'utf8'),/<svg[^>]*viewBox="0 0 1600 900"/);else assert.ok(statSync(asset).size>150000, 'full-frame service image: '+f.id);
  }
- assert.equal(SERVICE_FRAMES.length,10);
+ assert.equal(SERVICE_FRAMES.length,11);
  assert.equal(ACTS.length,8,'must not introduce a ninth site section');
  assert.equal((html.match(/data-act="/g)||[]).length,8);
  assert.match(html,/VISUAIS CONCEITUAIS/);
