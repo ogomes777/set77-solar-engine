@@ -2,6 +2,7 @@
  * Navegação, estação de decisão (configurador + briefing) — epílogo do filme, sobre o mesmo mundo.
  * Cada cenário do configurador tem um lugar explorável na cena (indústria, casa, usina em solo, carport).
  */
+import { localText } from './language.ts';
 import type { Store } from '../core/store.ts';
 import { ASSUMPTIONS, MODES, MODE_IDS, estimateSolar, formatNumber, kWpForMonthlyConsumption, powerFromRange, rangeFromPower, snapPower, type ModeId } from '../core/solar-engine.ts';
 import { computeRooftopLayout, modulesShownFor } from '../core/industrial-layout.ts';
@@ -68,7 +69,7 @@ export function initNav() {
     ];
     const all=[...featured,...Object.values(NAV_GROUPS).flatMap(g=>g.items).map(item=>({...item,image:item.image??'act-7-1600.webp'})),...chapters];
     // Filter first: related sectors share a destination but remain individually searchable.
-    const matching=all.filter(item=>normalize(item.title+' '+item.description).includes(term));
+    const matching=all.filter(item=>normalize(item.title+' '+item.description+' '+localText(item.title)+' '+localText(item.description)).includes(term));
     const matches=matching.filter((item,i)=>matching.findIndex(x=>x.title===item.title&&x.href===item.href)===i);
     const shown=term?matches:featured.slice(0,4);
     searchCaption.textContent=term?(shown.length+' '+(shown.length===1?'resultado':'resultados')):'Explore nossas soluções';
@@ -89,7 +90,7 @@ export function initNav() {
     if(open){if(!active)selectGroup('sectors');if(active==='search')renderSearch();}
   };
   groups.forEach(b=>{const key=b.dataset.navGroup!;b.addEventListener('pointerenter',()=>{if(hover.matches&&nav.dataset.open==='true'&&active!=='search')selectGroup(key);});b.addEventListener('click',()=>selectGroup(key));b.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();selectGroup(key);content.querySelector<HTMLElement>('a')?.focus();}});});
-  search.addEventListener('click',()=>selectGroup('search',true));query.addEventListener('input',renderSearch);
+  search.addEventListener('click',()=>selectGroup('search',true));query.addEventListener('input',renderSearch);document.addEventListener('solar-language-change',()=>{if(active==='search')renderSearch();});
   toggle.addEventListener('click',e=>{const open=nav.dataset.open!=='true';setOpen(open);if(open&&e.detail===0)groups.find(b=>b.dataset.navGroup===active)?.focus();});
   nav.addEventListener('click',e=>{if((e.target as Element).closest('a'))setOpen(false);});
   document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target as Node))setOpen(false);});
