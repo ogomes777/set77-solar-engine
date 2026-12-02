@@ -10,7 +10,8 @@ export function initProjectReel(reduced:boolean){
  let gesture:{id:number;x:number;y:number;index:number;drag:boolean}|null=null;
  let suppressClickUntil=0;
  const clampIndex=(i:number)=>Math.max(0,Math.min(cards.length-1,i));
- const queue=()=>{if(!raf)raf=requestAnimationFrame(paint);};
+ let near=true;
+ const queue=()=>{if(!raf&&near&&!document.hidden)raf=requestAnimationFrame(paint);};
  function paint(){
    raf=0;
    const r=root!.getBoundingClientRect(),vh=Math.max(1,innerHeight);
@@ -104,6 +105,7 @@ export function initProjectReel(reduced:boolean){
  });
  gallery.addEventListener('focusin',e=>{const i=targetIndex(e.target);if(i>=0){followCard(i);}});
  gallery.addEventListener('focusout',e=>{if(!gallery.contains(e.relatedTarget as Node|null)){hover=null;queue();}});
+ const viewObserver=new IntersectionObserver(entries=>{near=!!entries[0]?.isIntersecting;if(near)queue();else if(visible){visible=false;root!.dataset.prVisible='false';resetSelection();}},{rootMargin:'20% 0px'});viewObserver.observe(root);
  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});
  const resize=new ResizeObserver(queue);resize.observe(root);resize.observe(gallery);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0;}else queue();});
