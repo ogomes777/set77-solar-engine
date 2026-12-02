@@ -13,7 +13,7 @@ const framesSource=read('../src/experience/service-gallery.ts');
 test('gallery has isolated original images without any cropped mosaic or layered fallback',()=>{
   assert.equal(SERVICE_FRAMES.length,11);
   assert.match(film,/\x60\/media\/services\/\$\{frame\.id\}\.jpg\x60/);
-  assert.match(film,/estadio\.svg/);
+  assert.ok(SERVICE_FRAMES.some(f=>f.id==='estadio'));
   assert.match(film,/media\.append\(photo\)/);
   assert.match(film,/photo\.loading=/);
   assert.match(css,/\.service-frame-photo \{/);
