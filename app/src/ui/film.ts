@@ -686,12 +686,12 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
   }
   function renderOperation(){
     const id=store.get().hotspot,h=id?hotspotById(id):null;if(!h)return;
-    const kind=operationKind(h.id,h.flow),hour=userHour??stage?.hour??hourAt(director.frame.ts),solar=hour>=6&&hour<18;
+    const kind=operationKind(h.id,h.flow),hour=userHour??stage?.hour??hourAt(director.frame.ts);
     const mode=quoteModeFor(h.zone),state=store.get(),kw=state.mode===mode?state.capacityKWp:MODES[mode].default;
     const op=operationConsole.render(h,kw,hour,operationOn);
     stage?.setOperationBalance({zone:h.zone,id:h.id,kind:op.kind,enabled:operationOn,snapshot:op.snapshot});
-    $('[data-insp-live-state]').textContent=operationOn?(kind==='solar'?(solar?'Geração solar · demonstração':'Sem geração solar · noite'):kind==='light'?(hour>=18||hour<7?'Iluminação noturna':'Iluminação em espera'):kind==='storage'?(solar?'Armazenamento · carga ilustrativa':'Armazenamento · descarga ilustrativa'):'Operação ilustrativa'):'Demonstração pausada';
-    const button=$<HTMLButtonElement>('[data-insp-run]');button.textContent=operationOn?'Pausar demonstração':'Ativar demonstração';button.setAttribute('aria-pressed',String(operationOn));button.hidden=componentKind(h)==='structure';
+    $('[data-insp-live-state]').textContent=operationOn?(op.kind==='solar'||op.kind==='conversion'?(op.snapshot.ac>.001?'Gerando energia · simulação':'Sem geração solar'):op.kind==='lighting'?'Iluminação de demonstração ativa':op.kind==='storage'?(op.snapshot.charge>.001?'Bateria carregando':op.snapshot.discharge>.001?'Bateria fornecendo energia':'Bateria em espera'):op.kind==='structure'||op.kind==='meter'?'Inspeção do componente':'Operação ilustrativa'):'Componente desativado na simulação';
+    const button=$<HTMLButtonElement>('[data-insp-run]');button.textContent=operationOn?'Pausar demonstração':'Ativar demonstração';button.setAttribute('aria-pressed',String(operationOn));button.hidden=['structure','meter'].includes(componentKind(h));
     const dimension=$<HTMLElement>('[data-insp-dimension]');dimension.hidden=kind!=='solar';
     if(!dimension.hidden){const est=estimateSolar(kw);$<HTMLInputElement>('[data-insp-power]').value=String(rangeFromPower(mode,kw));$('[data-insp-power-out]').textContent=formatNumber(kw,1)+' kWp';$('[data-insp-yield]').textContent='~'+formatNumber(est.yearlyKWh)+' kWh/ano · '+formatNumber(est.panelCount)+' módulos estimados';}
     stage?.setEquipmentOperation(h.id,operationOn);

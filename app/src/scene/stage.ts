@@ -80,6 +80,9 @@ export function createStage(opts: StageOptions) {
   let operationBalance:{zone:ZoneId;id:string;kind:ComponentKind;enabled:boolean;snapshot:OperationSnapshot}|null=null;
   const operationMarker=new THREE.Mesh(new THREE.TorusGeometry(.75,.035,8,48),new THREE.MeshBasicMaterial({color:'#ffdc70',transparent:true,opacity:.8,depthWrite:false,toneMapped:false}));
   operationMarker.rotation.x=-Math.PI/2;operationMarker.visible=false;scene.add(operationMarker);
+  const storageGauge=new THREE.Group();storageGauge.visible=false;scene.add(storageGauge);
+  const gaugeMat=new THREE.MeshBasicMaterial({color:'#f4d26d',toneMapped:false}),gaugeEmpty=new THREE.MeshBasicMaterial({color:'#263741',toneMapped:false,transparent:true,opacity:.8});
+  const gaugeBars=Array.from({length:10},(_,i)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(.20,.48,.09),gaugeEmpty);mesh.position.x=(i-4.5)*.235;storageGauge.add(mesh);return mesh;});
   const industrialCinema=createIndustrialCinema(world,reducedMotion);
   const liveCinema=createLiveCinema(reducedMotion,quality);
   scene.add(world.root);
@@ -326,6 +329,7 @@ export function createStage(opts: StageOptions) {
       needsRender = true;
     }
     const moved = mode === 'inspect' ? controls.update() : false;
+    if(storageGauge.visible){storageGauge.quaternion.copy(camera.quaternion);}
     if(mode==='inspect'&&equipmentOn&&equipmentId&&!reducedMotion){const k=(Math.sin(now*.004)+1)*.5;const active=operationBalance?.snapshot;const intensity=active?Math.min(1,(active.ac+active.load+active.charge+active.discharge)/Math.max(1,active.load+active.ac+1)):.7;operationMarker.scale.setScalar(1+k*.55*intensity);(operationMarker.material as THREE.MeshBasicMaterial).opacity=.65-k*.35;if(equipmentId==='curral_ventilacao')for(const o of world.parts.curral_ventilacao??[]){const blades=o.getObjectByName('working_fan_blades');if(blades)blades.rotation.y+=dt*9;}needsRender=true;}
     // Mola amortecida em X/Y: segue cursor/dedo, com inércia no soltar.
     // O pulso automático continua pelo relógio mesmo sem scroll.
@@ -491,7 +495,9 @@ export function createStage(opts: StageOptions) {
     },
     setProjectCapacity(z:ZoneId|null,n:number){const r=projectArrays.apply(z,n);invalidate();return r;},
     setOperationBalance(value:typeof operationBalance){
-      operationBalance=value;world.nightLighting.setZoneOverride(value?.kind==='lighting'?value.zone:null,value?.enabled??false);
+      operationBalance=value;storageGauge.visible=!!value&&value.kind==='storage';
+      if(value&&storageGauge.visible){const a=world.anchors[value.id];if(a){storageGauge.position.copy(a);storageGauge.position.y+=2.2;}else storageGauge.visible=false;for(let i=0;i<gaugeBars.length;i++)gaugeBars[i].material=(i+.5)*10<=value.snapshot.soc?gaugeMat:gaugeEmpty;}
+      world.nightLighting.setZoneOverride(value?.kind==='lighting'?value.zone:null,value?.enabled??false);
       if(value){flow.setProduction(value.snapshot.dc>.001);flow.setBalance(value.snapshot);}else{flow.setProduction(dir.y>.01);flow.setBalance(null);}
       invalidate();
     },
@@ -636,7 +642,7 @@ export function createStage(opts: StageOptions) {
     get returning() { return returning; },
     get aspect() { return camera.aspect; },
     /** O diretor mantém o progresso; o gesto de órbita é uma camada sobre a câmera do filme. */
-    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') {highlight([]);equipmentId=null;equipmentOn=false;operationMarker.visible=false;operationBalance=null;world.nightLighting.setZoneOverride(null,false);flow.setProduction(dir.y>.01);flow.setBalance(null);} if (m === 'inspect') { earthCity.setProgress(0); industrialCinema.setProgress(0); liveCinema.setProgress(0); filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
+    setMode(m: StageMode) { mode = m; controls.enabled = m === 'inspect'; lockedFov = m === 'film'; heroBackdrop.setMode(m); if (m === 'film') {highlight([]);equipmentId=null;equipmentOn=false;operationMarker.visible=false;storageGauge.visible=false;operationBalance=null;world.nightLighting.setZoneOverride(null,false);flow.setProduction(dir.y>.01);flow.setBalance(null);} if (m === 'inspect') { earthCity.setProgress(0); industrialCinema.setProgress(0); liveCinema.setProgress(0); filmDragging = false; heroPreviewLift = 0; resetHeroPointer(); applyHeroModulePose(); tweens = tweens.filter((t) => !(t as Tween & { cam?: boolean }).cam); } invalidate(); },
     setFilmPose(eye: THREE.Vector3, target: THREE.Vector3, lens: number, progress: number) {
       if (mode !== 'film' || returning) return;
       if (filmProgress !== null) filmOffset = resumeOrbit(filmOffset,filmProgress,progress,filmDragging);
