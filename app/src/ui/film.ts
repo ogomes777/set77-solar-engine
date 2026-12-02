@@ -102,7 +102,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
       miniature.prepare(SERVICE_FRAMES[0].id as MiniatureKind);
       // Bootstrap while scroll is stationary: no need to wait for another scroll event.
       const frame=serviceGalleryAt(serviceGalleryClock(director.frame.T,director.frame.ts,opts.reducedMotion),opts.reducedMotion);
-      if(frame.active&&!inspecting&&!document.hidden){
+      if(frame.active&&!portfolioOpen&&!inspecting&&!document.hidden){
         miniatureIndex=frame.index;
         serviceCards[frame.index].querySelector('.service-mini-slot')!.append(miniatureHost);
         miniature.show(SERVICE_FRAMES[frame.index].id as MiniatureKind);
@@ -112,7 +112,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     }).catch((error)=>{miniatureFailed=true;console.warn('[SET77] miniaturas WebGL:',error);})
       .finally(()=>{miniatureLoading=null;});
   };
-  document.addEventListener('visibilitychange',()=>miniature?.setVisible(!document.hidden&&html.dataset.serviceGallery==='true'));
+  document.addEventListener('visibilitychange',()=>miniature?.setVisible(!portfolioOpen&&!document.hidden&&html.dataset.serviceGallery==='true'));
   const serviceCards=SERVICE_FRAMES.map((frame)=>{
     const card=document.createElement('article');
     card.className='service-frame';
@@ -145,11 +145,14 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const photos=serviceCards.map(c=>c.querySelector<HTMLImageElement>('.service-frame-photo')!);
     let i=0;const next=()=>{const photo=photos[i++];if(!photo)return;photo.loading='eager';void photo.decode().catch(()=>{}).finally(()=>idle(next));};idle(next);
   };
+  let serviceWasActive:boolean|null=null;
   function paintServices(f:FilmFrame){
     if(f.T>.25)warmPhotos();
     if(f.T>.72&&!miniWarm){miniWarm=true;idle(ensureMiniature);}
     const s=serviceGalleryAt(serviceGalleryClock(f.T,f.ts,opts.reducedMotion),opts.reducedMotion);
     const active=s.active&&!inspecting&&f.mode==='film';
+    if(!active&&serviceWasActive===false)return;
+    serviceWasActive=active;
     serviceCinema.dataset.active=String(active);
     serviceCinema.setAttribute('aria-hidden',String(!active));
     html.dataset.serviceGallery=String(active);
@@ -165,7 +168,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
         miniature?.show(SERVICE_FRAMES[s.index].id as MiniatureKind);
       }
       if(miniature){
-        if(lastPrepared!==s.index){lastPrepared=s.index;const rank=GALLERY_ROUTE.indexOf(s.index);for(const neighbor of [GALLERY_ROUTE[rank+1],GALLERY_ROUTE[rank-1]]){const next=SERVICE_FRAMES[neighbor];if(next)idle(()=>miniature?.prepare(next.id as MiniatureKind));}}
+        if(lastPrepared!==s.index){lastPrepared=s.index;const rank=GALLERY_ROUTE.indexOf(s.index);for(const neighbor of [GALLERY_ROUTE[rank+1],GALLERY_ROUTE[rank-1]]){const next=SERVICE_FRAMES[neighbor];if(next)idle(()=>{if(!portfolioOpen&&html.dataset.serviceGallery==='true')miniature?.prepare(next.id as MiniatureKind);});}}
         miniature.setBuild(Math.min(1,Math.max(0,(s.panelPosition-.05)/.48)));
         miniature.setVisible(!document.hidden);
       }
@@ -357,6 +360,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     card.addEventListener('touchend',reset,{passive:true});card.addEventListener('touchcancel',reset,{passive:true});
     addEventListener('resize',()=>{rect=null;},{passive:true});
   }
+  let lastStoryFrame='';
   function paintDom(f: FilmFrame) {
     if(portfolioOpen)return;
     paintServices(f);
@@ -364,6 +368,9 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     finaleGate.update(goldenEarth.progress,goldenEarth.visible,goldenEarth.locked,f.mode==='film');
     earthCovered=earthCovered||finaleGate.covered;
     html.dataset.goldenEarthActive=String(goldenEarth.visible||finaleGate.visible);
+    const storyKey=[f.T,f.ts,f.jump,f.mode,inspecting,liteMode].join(':');
+    if(goldenEarth.locked&&storyKey===lastStoryFrame){const vv=Math.min(.9,Math.round((veilAt(f.ts)+f.jump*.55)*100)/100)*(1-finaleAt(goldenEarth.progress).approach);if(vv!==lastVeil){lastVeil=vv;veil.style.setProperty('--veil',String(vv));}return;}
+    lastStoryFrame=storyKey;
     const ci=industrialCinemaAt(f.ts,opts.reducedMotion);
     const enabled=!inspecting&&f.mode==='film'&&!liteMode&&world.dataset.state==='live'&&!opts.reducedMotion;
     html.dataset.industrialCinema=String(enabled&&ci.active);
@@ -491,7 +498,7 @@ export function initFilm(store: Store, opts: { reducedMotion: boolean }) {
     const sector=selectedSector(store.get().mode,store.get().origin,z);
     if(lastPreviewSector!==sector.id){lastPreviewSector=sector.id;projectCanvas.dataset.ready='false';projectFallback.src='/media/services/'+sector.id+'.jpg';projectFallback.alt='Imagem conceitual · '+sector.label;$('[data-live-zone]').textContent=sector.label;}
     if(projectDisplay==='photo')$('[data-live-array]').textContent='Imagem conceitual · explore o modelo 3D';
-    previewActive=!inspecting&&r.bottom>innerHeight*.02&&r.top<innerHeight*.98&&r.width>1&&r.height>1&&!goldenEarth.visible;
+    previewActive=!portfolioOpen&&!inspecting&&r.bottom>innerHeight*.02&&r.top<innerHeight*.98&&r.width>1&&r.height>1&&!goldenEarth.visible;
     liveButton.disabled=liteMode;
     if(!stage||liteMode||!previewActive||projectDisplay==='photo'){stage?.setProjectPreview(null);if(liteMode)projectCanvas.dataset.ready='false';return;}
     const n=estimateSolar(store.get().capacityKWp).panelCount;
